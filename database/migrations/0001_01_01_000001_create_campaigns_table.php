@@ -25,12 +25,12 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        Schema::table('campaign_members', function (Blueprint $table) {
+        Schema::create('campaign_members', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')
                 ->constrained('users')
                 ->cascadeOnDelete();
-            $table->foreignId('campaign_id')
+            $table->foreignUlid('campaign_id')
                 ->constrained('campaigns', 'campaign_id')
                 ->cascadeOnDelete();
             $table->dateTime('joined_at')->nullable();
@@ -50,8 +50,9 @@ return new class extends Migration
             $table->id();
 
             // Each quest belongs to a campaign
-            $table->string('campaign_id');
-            $table->foreign('campaign_id')->references('campaign_id')->on('campaigns')->onDelete('cascade');
+            $table->foreignUlid('campaign_id')
+                ->constrained('campaigns', 'campaign_id')
+                ->cascadeOnDelete();
 
             $table->string('title')->index();
 
@@ -95,9 +96,9 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('quests');
-        Schema::dropIfExists('campaigns');
-        Schema::dropIfExists('campaign_members');
         Schema::dropIfExists('game_sessions');
+        Schema::dropIfExists('quests');
+        Schema::dropIfExists('campaign_members');
+        Schema::dropIfExists('campaigns');
     }
 };

@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use GameSessionRequest;
+use App\Models\Campaign;
 
 class StoreGameSessionRequest extends GameSessionRequest
 {
