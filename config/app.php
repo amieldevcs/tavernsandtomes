@@ -123,4 +123,8 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+
+    // Local development only: act as this user id on every API request. null = off.
+    'dev_auto_login_user_id' => env('DEV_AUTO_LOGIN_USER_ID'),
+
 ];

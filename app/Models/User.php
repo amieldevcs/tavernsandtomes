@@ -35,7 +35,7 @@ class User extends Authenticatable
     public function campaigns(): BelongsToMany
     {
         return $this->belongsToMany(Campaign::class, 'campaign_members', 'user_id', 'campaign_id')
-            ->wthPivot('role')
+            ->withPivot('role')
             ->withTimeStamps();
 
     }
