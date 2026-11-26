@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Pivot;
 
 class Campaign extends Model
 {
@@ -18,7 +19,8 @@ class Campaign extends Model
     protected $fillable = [
         'campaign_name',
         'ruleset',
-        'campagin_start_date',
+        'created_by',
+        'campaign_start_date',
         'campaign_end_date',
     ];
 

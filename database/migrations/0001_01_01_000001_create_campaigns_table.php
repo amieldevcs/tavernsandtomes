@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('campaign_name')->index();
             $table->string('ruleset')->default('2014');
             $table->string('created_by');
-            $table->integer('assigned_dungeon_master');
+            $table->integer('assigned_dungeon_master')->nullable();
             $table->dateTime('campaign_start_date');
             $table->dateTime('campaign_end_date')->nullable();
 

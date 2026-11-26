@@ -36,6 +36,8 @@ abstract class GameSessionRequest extends FormRequest
 
         return [
             'session_number' => [
+
+            
                 'sometimes',
                 'integer',
                 'min:1',

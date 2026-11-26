@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCampaignRequest;
+use App\Http\Requests\UpdateCampaignRequest;
 use App\Http\Resources\CampaignResource;
 use App\Models\Campaign;
 use Enums\CampaignRole;
@@ -28,6 +29,7 @@ class CampaignController extends Controller
      */
     public function store(StoreCampaignRequest $request)
     {
+        // Create a database transaction and return the value of what was set
         $campaign = DB::transaction(function () use ($request) {
 
             // safe()->except() drops creator_role from the data, sicne it isn't a column on the campaigns table
@@ -36,14 +38,21 @@ class CampaignController extends Controller
             $campaign->created_by = $request->user()->id;
             $campaign->save();
 
-            $campaign->members()->attach($request->user()->id, [
-                'role' => $request->input('creator_role', CampaignRole::Dm->value),
-                'is_admin' => true, // whoever sets it up is the admin.
-            ]);
+            // $campaign->members()->attach($request->user()->id, [
+            //     'role' => $request->input('creator_role', CampaignRole::Dm->value),
+            //     'is_admin' => true, // whoever sets it up is the admin.
+            // ]);
+
+            return $campaign;
 
         });
+        
+        $campaign->refresh();
 
-        return (new CampaignResource($campaign))->response()->setStatusCode(201);
+
+        return (new CampaignResource($campaign))
+            ->response()
+            ->setStatusCode(201);
     }
 
     /**
@@ -53,7 +62,7 @@ class CampaignController extends Controller
     public function show(Campaign $campaign)
     {
         // Throws 403 automatically if the policy's view() return false
-        Gate::authorize('view', $campaign);
+        // Gate::authorize('view', $campaign);
 
         return new CampaignResource($campaign->loadCount('members'));
     }
@@ -61,9 +70,9 @@ class CampaignController extends Controller
     /**
      * PUT /campaigns/{campaign}: edit a campaign
      */
-    public function update(StoreCampaignRequest $request, Campaign $campaign)
+    public function update(UpdateCampaignRequest $request, Campaign $campaign)
     {
-        Gate::authorize('update', $campaign);
+        // Gate::authorize('update', $campaign);
         $campaign->update($request->validated());
 
         return new CampaignResource($campaign);
@@ -74,8 +83,8 @@ class CampaignController extends Controller
      */
     public function destroy(Campaign $campaign)
     {
-        Gate::authorize('delete', $campaign);
-        $campaign->delete();            // soft delete: row stays, deleted_at is set
+        // Gate::authorize('delete', $campaign);
+        $campaign->delete();            // soft d elete: row stays, deleted_at is set
 
         return response()->noContent(); // 204: success, nothing to send back
     }

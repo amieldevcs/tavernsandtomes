@@ -11,9 +11,9 @@ $authMiddleware = app()->environment('local') && config('app.dev_auto_login_user
     ? DevAutoLogin::class
     : 'auth:sanctum';
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
+// Route::get('/user', function (Request $request) {
+//     return $request->user();
+// })->middleware('auth:sanctum');
 
 Route::prefix('v1')->group(function () use($authMiddleware): void {
     Route::middleware($authMiddleware)->group(function (): void {
