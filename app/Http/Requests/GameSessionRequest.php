@@ -15,8 +15,6 @@ abstract class GameSessionRequest extends FormRequest
     // The campaign this request is about.
     abstract protected function campaign(): Campaign;
 
-    // On update, the session being edited, so it doesn't clash with itself.
-    abstract protected function ignoredSessionId(): ?string;
 
     // Runs BEFORE validation, so outsiders get a 403 and never learn
     // anything from validation messages.
@@ -35,9 +33,7 @@ abstract class GameSessionRequest extends FormRequest
         $presence = $this->isMethod('PATCH') ? 'sometimes' : 'required';
 
         return [
-            'session_number' => [
-
-            
+            'session_number' => [ 
                 'sometimes',
                 'integer',
                 'min:1',

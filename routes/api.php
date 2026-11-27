@@ -20,12 +20,12 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
         Route::apiResource('campaigns', CampaignController::class);
 
         // shallow(): list/create nest under a campaign, but single-session
-        // routes are just /sessions/{game_session}.
-        // parameters(): renames {session} to {game_session} so it matches the
-        // $gameSession argument in the controller. Route model binding only
-        // works when the names match.
-        Route::apiResource('campaigns.sessions', GameSessionController::class)
+        // routes are just /game-sessions/{game_session}.
+        Route::apiResource('campaigns.game-sessions', GameSessionController::class)
             ->shallow()
             ->parameters(['sessions' => 'game_session']);
+
+
+            
     });
 });

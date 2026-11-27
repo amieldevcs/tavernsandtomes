@@ -1,5 +1,6 @@
 <?php
 
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -25,69 +26,25 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        Schema::create('campaign_members', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')
-                ->constrained('users')
-                ->cascadeOnDelete();
-            $table->foreignUlid('campaign_id')
-                ->constrained('campaigns', 'campaign_id')
-                ->cascadeOnDelete();
-            $table->dateTime('joined_at')->nullable();
-            $table->dateTime('left_at')->nullable();
+        // Schema::create('campaign_members', function (Blueprint $table) {
+        //     $table->id();
+        //     $table->foreignId('user_id')
+        //         ->constrained('users')
+        //         ->cascadeOnDelete();
+        //     $table->foreignUlid('campaign_id')
+        //         ->constrained('campaigns', 'campaign_id')
+        //         ->cascadeOnDelete();
+        //     $table->dateTime('joined_at')->nullable();
+        //     $table->dateTime('left_at')->nullable();
 
-            // Campaign specific stuff
-            $table->boolean('is_admin')->default(false);
-            $table->boolean('is_story_writer')->default(false);
+        //     // Campaign specific stuff
+        //     $table->boolean('is_admin')->default(false);
+        //     $table->boolean('is_story_writer')->default(false);
 
-            $table->string('role', 20);
+        //     $table->string('role', 20);
 
-            $table->timestamps();
-        });
-
-        // Quest table
-        Schema::create('quests', function (Blueprint $table) {
-            $table->id();
-
-            // Each quest belongs to a campaign
-            $table->foreignUlid('campaign_id')
-                ->constrained('campaigns', 'campaign_id')
-                ->cascadeOnDelete();
-
-            $table->string('title')->index();
-
-            $table->longText('description');
-
-            $table->string('status')->default('active');
-
-            $table->string('priority')->default('normal');
-
-            $table->string('type')->default('side');
-
-            $table->boolean('is_dm_only')->default(false);
-
-            $table->timestamps();
-        });
-
-        // Session table: this is where we store actual session entries and data
-        Schema::create('game_sessions', function (Blueprint $table) {
-            $table->ulid('session_id')->primary();
-
-            $table->foreignUlid('campaign_id')->constrained('campaigns', 'campaign_id')->cascadeOnDelete();
-
-            $table->unsignedSmallInteger('session_number');
-            $table->date('session_date');
-            $table->string('location_id');
-            $table->string('loots')->nullable();
-            $table->string('npcs')->nullable();
-            $table->longText('notes')->nullable(); // personal notes that does not have any effect on the story
-            $table->longText('session_summary')->nullable(); // Summary of what happened during the session
-            $table->longText('ai_summary')->nullable(); // AI summary of the session
-
-            $table->timestamps();
-
-            $table->unique(['campaign_id', 'session_number']);
-        });
+        //     $table->timestamps();
+        // });
 
     }
 
@@ -95,9 +52,7 @@ return new class extends Migration
      * Reverse the migrations.
      */
     public function down(): void
-    {
-        Schema::dropIfExists('game_sessions');
-        Schema::dropIfExists('quests');
+    {        
         Schema::dropIfExists('campaign_members');
         Schema::dropIfExists('campaigns');
     }
