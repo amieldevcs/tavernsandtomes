@@ -38,13 +38,22 @@ return new class extends Migration
 
         Schema::create('characters', function (Blueprint $table) {
             $table->id();
+            
             $table->string('character_name');
+
             $table->foreignId('user_id')
                 ->constrained('users')
                 ->cascadeOnDelete();
+
+            $table->string('race', 100);
+            $table->string('alignment', 100);
+
             $table->longText('character_biography');
 
             $table->timestamps();
+
+            $table->primary(['user_id']);
+            $table->index(['character_name']);
         });
 
     }
@@ -54,9 +63,9 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('users');
+        Schema::dropIfExists('characters');    
+        Schema::dropIfExists('sessions');    
         Schema::dropIfExists('password_reset_tokens');
-        Schema::dropIfExists('user_sessions');
-        Schema::dropIfExists('characters');
+        Schema::dropIfExists('users');
     }
 };

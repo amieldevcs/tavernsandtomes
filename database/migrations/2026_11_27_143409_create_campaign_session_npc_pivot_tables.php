@@ -64,7 +64,7 @@ return new class extends Migration
             $table->primary([
                 'session_id',
                 'user_id',
-                'characcter_id'
+                'character_id'
             ]);
         });
     }
