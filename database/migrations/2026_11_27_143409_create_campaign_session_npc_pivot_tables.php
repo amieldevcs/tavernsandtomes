@@ -24,19 +24,17 @@ return new class extends Migration
             $table->text('notes')->nullable();
             $table->timestamps();
 
-            $table->timestamps();
-
             $table->primary(['session_id', 'npc_id']);
         });
 
         // InGame location of the characters
         Schema::create('session_locations', function (Blueprint $table) {
             $table->foreignUlid('session_id')
-                ->constrained('sessions', 'session_id')
+                ->constrained('game_sessions', 'session_id')
                 ->cascadeOnDelete();
 
             $table->foreignUlid('location_id')
-                ->constrained('locations', 'location_id')
+                ->constrained('forgotten_realms_location', 'location_id')
                 ->cascadeOnDelete();
 
             $table->text('notes')->nullable();
@@ -48,7 +46,7 @@ return new class extends Migration
         // Players present during the session
         Schema::create('session_participants', function (Blueprint $table) {
             $table->foreignUlid('session_id')
-                ->constrained('sessions', 'session_id')
+                ->constrained('game_sessions', 'session_id')
                 ->cascadeOnDelete();
 
             $table->foreignId('user_id')
@@ -56,7 +54,7 @@ return new class extends Migration
                 ->cascadeOnDelete();
 
             $table->foreignId('character_id')
-                ->constrained('characters', 'character_id')
+                ->constrained('characters')
                 ->cascadeOnDelete();
 
             $table->timestamps();

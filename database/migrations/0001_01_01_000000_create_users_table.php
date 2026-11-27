@@ -52,8 +52,8 @@ return new class extends Migration
 
             $table->timestamps();
 
-            $table->primary(['user_id']);
-            $table->index(['character_name']);
+            $table->index('user_id');
+            $table->index('character_name');
         });
 
     }

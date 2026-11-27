@@ -42,7 +42,7 @@ return new class extends Migration
              $table->ulid('game_session_event_id')->primary();
 
              $table->foreignUlid('session_id')
-                ->constrained('sessions', 'session_id')
+                ->constrained('game_sessions', 'session_id')
                 ->cascadeOnDelete();
 
             $table->string('log_type', 30)->default('general'); // General entry, Initiative, etc
@@ -60,8 +60,8 @@ return new class extends Migration
             
             $table->timestamps();
 
-            $table->index(['session_id', 'event_id']);
-            $table->index(['session_id', 'type']);
+            $table->index(['session_id', 'game_session_event_id']);
+            $table->index(['session_id', 'log_type']);
         });
 
 
