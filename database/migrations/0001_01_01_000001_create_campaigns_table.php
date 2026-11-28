@@ -26,25 +26,28 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        // Schema::create('campaign_members', function (Blueprint $table) {
-        //     $table->id();
-        //     $table->foreignId('user_id')
-        //         ->constrained('users')
-        //         ->cascadeOnDelete();
-        //     $table->foreignUlid('campaign_id')
-        //         ->constrained('campaigns', 'campaign_id')
-        //         ->cascadeOnDelete();
-        //     $table->dateTime('joined_at')->nullable();
-        //     $table->dateTime('left_at')->nullable();
+        Schema::create('campaign_members', function (Blueprint $table) {
+            $table->id();
 
-        //     // Campaign specific stuff
-        //     $table->boolean('is_admin')->default(false);
-        //     $table->boolean('is_story_writer')->default(false);
+            $table->foreignId('user_id')
+                ->constrained('users')
+                ->cascadeOnDelete();
 
-        //     $table->string('role', 20);
+            $table->foreignUlid('campaign_id')
+                ->constrained('campaigns', 'campaign_id')
+                ->cascadeOnDelete();
+                
+            $table->dateTime('joined_at')->nullable();
+            $table->dateTime('left_at')->nullable();
 
-        //     $table->timestamps();
-        // });
+            // Campaign specific stuff
+            $table->boolean('is_admin')->default(false);
+            $table->boolean('is_story_writer')->default(false);
+
+            $table->string('role', 20);
+
+            $table->timestamps();
+        });
 
     }
 

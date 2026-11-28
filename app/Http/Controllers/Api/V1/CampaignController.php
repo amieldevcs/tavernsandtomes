@@ -84,7 +84,7 @@ class CampaignController extends Controller
     public function destroy(Campaign $campaign)
     {
         // Gate::authorize('delete', $campaign);
-        $campaign->delete();            // soft d elete: row stays, deleted_at is set
+        $campaign->delete();            // soft delete: row stays, deleted_at is set
 
         return response()->noContent(); // 204: success, nothing to send back
     }

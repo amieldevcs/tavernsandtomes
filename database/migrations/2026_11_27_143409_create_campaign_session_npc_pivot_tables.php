@@ -72,7 +72,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('session_players');
+        Schema::dropIfExists('session_participants');
         Schema::dropIfExists('session_locations');
         Schema::dropIfExists('session_npcs');
     }

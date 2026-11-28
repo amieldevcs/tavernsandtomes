@@ -24,7 +24,7 @@ class GameSessionController extends Controller
      */
     public function index(Campaign $campaign): AnonymousResourceCollection
     {
-        Gate::authorize('view', $campaign);
+        // Gate::authorize('view', $campaign);
 
         $sessions = $campaign->sessions()->orderBy('session_number')->get();
         // with("campaign') looads the campaign once for all sessions. The resource calls $this->campaign->isDm(),
