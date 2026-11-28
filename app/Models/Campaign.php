@@ -102,10 +102,10 @@ class Campaign extends Model
     /**
      * Session Relationships
      */
-    public function sessions(): HasMany
+    public function gameSessions(): HasMany
     {
         return $this->hasMany(GameSession::class, 'campaign_id', 'campaign_id')
-            ->orderBy('session_number');
+            ->orderBy('session_number', 'desc');
     }
 
     /**

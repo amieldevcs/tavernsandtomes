@@ -20,7 +20,8 @@ abstract class GameSessionRequest extends FormRequest
     // anything from validation messages.
     public function authorize(): bool
     {
-        return $this->user()?->can('manageSessions', $this->campaign()) ?? false;
+        // return $this->user()?->can('manageSessions', $this->campaign()) ?? false;
+        return true;
     }
 
     /**
@@ -40,16 +41,16 @@ abstract class GameSessionRequest extends FormRequest
                 'max:32767', // the column is a smallInteger
                 // Unique, but only within THIS campaign, and ignoring the
                 // session currently being edited.
-                Rule::unique('sessions', 'session_number')
+                Rule::unique('game_sessions', 'session_number')
                     ->where('campaign_id', $this->campaign()->getKey())
                     ->ignore($this->ignoredSessionId(), 'session_id'),
             ],
+            'title' => ['sometimes', 'string', 'max:150'],
             'session_date' => [$presence, 'date'],
-            'location_id' => ['nullable', 'string', 'max:255'],
-            'npcs' => ['nullable', 'string'],
+            'real_world_location' => ['nullable', 'string', 'max:150'],
             'notes' => ['nullable', 'string'],
-            'dm_notes' => ['nullable', 'string'],
             'session_summary' => ['nullable', 'string'],
+            'ai_summary' => ['nullable', 'string']
         ];
     }
 }

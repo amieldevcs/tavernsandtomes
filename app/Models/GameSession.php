@@ -13,13 +13,15 @@ class GameSession extends Model
     protected $primaryKey = 'session_id';
 
     protected $fillable = [
+        'title',    
         'session_number',
         'session_date',
-        'location_id',
+        'real_world_location',
         'notes',
         'session_summary',
     ];
 
+    // Add casts to make sure data follows the correct data type
     protected function casts(): array
     {
         return [
