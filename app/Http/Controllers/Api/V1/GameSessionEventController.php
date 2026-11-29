@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\GameSessionEvent;
 use App\Http\Requests\GameSessionEventRequest;
+use App\Http\Requests\UpdateGameSessionEventRequest;
 use App\Http\Resources\GameSessionEventResource;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -42,8 +43,19 @@ class GameSessionEventController extends Controller
         
     }
 
-    public function update() {
+    /**
+     * Patch: /game-sessions/{session_id}/game-session-event
+     * 
+     * @param UpdateGameSessionEventRequest $request
+     * @param GameSession $gameSession
+     * @param GameSessionEvent $gameSessionEvent
+     * @return GameSessionEventResource
+     */
+    public function update(UpdateGameSessionEventRequest $request, GameSession $gameSession, GameSessionEvent $gameSessionEvent): GameSessionEventResource {
+    
+        $gameSessionEvent->fill($request->validated)->save();
 
+        return new GameSessionEventResource($gameSessionEvent->refresh());
     }
 
     public function destroy() {

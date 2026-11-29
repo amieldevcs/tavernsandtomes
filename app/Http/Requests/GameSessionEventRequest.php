@@ -22,16 +22,13 @@ class GameSessionEventRequest extends FormRequest
      */
      public function rules(): array
     {
-
-
-
         return [
             'log_type' => ['required', 'string', 'max:30'],
             'log_characters' => ['nullable', 'string', 'max:100'],
             'log_action' => ['nullable', 'string', 'max:255'],
             'note' => ['nullable', 'string'],
             'round' => ['nullable', 'integer'],
-            'details' => ['nullable', 'json']
+            'details' => ['nullable', 'array']
         ];
     }
 }

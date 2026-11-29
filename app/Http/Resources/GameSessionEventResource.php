@@ -17,7 +17,7 @@ class GameSessionEventResource extends JsonResource
         return [
             'event_id' => $this->game_session_event_id,
             'session_id' => $this->session_id,
-            'log_type' => $this->log_type,
+            'type' => $this->log_type,
             'action' => $this->log_action,
             'note' => $this->note,
             'round' => $this->round,
