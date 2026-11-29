@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-enum EnumsSessionEventType: string
+enum SessionEventType: string
 {
     case General = 'general';
     case Combat = 'combat';

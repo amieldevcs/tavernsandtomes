@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\CampaignController;
 use App\Http\Controllers\Api\V1\GameSessionController;
+use App\Http\Controllers\Api\V1\GameSessionEventController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Middleware\DevAutoLogin;
@@ -25,7 +26,10 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
             ->shallow()
             ->parameters(['sessions' => 'game_session']);
 
+        Route::apiResource('game-sessions.game-session-events', GameSessionEventController::class)
+            ->shallow()
+            ->parameters(['sessions' => 'game_session', 'events' => 'game_session_events'])
+            ->scoped();
 
-            
     });
 });

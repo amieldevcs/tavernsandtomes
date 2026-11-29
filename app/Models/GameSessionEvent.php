@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Enums\SessionEventType;
 
 class GameSessionEvent extends Model
 {
@@ -26,7 +27,10 @@ class GameSessionEvent extends Model
 
     protected function casts(): array {
         return [
-            "logged_at" => "datetime"
+            "details" => "array",
+            "logged_at" => "datetime",
+            "type" => SessionEventType::class,
+            "round" => "integer"
         ];
     }
 
@@ -36,6 +40,6 @@ class GameSessionEvent extends Model
      * @return BelongsTo
      */
     public function gameSessions(): BelongsTo {
-        return $this->belongsToo(GameSession::class, 'session_id', 'session_id');
+        return $this->belongsTo(GameSession::class, 'session_id', 'session_id');
     }
 }

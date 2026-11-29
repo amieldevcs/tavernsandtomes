@@ -65,7 +65,7 @@ return new class extends Migration
         });
 
 
-        // Ingame locations
+        // base table for Ingame locations
         Schema::create('forgotten_realms_location', function (Blueprint $table) {
             $table->ulid('location_id')->primary();
 
@@ -82,7 +82,7 @@ return new class extends Migration
         });
 
 
-        // NPC table
+        // base table for NPC table
         Schema::create('npcs', function(Blueprint $table){
             $table->ulid('npc_id')->primary();
 

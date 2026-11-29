@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Enums\SessionEventType;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class GameSession extends Model
 {
@@ -34,4 +36,10 @@ class GameSession extends Model
     {
         return $this->belongsTo(Campaign::class, 'campaign_id', 'campaign_id');
     }
+
+    public function event_log(): HasMany {
+        return $this->hasMany(GameSessionEvent::class, 'session_id', 'session_id');
+    }
+
+    
 }
