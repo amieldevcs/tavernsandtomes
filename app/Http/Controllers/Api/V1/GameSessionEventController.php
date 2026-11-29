@@ -24,14 +24,21 @@ class GameSessionEventController extends Controller
          
     }
 
-    public function store(GameSessionEventRequest $request, GameSession $gameSession): JsonResponse {
+    // POST: /game-sessions/{game-session-id}/game-session-events
+    // {
+    //     "action": "Roll Initiative",
+    //     "log_type": "combat"
+    // }    
+    public function store(GameSessionEventRequest $request, GameSession $gameSession): JsonResponse 
+    {
 
-        $data = $request->validated();
+        $event = $gameSession->event_log()->make($request->validated());
+        $event->log_type = "combat";
+        $event->save();
 
-        DB::transaction(
-            
-        )
-
+        return (new GameSessionEventResource($event->refresh()))
+            ->response()
+            ->setStatusCode(201);
         
     }
 

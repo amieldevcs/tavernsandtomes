@@ -20,8 +20,11 @@ class GameSessionEventRequest extends FormRequest
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
-    public function rules(): array
+     public function rules(): array
     {
+
+
+
         return [
             'log_type' => ['required', 'string', 'max:30'],
             'log_characters' => ['nullable', 'string', 'max:100'],

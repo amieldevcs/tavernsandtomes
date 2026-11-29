@@ -55,7 +55,6 @@ return new class extends Migration
             $table->jsonb('details')->nullable(); // optional stuff
             
             //Add logged type in the future
-            
             $table->datetime('logged_at')->nullable();
             
             $table->timestamps();
