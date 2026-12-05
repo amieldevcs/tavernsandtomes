@@ -4,24 +4,18 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
+use Illuminate\Http\Request;
 
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
-    ]);
-});
+// The Laravel app has no pages of its own now. Anyone who lands here goes to the Vue app.
+Route::get('/', fn () => redirect(config('app.frontend_url')));
 
-Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+// The Laravel docs say apps without views should still define a route named
+// "password.reset". We already point reset emails at Vue, so this is a safety
+// net that forwards any request that does reach it.
+Route::get('/reset-password/{token}', fn (Request $request, string $token) => redirect(
+    config('app.frontend_url').'/reset-password?token='.$token.'&email='.urlencode((string) $request->query('email'))
+))->name('password.reset');
 
-Route::middleware('auth')->group(function () {
-    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-});
 
-require __DIR__.'/auth.php';
+
+// require __DIR__.'/auth.php';
