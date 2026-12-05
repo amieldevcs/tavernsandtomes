@@ -1,5 +1,5 @@
 
-# Taverns&Tomes
+# Taverns&Tomes 🎲   
 
 A Dungeons & Dragons 5e campaign and character management application.
 
@@ -106,7 +106,15 @@ The focus right now is the campaign and game session API: campaign CRUD, session
 - `dm_notes` only appears in responses for the game master. `ai_summary` is never client-writable.
 - No `orderBy` on the `sessions()` relation (it breaks aggregates on Postgres). Order in the query instead.
 
+## ✅ To-Do List  
+- [ ] 📜 **Character Sheet** – Track stats, abilities, and backstory.  
+- [ ] ✨ **Spell References** – Quick lookup for spells, including descriptions and effects.  
+- [ ] 📖 **Campaign & Party Progress** – Log quests, sessions, and key moments.  
+- [ ] 🎒 **Party Inventory** – Manage shared loot, gold, and magical items.  
+- [ ] 👥 **Party Character Sheet Reference** – Easily view party members’ stats and abilities.  
+- [ ] 🎲 **Virtual Dice** – Roll anything from a d4 to a d100 with modifiers.  
+- [ ] 🗺️ **Map Explorer** – Navigate iconic locations across Faerûn.  
+
 
 ## License
-
-Project licensing to be determined.
+📜 **License:** MIT  

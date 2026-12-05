@@ -17,8 +17,15 @@ return new class extends Migration
             $table->ulid('campaign_id')->primary();
             $table->string('campaign_name')->index();
             $table->string('ruleset')->default('2014');
-            $table->string('created_by');
-            $table->integer('assigned_dungeon_master')->nullable();
+            $table->foreignId('created_by')
+                ->constraned('users')
+                ->restrictOnDelete(); // deleting a user who ones campaigns is blocked instead of silently deleting campaigns
+
+            $table->foreignId('assigned_dungeon_master')
+                ->nullable()
+                ->constrained('users')
+                ->nullOnDelet();
+
             $table->dateTime('campaign_start_date');
             $table->dateTime('campaign_end_date')->nullable();
 
@@ -44,9 +51,12 @@ return new class extends Migration
             $table->boolean('is_admin')->default(false);
             $table->boolean('is_story_writer')->default(false);
 
-            $table->string('role', 20);
+            // Added default: player
+            $table->string('role', 20)->default('player');
 
             $table->timestamps();
+
+            $table->unique(['campaign_id', 'user_id']);
         });
 
     }

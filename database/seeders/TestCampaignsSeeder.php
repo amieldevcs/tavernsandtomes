@@ -51,7 +51,7 @@ class TestCampaignsSeeder extends Seeder
 
         // Campaign members
         $campaign->members()->syncWithoutDetaching([
-            $dev->id => ['role' => 'player', 'is_admin' => true, 'is_story_writer' => true, , 'joined_at' => date('Y-m-d')],
+            $dev->id => ['role' => 'player', 'is_admin' => true, 'is_story_writer' => true, 'joined_at' => date('Y-m-d')],
             $players[0]->id => ['role' => 'player', 'joined_at' => date('Y-m-d')],
             $players[1]->id =>['role' => 'player', 'joined_at' => date('Y-m-d')]
         ]);

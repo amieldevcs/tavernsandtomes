@@ -25,7 +25,7 @@ return new class extends Migration
             $table->date('session_date');
 
             // Where the group physically met
-            $table->string('real_world_location', 150)->nullable;
+            $table->string('real_world_location', 150)->nullable();
             
             $table->longText('notes')->nullable(); // personal notes that does not have any effect on the story
             $table->longText('session_summary')->nullable(); // Summary of what happened during the session
