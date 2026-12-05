@@ -20,7 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
             AddLinkHeadersForPreloadedAssets::class,
         ]);
 
-        //
+        // Makes Sanctum treat requests from the vue app as "stateful"
+        // for future purposes we can do auth by token
+        $middleware->statefulApi();
+
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
