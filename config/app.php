@@ -127,4 +127,6 @@ return [
     // Local development only: act as this user id on every API request. null = off.
     'dev_auto_login_user_id' => env('DEV_AUTO_LOGIN_USER_ID'),
 
+    // Where the Vue app lives. Used for email links and redirects.
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:5174'),
 ];

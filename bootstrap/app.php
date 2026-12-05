@@ -24,6 +24,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // for future purposes we can do auth by token
         $middleware->statefulApi();
 
+
+        // If someone opens the email-verification link while logged out, Laravel's
+        // default is to redirect to a route named "login". That route no longer exists
+        // (no views), so send them to the Vue login page instead.
+        $middleware->redirectGuestsTo(fn () => config('app.frontend_url').'/login');
+
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
