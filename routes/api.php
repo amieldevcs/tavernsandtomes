@@ -18,6 +18,13 @@ $authMiddleware = app()->environment('local') && config('app.dev_auto_login_user
 
 Route::prefix('v1')->group(function () use($authMiddleware): void {
     Route::middleware($authMiddleware)->group(function (): void {
+
+        // "Who am I?" The Vue app calls this on startup. 200 + JSON means
+        // logged in, 401 means not. email_verified_at tells Vue whether to show
+        // a "please verify your email" notice.
+        Route::get('/user', fn (Request $request) => $request->user()
+            ->only(['id', 'name', 'email', 'email_verified_at']));
+
         Route::apiResource('campaigns', CampaignController::class);
 
         // shallow(): list/create nest under a campaign, but single-session

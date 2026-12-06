@@ -24,12 +24,14 @@ class DevUserSeeder extends Seeder
         // updateOrCreate matches on email, so running this twice updates the
         // same row instead of failing on the unique email constraint.
         $user = User::updateOrCreate(
-            ['email' => 'dev@example.test'],
+            ['email' => 'amiel.dev@gmail.com'],
             [
                 'name' => 'Dev User',
                 // Hash::make is safe even if your User model has the 'hashed'
                 // cast: Laravel detects an already-hashed value and won't hash it twice.
                 'password' => Hash::make('password'),
+
+                'email_verified_at' => now(),
             ],
         );
 

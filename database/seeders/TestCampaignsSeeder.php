@@ -25,7 +25,8 @@ class TestCampaignsSeeder extends Seeder
         // check dev
 
         // Check if dev is here
-        $dev = User::where('email', 'dev@example.test')->firstOrFail();
+        $this->call(DevUserSeeder::class);
+        $dev = User::where('email', 'amiel.dev@gmail.com')->firstOrFail();
 
         //Create three players
         $players = collect(['Amiel', 'Lea', 'Alma'])->map(
