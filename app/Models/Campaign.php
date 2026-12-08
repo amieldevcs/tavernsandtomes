@@ -60,7 +60,7 @@ class Campaign extends Model
     {
         return $this->belongsToMany(User::class, 'campaign_members', 'campaign_id', 'user_id')
             ->withPivot('role', 'is_admin', 'is_story_writer', 'joined_at')
-            ->withPivotNull('left_at')
+            ->wherePivotNull('left_at')
             ->withTimestamps();
     }
 

@@ -7,6 +7,13 @@ use App\Models\User;
 
 class CampaignPolicy
 {
+
+    // Only a campaign admin can press Start Campaign.
+    public function start(User $user, Campaign $campaign): bool
+    {
+        return $campaign->isAdmin($user);
+    }
+
     /**
      * Determine whether the user can view any models.
      */
@@ -63,6 +70,13 @@ class CampaignPolicy
         return false;
     }
 
+    /**
+     * 
+     * 
+     * @param User $user
+     * @param Campaign $campaign
+     * @return bool
+     */
     public function manageMembers(User $user, Campaign $campaign): bool
     {
         return $campaign->isAdmin($user);
@@ -73,9 +87,16 @@ class CampaignPolicy
         return $campaign->isAdmin($user) || $campaign->isStoryWriter($user);
     }
 
+    /**
+     * Story writers and admin can delete the models
+     * 
+     * @param User $user
+     * @param Campaign $campaign
+     * @return bool
+     */
     public function deleteSessions(User $user, Campaign $campaign): bool
     {
-        return $campaign->isAdmin($user);
+        return $campaign->isAdmin($user) || $campaign->isStoryWriter($user);
     }
 
     public function viewSecrets(User $user, Campaign $campaign): bool

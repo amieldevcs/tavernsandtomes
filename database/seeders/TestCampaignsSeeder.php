@@ -40,15 +40,11 @@ class TestCampaignsSeeder extends Seeder
         $campaign = Campaign::where('campaign_name', 'Lord of the Seeds')->first() ?? new Campaign();
 
         // Create 2014 campaign sample
-        $campaign->forceFill(
-            [
-                'campaign_name' => 'Lord of the Seeds',
-                'ruleset' => '2014',
-                'created_by' => $dev->id,
-                'assigned_dungeon_master' => $dev->id,
-                'campaign_start_date' => date('Y-m-d')
-            ]
-        )->save();
+        $campaign->forceFill([
+            'campaign_name' => 'Lord of the Seeds',
+            'ruleset' => '2014',
+            'created_by' => $dev->id
+        ])->save();
 
         // Campaign members
         $campaign->members()->syncWithoutDetaching([

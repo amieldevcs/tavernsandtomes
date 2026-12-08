@@ -37,7 +37,7 @@ class GameSession extends Model
         return $this->belongsTo(Campaign::class, 'campaign_id', 'campaign_id');
     }
 
-    public function event_log(): HasMany {
+    public function eventLog(): HasMany {
         return $this->hasMany(GameSessionEvent::class, 'session_id', 'session_id');
     }
 
