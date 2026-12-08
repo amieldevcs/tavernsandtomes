@@ -90,16 +90,44 @@ class Campaign extends Model
         $this->membershipCache = [];
     }
 
+    /**
+     * get the campaign memebrs
+     * 
+     * @param User $user
+     * @return bool
+     */
     public function isMember(User $user): bool
     {
         return $this->membershipFor($user) !== null;
     }
 
+    /**
+     * Admin of the campaign
+     * 
+     * @param User $user
+     * @return bool
+     */
     public function isAdmin(User $user): bool
     {
-        return $this->membershipFor($user)?->is_admin;
+        return (bool) $this->membershipFor($user)?->is_admin;
     }
 
+    /**
+     * Campaign started once the start button filled the started date
+     * 
+     * @return bool
+     */
+    public function isStarted(): bool 
+    {
+        return $this->campaign_start_date !== null;
+    }
+
+    /**
+     * Get the Story writer of the campaign (might be used for session logs)
+     * 
+     * @param User $user
+     * @return bool
+     */
     public function isStoryWriter(User $user): bool
     {
         return (bool) $this->membershipFor($user)?->is_story_writer;

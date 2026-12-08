@@ -24,12 +24,7 @@ class StoreCampaignRequest extends FormRequest
     {
         return [
             'campaign_name' => ['required', 'string', 'max:255'],
-            'ruleset' => ['sometimes', 'in:2014'],
-            'created_by' => ['required', 'string', 'max:255'],
-            'campaign_start_date' => ['required', 'date_format:Y-m-d'],
-            'campaign_end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:campaign_start_date'],
-            'assigned_dungeon_master' => ['required', 'integer'],
-            // 'creator_role' => ['sometimes', Rule::in(['dm', 'player'])],
+            'ruleset' => ['sometimes', 'in:2014'],            
         ];
     }
 }

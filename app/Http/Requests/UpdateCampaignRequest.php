@@ -25,11 +25,7 @@ class UpdateCampaignRequest extends FormRequest
        return [
             'campaign_name' => ['sometimes', 'required', 'string', 'max:255'],
             'ruleset' => ['sometimes', 'in:2014'],
-            'created_by' => ['sometimes', 'required', 'string', 'max:255'],
-            'campaign_start_date' => ['sometimes', 'required', 'date_format:Y-m-d'],
-            'campaign_end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:campaign_start_date'],
-            'assigned_dungeon_master' => ['sometimes', 'required', 'integer'],
-            // 'creator_role' => ['sometimes', Rule::in(['dm', 'player'])],
+            'campaign_end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:campaign_start_date'],            
         ];
     }
 }

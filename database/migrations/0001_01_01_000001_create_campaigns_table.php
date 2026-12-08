@@ -26,7 +26,7 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete();
 
-            $table->dateTime('campaign_start_date');
+            $table->dateTime('campaign_start_date')->nullable();
             $table->dateTime('campaign_end_date')->nullable();
 
             $table->timestamps();

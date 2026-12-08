@@ -19,6 +19,9 @@ class CampaignController extends Controller
      */
     public function index(Request $request)
     {
+        // Settle the current campaign first so is_current matches /campaigns/current.
+        $request->user()->resolveCurrentCampaign();
+
         return CampaignResource::collection(
             $request->user()->campaigns()->withCount('members')->orderBy('campaign_name')->get()
         );
@@ -29,19 +32,31 @@ class CampaignController extends Controller
      */
     public function store(StoreCampaignRequest $request)
     {
+        $user = $request->user();
+
         // Create a database transaction and return the value of what was set
-        $campaign = DB::transaction(function () use ($request) {
+        $campaign = DB::transaction(function () use ($request, $user) {
 
             // safe()->except() drops creator_role from the data, sicne it isn't a column on the campaigns table
             // and shouldn't go into the model.
-            $campaign = new Campaign($request->safe()->except('creator_role'));
-            $campaign->created_by = $request->user()->id;
+            $campaign = new Campaign($request->validated());
+
+            // Who created the campaign: set by the server
+            $campaign->created_by = $user->id;
             $campaign->save();
 
-            // $campaign->members()->attach($request->user()->id, [
-            //     'role' => $request->input('creator_role', CampaignRole::Dm->value),
-            //     'is_admin' => true, // whoever sets it up is the admin.
-            // ]);
+            // The creatoor is the first member and the admin. Still a plain player.
+            // The 'DM' role is given when the campaign is started
+            $campaign->members()->attach($user->id, [
+                'role' => CampaignRole::Player->value,
+                'is_admin' => true, // whoever sets it up is the admin.
+                'joined_at' => now()
+            ]);
+
+            // The first campaign automatically becomes the current one
+            if( $user->current_campaign_id === null ) {
+                $user->forceFill(['current_campaign_id' => $campaign->getKey()])->save();
+            }
 
             return $campaign;
 
