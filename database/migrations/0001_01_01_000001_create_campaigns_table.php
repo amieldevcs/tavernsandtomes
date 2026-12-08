@@ -18,13 +18,13 @@ return new class extends Migration
             $table->string('campaign_name')->index();
             $table->string('ruleset')->default('2014');
             $table->foreignId('created_by')
-                ->constraned('users')
+                ->constrained('users')
                 ->restrictOnDelete(); // deleting a user who ones campaigns is blocked instead of silently deleting campaigns
 
             $table->foreignId('assigned_dungeon_master')
                 ->nullable()
                 ->constrained('users')
-                ->nullOnDelet();
+                ->nullOnDelete();
 
             $table->dateTime('campaign_start_date');
             $table->dateTime('campaign_end_date')->nullable();
