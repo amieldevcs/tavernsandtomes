@@ -43,6 +43,11 @@ class Campaign extends Model
         return $this->belongsTo(User::class, 'assigned_dungeon_master');
     }
 
+    /**
+     * Return who created the campaign
+     * 
+     * @return BelongsTo<TRelatedModel, Campaign>
+     */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -54,7 +59,8 @@ class Campaign extends Model
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'campaign_members', 'campaign_id', 'user_id')
-            ->withPivot('role', 'is_admin', 'is_story_writer')
+            ->withPivot('role', 'is_admin', 'is_story_writer', 'joined_at')
+            ->withPivotNull('left_at')
             ->withTimestamps();
     }
 

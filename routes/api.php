@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\CampaignController;
 use App\Http\Controllers\Api\V1\GameSessionController;
 use App\Http\Controllers\Api\V1\GameSessionEventController;
+use App\Http\Controllers\Api\V1\CurrentCampaignController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Middleware\DevAutoLogin;
@@ -25,6 +26,9 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
         Route::get('/user', fn (Request $request) => $request->user()
             ->only(['id', 'name', 'email', 'email_verified_at']));
 
+        Route::get('campaigns/current', [CurrentCampaignController::class, 'show']);
+        Route::put('campaigns/current', [CurrentCampaignController::class, 'update']);
+        
         Route::apiResource('campaigns', CampaignController::class);
 
         // shallow(): list/create nest under a campaign, but single-session
