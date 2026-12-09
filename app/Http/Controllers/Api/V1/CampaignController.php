@@ -53,7 +53,7 @@ class CampaignController extends Controller
                 'joined_at' => now()
             ]);
 
-            // The first campaign automatically becomes the current one
+            // A campaign you just created becomes the one you are working in.
             if( $user->current_campaign_id === null ) {
                 $user->forceFill(['current_campaign_id' => $campaign->getKey()])->save();
             }

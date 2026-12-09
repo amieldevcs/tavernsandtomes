@@ -19,6 +19,7 @@ class Campaign extends Model
     protected $fillable = [
         'campaign_name',
         'ruleset',
+        'description',
         'created_by',
         'campaign_start_date',
         'campaign_end_date',

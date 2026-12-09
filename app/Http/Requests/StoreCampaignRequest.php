@@ -24,6 +24,7 @@ class StoreCampaignRequest extends FormRequest
     {
         return [
             'campaign_name' => ['required', 'string', 'max:255'],
+            'description' => ['required', 'string', 'max:2000'],
             'ruleset' => ['sometimes', 'in:2014'],            
         ];
     }

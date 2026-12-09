@@ -17,6 +17,7 @@ return new class extends Migration
             $table->ulid('campaign_id')->primary();
             $table->string('campaign_name')->index();
             $table->string('ruleset')->default('2014');
+            $table->text('description')->nullable();
             $table->foreignId('created_by')
                 ->constrained('users')
                 ->restrictOnDelete(); // deleting a user who ones campaigns is blocked instead of silently deleting campaigns

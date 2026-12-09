@@ -26,6 +26,7 @@ class UpdateCampaignRequest extends FormRequest
             'campaign_name' => ['sometimes', 'required', 'string', 'max:255'],
             'ruleset' => ['sometimes', 'in:2014'],
             'campaign_end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:campaign_start_date'],            
+            'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ];
     }
 }

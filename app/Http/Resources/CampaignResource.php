@@ -19,6 +19,7 @@ class CampaignResource extends JsonResource
         return [
             'campaign_id' => $this->campaign_id,
             'campaign_name' => $this->campaign_name,
+            'description' => $this->description,
             'ruleset' => $this->ruleset,
 
             // who created the campaign and if that person is the creator
