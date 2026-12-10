@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\Pivot;
+use App\Enums\CampaignRole;
+use Illuminate\Support\Facades\DB;
+use App\Models\CampaignInvitation;
 
 class Campaign extends Model
 {
@@ -149,5 +152,49 @@ class Campaign extends Model
     public function isDM(User $user): bool
     {
         return (int) $this->assigned_dungeon_master === (int) $user->id;
+    }
+
+    /**
+     * Get the invitations
+     * 
+     * @return HasMany
+     */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(CampaignInvitation::class, 'campaign_id', 'campaign_id');
+    }
+
+    /**
+     * Put a user into this campaign. Safe to call twice.
+     * Someone who left earlier still has a campaign_members row (left_at), so we can re-activate that row instead of inserting a duplicate
+     * 
+     * @return void
+     */
+    public function addmember(User $user, CampaignRole $role = CampaignRole::Player, bool $isAdmin = false): void 
+    {
+        $row = DB::table('campaign_members')
+            ->where('campaign_id', $this->getKey())
+            ->where('user_id', $user->id)
+            ->first();
+
+        if( $row === null ) {
+            $this->members()->attach( $user->id, [
+                'role'=> $role->value,
+                'is_admin' => $isAdmin,
+                'joined_at' => now()
+            ]);
+        } elseif( $row->left_at !== null ){
+            DB::table('campaign_members')
+                ->where('id', $row->id)
+                ->update([
+                    'left_at' => null,
+                    'joined_at' => now(),
+                    'role' => $role->value,
+                    'is_admin' => $isAdmin,
+                    'updated_at' => now()
+                ]);
+        }
+
+        $this->forgetMembershipCache();
     }
 }
