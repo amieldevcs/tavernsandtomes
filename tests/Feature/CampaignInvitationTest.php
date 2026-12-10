@@ -1,0 +1,184 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Campaign;
+use App\Models\CampaignInvitation;
+use App\Models\User;
+use App\Notifications\CampaignInvitationNotification;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class CampaignInvitationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    // Creates a campaign through the real API so the creator is its admin.
+    private function campaignFor(User $admin): string
+    {
+        Sanctum::actingAs($admin);
+
+        return $this->postJson('/api/v1/campaigns', ['campaign_name' => 'Lord of the Seeds'])
+            ->assertCreated()
+            ->json('data.campaign_id');
+    }
+
+    public function test_admin_can_invite_an_existing_user_and_a_new_email(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create();
+        $existing = User::factory()->create(['email' => 'alma@example.com']);
+        $id = $this->campaignFor($admin);
+
+        $this->postJson("/api/v1/campaigns/{$id}/invitations", [
+            'emails' => ['Alma@Example.com ', 'newcomer@example.com'],
+        ])
+            ->assertCreated()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.status', 'pending');
+
+        // Emails are stored lowercase and trimmed.
+        $this->assertDatabaseHas('campaign_invitations', ['campaign_id' => $id, 'email' => 'alma@example.com']);
+
+        // Existing user: notified directly (email + in-app). New email: email only ("on demand").
+        Notification::assertSentTo($existing, CampaignInvitationNotification::class);
+        Notification::assertSentOnDemand(CampaignInvitationNotification::class);
+    }
+
+    public function test_only_an_admin_can_invite(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create();
+        $player = User::factory()->create();
+        $id = $this->campaignFor($admin);
+        Campaign::findOrFail($id)->addMember($player);
+
+        Sanctum::actingAs($player);
+
+        $this->postJson("/api/v1/campaigns/{$id}/invitations", ['emails' => ['x@example.com']])
+            ->assertForbidden();
+    }
+
+    public function test_members_are_skipped_and_reinviting_does_not_duplicate(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create(['email' => 'admin@example.com']);
+        $id = $this->campaignFor($admin);
+
+        // Inviting yourself (already a member) is skipped.
+        $this->postJson("/api/v1/campaigns/{$id}/invitations", ['emails' => ['admin@example.com']])
+            ->assertCreated()
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('skipped.0.reason', 'already_member');
+
+        // Inviting the same new email twice keeps ONE pending invitation.
+        $this->postJson("/api/v1/campaigns/{$id}/invitations", ['emails' => ['new@example.com']])->assertCreated();
+        $this->postJson("/api/v1/campaigns/{$id}/invitations", ['emails' => ['new@example.com']])->assertCreated();
+
+        $this->assertSame(1, CampaignInvitation::where('email', 'new@example.com')->count());
+    }
+
+    public function test_invitee_can_preview_then_accept(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create();
+        $invitee = User::factory()->create(['email' => 'alma@example.com']);
+        $id = $this->campaignFor($admin);
+
+        $this->postJson("/api/v1/campaigns/{$id}/invitations", ['emails' => ['alma@example.com']])->assertCreated();
+        $token = CampaignInvitation::firstOrFail()->token;
+
+        // Public preview: no login needed.
+        $this->app['auth']->forgetGuards();
+        $this->getJson("/api/v1/invitations/{$token}")
+            ->assertOk()
+            ->assertJsonPath('data.campaign_name', 'Lord of the Seeds')
+            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.account_exists', true);
+
+        Sanctum::actingAs($invitee);
+
+        $this->postJson("/api/v1/invitations/{$token}/accept")
+            ->assertOk()
+            ->assertJsonPath('data.campaign_id', $id);
+
+        // A plain player, not an admin; and it became their current campaign.
+        $this->assertDatabaseHas('campaign_members', [
+            'campaign_id' => $id,
+            'user_id' => $invitee->id,
+            'role' => 'player',
+            'is_admin' => false,
+        ]);
+        $this->assertSame($id, $invitee->fresh()->current_campaign_id);
+        $this->assertNotNull(CampaignInvitation::firstOrFail()->accepted_at);
+
+        // Single use.
+        $this->postJson("/api/v1/invitations/{$token}/accept")->assertStatus(410);
+    }
+
+    public function test_a_different_account_cannot_accept(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create();
+        $stranger = User::factory()->create(['email' => 'stranger@example.com']);
+        $id = $this->campaignFor($admin);
+
+        $this->postJson("/api/v1/campaigns/{$id}/invitations", ['emails' => ['alma@example.com']])->assertCreated();
+        $token = CampaignInvitation::firstOrFail()->token;
+
+        Sanctum::actingAs($stranger);
+
+        $this->postJson("/api/v1/invitations/{$token}/accept")->assertForbidden();
+        $this->assertDatabaseMissing('campaign_members', ['campaign_id' => $id, 'user_id' => $stranger->id]);
+    }
+
+    public function test_expired_and_cancelled_invitations_cannot_be_accepted(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create();
+        $invitee = User::factory()->create(['email' => 'alma@example.com']);
+        $id = $this->campaignFor($admin);
+
+        $this->postJson("/api/v1/campaigns/{$id}/invitations", ['emails' => ['alma@example.com']])->assertCreated();
+        $invitation = CampaignInvitation::firstOrFail();
+
+        // Expired
+        $invitation->forceFill(['expires_at' => now()->subDay()])->save();
+        Sanctum::actingAs($invitee);
+        $this->postJson("/api/v1/invitations/{$invitation->token}/accept")->assertStatus(410);
+
+        // Cancelled by the admin
+        $invitation->forceFill(['expires_at' => now()->addDay()])->save();
+        Sanctum::actingAs($admin);
+        $this->deleteJson("/api/v1/campaigns/{$id}/invitations/{$invitation->invitation_id}")->assertNoContent();
+
+        Sanctum::actingAs($invitee);
+        $this->postJson("/api/v1/invitations/{$invitation->token}/accept")->assertStatus(410);
+    }
+
+    public function test_invitee_can_decline(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create();
+        $invitee = User::factory()->create(['email' => 'alma@example.com']);
+        $id = $this->campaignFor($admin);
+
+        $this->postJson("/api/v1/campaigns/{$id}/invitations", ['emails' => ['alma@example.com']])->assertCreated();
+        $token = CampaignInvitation::firstOrFail()->token;
+
+        Sanctum::actingAs($invitee);
+        $this->postJson("/api/v1/invitations/{$token}/decline")->assertNoContent();
+
+        $this->assertSame('declined', CampaignInvitation::firstOrFail()->status());
+        $this->assertDatabaseMissing('campaign_members', ['campaign_id' => $id, 'user_id' => $invitee->id]);
+    }
+}
