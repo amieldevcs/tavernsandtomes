@@ -68,7 +68,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
         // check if user have current campaign, then get first
         if( $this->current_campaign_id !== null ) {
-            $campaign = $this->campaign()->whereKey($this->current_campaign_id)->first();
+            $campaign = $this->campaigns()->whereKey($this->current_campaign_id)->first();
         }
 
         // if there is no campaign selected
