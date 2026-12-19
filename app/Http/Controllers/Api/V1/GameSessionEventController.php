@@ -85,7 +85,8 @@ class GameSessionEventController extends Controller
      */
     public function destroy(GameSession $gameSession, GameSessionEvent $event): Response
     {
-        Gate::authorize('manageSessions', $gameSession->campaign);
+        // Locked once the session is done (admins excepted), see CampaignPolicy::editSession.
+        Gate::authorize('editSession', [$gameSession->campaign, $gameSession]);
 
         $event->delete();
 

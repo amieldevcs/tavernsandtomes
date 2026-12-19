@@ -337,4 +337,77 @@ class GameSessionLogTest extends TestCase
         $this->getJson("/api/v1/campaigns/{$this->campaign->campaign_id}/game-sessions")->assertForbidden();
         $this->postJson($this->eventsUrl(), ['log_type' => 'general', 'log_action' => 'x'])->assertForbidden();
     }
+
+    // ---- Finish Session: status + lock --------------------------------------------------
+
+    private function finishUrl(): string
+    {
+        return "/api/v1/game-sessions/{$this->session->session_id}/finish";
+    }
+
+    public function test_a_new_session_is_in_progress_and_finishing_marks_it_done(): void
+    {
+        Sanctum::actingAs($this->dm);
+
+        $this->getJson("/api/v1/game-sessions/{$this->session->session_id}")
+            ->assertOk()
+            ->assertJsonPath('data.status', 'in_progress');
+
+        // Any writer (here the DM) can finish; doing it twice is harmless.
+        $this->postJson($this->finishUrl())->assertOk()->assertJsonPath('data.status', 'done');
+        $this->postJson($this->finishUrl())->assertOk()->assertJsonPath('data.status', 'done');
+    }
+
+    public function test_a_player_cannot_finish_a_session(): void
+    {
+        Sanctum::actingAs($this->player);
+
+        $this->postJson($this->finishUrl())->assertForbidden();
+        $this->assertFalse($this->session->refresh()->isDone());
+    }
+
+    public function test_status_cannot_be_changed_through_a_normal_edit(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        // status is not fillable, so it is silently ignored by PATCH.
+        $this->patchJson("/api/v1/game-sessions/{$this->session->session_id}", ['status' => 'done'])->assertOk();
+        $this->assertFalse($this->session->refresh()->isDone());
+    }
+
+    public function test_a_done_session_is_locked_for_the_dm(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $line = $this->addLine();
+        $this->postJson($this->finishUrl())->assertOk();
+
+        Sanctum::actingAs($this->dm);
+        $sessionUrl = "/api/v1/game-sessions/{$this->session->session_id}";
+
+        $this->postJson($this->eventsUrl(), ['log_type' => 'general', 'log_action' => 'story'])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'This session is finished. Only a campaign admin can change it.');
+        $this->patchJson("{$this->eventsUrl()}/{$line}", ['note' => 'x'])->assertForbidden();
+        $this->deleteJson("{$this->eventsUrl()}/{$line}")->assertForbidden();
+        $this->putJson("{$this->eventsUrl()}/order", ['ids' => [$line]])->assertForbidden();
+        $this->patchJson($sessionUrl, ['title' => 'Changed'])->assertForbidden();
+        $this->postJson("{$sessionUrl}/locations", ['name' => 'Waterdeep'])->assertForbidden();
+        $this->postJson("{$sessionUrl}/npcs", ['name' => 'Volo'])->assertForbidden();
+
+        // Reading still works for everyone in the campaign.
+        $this->getJson($this->eventsUrl())->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_an_admin_can_still_edit_a_done_session(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $this->postJson($this->finishUrl())->assertOk();
+
+        $line = $this->addLine(['log_action' => 'story', 'note' => 'Added afterwards']);
+        $this->patchJson("{$this->eventsUrl()}/{$line}", ['note' => 'Typo fixed'])->assertOk();
+        $this->patchJson("/api/v1/game-sessions/{$this->session->session_id}", ['title' => 'Renamed'])
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Renamed')
+            ->assertJsonPath('data.status', 'done');
+    }
 }

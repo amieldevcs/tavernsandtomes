@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\SessionStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreGameSessionRequest;
 use App\Http\Requests\UpdateGameSessionRequest;
@@ -114,6 +115,26 @@ final class GameSessionController extends Controller
         $gameSession->fill($request->validated())->save();
 
         return new GameSessionResource($gameSession->refresh()->load(['events', 'npcs', 'locations']));
+    }
+
+    /**
+     * POST /game-sessions/{game_session}/finish
+     *
+     * "Finish Session": marks the session done, which locks it (CampaignPolicy::editSession).
+     * Any writer (admin, story writer, DM) can finish. A dedicated endpoint instead of
+     * PATCH {status: done}: status is not fillable, so no ordinary edit form can lock or
+     * unlock a session by accident. Finishing twice is harmless (it stays done).
+     */
+    public function finish(GameSession $gameSession): GameSessionResource
+    {
+        Gate::authorize('manageSessions', $gameSession->campaign);
+
+        if (! $gameSession->isDone()) {
+            $gameSession->status = SessionStatus::Done;
+            $gameSession->save();
+        }
+
+        return new GameSessionResource($gameSession->load(['events', 'npcs', 'locations']));
     }
 
     /**

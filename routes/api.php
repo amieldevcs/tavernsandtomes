@@ -68,6 +68,9 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
             ->shallow()
             ->parameters(['sessions' => 'game_session']);
 
+        // Finish Session: marks it done (locked for everyone but admins).
+        Route::post('game-sessions/{game_session}/finish', [GameSessionController::class, 'finish']);
+
         // Session log. Written by hand (not apiResource) because the contract has a
         // non-REST "order" endpoint and uses the short {event} parameter.
         Route::prefix('game-sessions/{game_session}/events')

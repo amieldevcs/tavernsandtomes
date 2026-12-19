@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\SessionStatus;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,13 +25,27 @@ class GameSession extends Model
         'ai_summary',
     ];
 
+    // status is NOT fillable: it only changes through the Finish Session endpoint, never
+    // through a normal create/update form. The default here mirrors the column default, so a
+    // freshly created model already says "in_progress" before it is reloaded from the database.
+    protected $attributes = [
+        'status' => 'in_progress',
+    ];
+
     // Add casts to make sure data follows the correct data type
     protected function casts(): array
     {
         return [
             'session_number' => 'integer',
             'session_date' => 'date',
+            'status' => SessionStatus::class,
         ];
+    }
+
+    // Finished with "Finish Session": locked for everyone except campaign admins.
+    public function isDone(): bool
+    {
+        return $this->status === SessionStatus::Done;
     }
 
     public function campaign(): BelongsTo

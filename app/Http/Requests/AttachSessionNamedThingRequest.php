@@ -3,7 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Models\GameSession;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * POST /game-sessions/{game_session}/npcs
@@ -20,9 +22,11 @@ class AttachSessionNamedThingRequest extends FormRequest
         return $this->route('game_session');
     }
 
-    public function authorize(): bool
+    public function authorize(): Response
     {
-        return $this->user()?->can('manageSessions', $this->session()->campaign) ?? false;
+        // editSession = manageSessions, plus: a finished ("done") session is locked for
+        // everyone but campaign admins. inspect() keeps the policy's 403 message.
+        return Gate::inspect('editSession', [$this->session()->campaign, $this->session()]);
     }
 
     /**

@@ -4,8 +4,10 @@ namespace App\Http\Requests;
 
 use App\Enums\SessionEventType;
 use App\Models\GameSession;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
@@ -46,9 +48,11 @@ class GameSessionEventRequest extends FormRequest
 
     // Runs before validation, so an outsider gets 403 and learns nothing from
     // validation messages. Writers = admins, story writers and the DM (see the policy).
-    public function authorize(): bool
+    public function authorize(): Response
     {
-        return $this->user()?->can('manageSessions', $this->session()->campaign) ?? false;
+        // editSession = manageSessions, plus: a finished ("done") session is locked for
+        // everyone but campaign admins. inspect() keeps the policy's 403 message.
+        return Gate::inspect('editSession', [$this->session()->campaign, $this->session()]);
     }
 
     /**

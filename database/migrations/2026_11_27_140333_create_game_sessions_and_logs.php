@@ -31,6 +31,10 @@ return new class extends Migration
             $table->longText('session_summary')->nullable(); // Summary of what happened during the session
             $table->longText('ai_summary')->nullable(); // AI summary of the session
 
+            // in_progress | done (App\Enums\SessionStatus). A string, not a DB enum, so adding a
+            // status later is a code change only. "done" locks the session for everyone but admins.
+            $table->string('status', 20)->default('in_progress');
+
             $table->timestamps();
 
             $table->unique(['campaign_id', 'session_number']);

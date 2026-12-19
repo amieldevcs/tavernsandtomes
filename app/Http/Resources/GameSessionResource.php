@@ -17,6 +17,8 @@ class GameSessionResource extends JsonResource
             'campaign_id' => $this->campaign_id,
             'session_number' => $this->session_number,
             'title' => $this->title,
+            // in_progress | done. "done" = finished and locked (only admins can still edit).
+            'status' => $this->status->value,
             'session_date' => $this->session_date?->toDateString(),
             'real_world_location' => $this->real_world_location,
 
