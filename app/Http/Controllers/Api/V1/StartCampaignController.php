@@ -36,7 +36,9 @@ class StartCampaignController extends Controller
             // 1. The proper start date and the DM. 
 
             $locked->assigned_dungeon_master = $dmId;
-            $locked->campaign_start_date = $request->validated('campaign_start_date');
+            // The request rules say the date is optional and "defaults to today"; without the
+            // fallback a null date reached Session 1's NOT NULL session_date column.
+            $locked->campaign_start_date = $request->validated('campaign_start_date') ?? now()->toDateString();
             $locked->save();
 
             // 2. Give the chosen member the 'dm' role
@@ -50,12 +52,16 @@ class StartCampaignController extends Controller
                     'session_date'=> $locked->campaign_start_date,
                 ]);
 
-                $session->eventLog()->create([
+                // make() + save() instead of create() because position is not mass-assignable
+                // (the server owns it). The very first line of a campaign is position 1.
+                $first = $session->events()->make([
                     'log_type' => SessionEventType::General->value,
                     'log_action' => 'Campaign started',
                     'note' => "Adventure Starts now! {$dungeonMaster->name} is the DM",
                     'logged_at' => now()
                 ]);
+                $first->position = 1;
+                $first->save();
             }
 
             return $locked;

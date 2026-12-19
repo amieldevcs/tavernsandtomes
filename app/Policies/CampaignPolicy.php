@@ -82,9 +82,16 @@ class CampaignPolicy
         return $campaign->isAdmin($user);
     }
 
+    /**
+     * Who may WRITE sessions and their logs (create/edit sessions, add/edit/reorder lines,
+     * attach NPCs and locations). The DM runs the table, so they must be able to log
+     * even when they are not an admin.
+     */
     public function manageSessions(User $user, Campaign $campaign): bool
     {
-        return $campaign->isAdmin($user) || $campaign->isStoryWriter($user);
+        return $campaign->isAdmin($user)
+            || $campaign->isStoryWriter($user)
+            || $campaign->isDM($user);
     }
 
     /**

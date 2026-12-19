@@ -49,6 +49,12 @@ return new class extends Migration
             $table->string('log_characters', 100)->nullable(); // characters involve on the log
             $table->string('log_action', 255)->nullable(); // action done
 
+            // Display order inside the session (1, 2, 3...). ULIDs sort by creation time,
+            // which breaks as soon as someone drags a line to a new spot, so we keep an
+            // explicit number. Not unique on purpose: a reorder rewrites every position in
+            // one transaction and a unique index would trip over the half-way state.
+            $table->unsignedInteger('position')->default(1);
+
             
             $table->text('note')->nullable();
             $table->unsignedSmallInteger('round')->nullable(); // combat round
@@ -59,7 +65,8 @@ return new class extends Migration
             
             $table->timestamps();
 
-            $table->index(['session_id', 'game_session_event_id']);
+            // "All lines of a session in order" is THE query of this table.
+            $table->index(['session_id', 'position']);
             $table->index(['session_id', 'log_type']);
         });
 

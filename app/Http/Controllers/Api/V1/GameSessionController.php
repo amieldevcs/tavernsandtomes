@@ -12,7 +12,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -20,49 +19,62 @@ use Illuminate\Validation\ValidationException;
 final class GameSessionController extends Controller
 {
     /**
-     * GET /campaigns/{campaign}/game-sessions
+     * GET /campaigns/{campaign}/game-sessions   newest first
      */
     public function index(Campaign $campaign): AnonymousResourceCollection
     {
-        // Gate::authorize('view', $campaign);
+        // Any member can read. Outsiders get 403.
+        Gate::authorize('view', $campaign);
 
-        $sessions = $campaign->gameSessions()->orderBy('session_number', 'desc')->get();
-        // with('campaign') loads the campaign once for all sessions. The resource calls $this->campaign->isDm(),
-        // and without this it would run one extra query per session.
-        
-        $sessions->each(
-            fn (GameSession $session) => $session->setRelation('campaign', $campaign)
-        );
+        // with('events'): the resource needs party_gold and loot for every card, and
+        // both come from the log lines. Loading them all in ONE extra query beats one
+        // query per session (the "N+1" problem).
+        // reorder() drops the relation's default sort so we sort exactly once, here.
+        $sessions = $campaign->gameSessions()
+            ->reorder('session_number', 'desc')
+            ->with(['events', 'npcs', 'locations'])
+            ->get();
+
+        // Every session points to the same campaign we already have in memory.
+        $sessions->each(fn (GameSession $session) => $session->setRelation('campaign', $campaign));
+
+        // Party gold is a running total across sessions. We already have every session's
+        // lines, so walk them oldest -> newest once instead of one SUM query per session.
+        $runningGold = 0;
+        foreach ($sessions->sortBy('session_number') as $session) {
+            $session->goldBefore = $runningGold;
+            $runningGold += $session->sessionGold();
+        }
 
         return GameSessionResource::collection($sessions);
     }
 
     /**
-     * Store a newly created resource in storage.
-     * API: /campaigns/{campaign}/game-sessions
+     * POST /campaigns/{campaign}/game-sessions
+     * Authorization happens in StoreGameSessionRequest (manageSessions).
      */
     public function store(StoreGameSessionRequest $request, Campaign $campaign): JsonResponse
     {
-
-        // dd($request['session_number']);
-
         try {
             $session = DB::transaction(function () use ($campaign, $request): GameSession {
                 // Lock this campaign's row until the transaction ends, so two
                 // simultaneous requests can't both calculate the same "next"
                 // session number.
-                Campaign::query()->whereKey($campaign->getKey())->lockForUpdate()->first();
+                Campaign::query()->whereKey($campaign->getKey())->lockForUpdate()->firstOrFail();
+
+                // The session the party is coming from (highest number so far), if any.
+                $previous = GameSession::query()
+                    ->where('campaign_id', $campaign->getKey())
+                    ->orderByDesc('session_number')
+                    ->first();
 
                 $session = new GameSession($request->validated());
-
-                $nextNumber = $request['session_number'] ?? (int) GameSession::query()
-                                    ->where('campaign_id', $campaign->getKey())
-                                    ->max('session_number') + 1;
-
                 $session->campaign_id = $campaign->getKey();
-                $session->session_number = $nextNumber;
+                $session->session_number = $request->validated('session_number')
+                    ?? (($previous?->session_number ?? 0) + 1);
+
                 $session->save();
-                
+
                 return $session;
             });
         } catch (UniqueConstraintViolationException) {
@@ -72,6 +84,7 @@ final class GameSessionController extends Controller
         }
 
         $session->setRelation('campaign', $campaign);
+        $session->load(['events', 'npcs', 'locations']);
 
         // 201 = "Created", the correct status for a successful POST.
         return (new GameSessionResource($session))
@@ -84,32 +97,34 @@ final class GameSessionController extends Controller
      */
     public function show(GameSession $gameSession): GameSessionResource
     {
-        // Loading the relation here also caches it on the model, so the
-        // resource reuses it instead of querying again.
-        // Gate::authorize('view', $gameSession->campaign);
+        Gate::authorize('view', $gameSession->campaign);
+
+        // Loaded once here and reused by partyGold() / lootTotals() in the resource.
+        $gameSession->load(['events', 'npcs', 'locations']);
 
         return new GameSessionResource($gameSession);
     }
 
     /**
      * PUT|PATCH /game-sessions/{game_session}
-     *
      * Authorization already happened in UpdateGameSessionRequest.
      */
     public function update(UpdateGameSessionRequest $request, GameSession $gameSession): GameSessionResource
     {
         $gameSession->fill($request->validated())->save();
 
-        return new GameSessionResource($gameSession->refresh());
+        return new GameSessionResource($gameSession->refresh()->load(['events', 'npcs', 'locations']));
     }
 
     /**
-     * Remove the specified resource from storage.
+     * DELETE /game-sessions/{game_session}
+     * Stricter than editing: only admins and story writers (not the DM alone).
      */
     public function destroy(GameSession $gameSession): Response
     {
-        // Gate::authorize('deleteSessions', $gameSession->campaign);
+        Gate::authorize('deleteSessions', $gameSession->campaign);
 
+        // Log lines and pivot rows go with it (cascadeOnDelete in the migrations).
         $gameSession->delete();
 
         // 204 = success, nothing to send back.

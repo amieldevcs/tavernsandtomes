@@ -20,7 +20,7 @@ class CampaignInvitationTest extends TestCase
     {
         Sanctum::actingAs($admin);
 
-        return $this->postJson('/api/v1/campaigns', ['campaign_name' => 'Lord of the Seeds'])
+        return $this->postJson('/api/v1/campaigns', ['campaign_name' => 'Lord of the Seeds', 'description' => 'A test campaign.'])
             ->assertCreated()
             ->json('data.campaign_id');
     }

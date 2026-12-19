@@ -8,8 +8,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class GameSessionResource extends JsonResource
 {
     /**
-     * Transform the resource into an array.
-     *
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -19,11 +17,21 @@ class GameSessionResource extends JsonResource
             'campaign_id' => $this->campaign_id,
             'session_number' => $this->session_number,
             'title' => $this->title,
-            'session_date' => $this->session_date->toDateString(),
+            'session_date' => $this->session_date?->toDateString(),
             'real_world_location' => $this->real_world_location,
-            'in_game_location' => [],
-            'npcs' => [],
+
+            // Gold is computed from the log (see GameSession::partyGold()), never stored.
+            'session_gold' => $this->sessionGold(), // this session's own change (+/-)
+            'party_gold' => $this->partyGold(),     // running total at the end of this session
+            // Only when the log is loaded; otherwise we'd query it just for this.
+            'loot' => $this->whenLoaded('events', fn () => $this->lootTotals()),
+            'events_count' => $this->whenLoaded('events', fn () => $this->events->count()),
+
+            'in_game_location' => SessionNamedThingResource::collection($this->whenLoaded('locations')),
+            'npcs' => SessionNamedThingResource::collection($this->whenLoaded('npcs')),
+            // Still a placeholder until character sheets exist.
             'session_participants' => [],
+
             'session_summary' => $this->session_summary,
             'ai_summary' => $this->ai_summary,
             'notes' => $this->notes,

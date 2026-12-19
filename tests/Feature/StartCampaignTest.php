@@ -17,7 +17,7 @@ class StartCampaignTest extends TestCase
     {
         Sanctum::actingAs($creator);
 
-        $id = $this->postJson('/api/v1/campaigns', ['campaign_name' => 'Lord of the Seeds'])
+        $id = $this->postJson('/api/v1/campaigns', ['campaign_name' => 'Lord of the Seeds', 'description' => 'A test campaign.'])
             ->assertCreated()
             ->json('data.campaign_id');
 
@@ -34,7 +34,7 @@ class StartCampaignTest extends TestCase
         $creator = User::factory()->create();
         Sanctum::actingAs($creator);
 
-        $this->postJson('/api/v1/campaigns', ['campaign_name' => 'Draft'])
+        $this->postJson('/api/v1/campaigns', ['campaign_name' => 'Draft', 'description' => 'A draft campaign.'])
             ->assertCreated()
             ->assertJsonPath('data.created_by', $creator->id)
             ->assertJsonPath('data.is_creator', true)
