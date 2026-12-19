@@ -20,6 +20,9 @@ class CampaignInvitationResource extends JsonResource
             'status' => $this->status(), // pending | accepted | declined | revoked | expired
             'invited_by' => $this->whenLoaded('inviter', fn () => $this->inviter?->name),
             'expires_at' => $this->expires_at->toIso8601String(),
+            'accepted_at' => $this->accepted_at?->toIso8601String(),
+            // Set by CampaignInvitationController::index; false anywhere it wasn't computed.
+            'has_character' => (bool) $this->resource->getAttribute('has_character'),
             'created_at' => $this->created_at->toIso8601String(),
         ];
     }

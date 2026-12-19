@@ -22,9 +22,12 @@ class GameSessionEventRequest extends FormRequest
      * malicious client can't turn the jsonb column into a junk drawer.
      */
     private const DETAIL_SHAPE = [
-        'roll' => ['die', 'result', 'modifier', 'purpose'],
+        // success = the skill check's pass (true) / fail (false); null when nobody said.
+        'roll' => ['die', 'result', 'modifier', 'purpose', 'success'],
         'spell' => ['name', 'level'],
         'target' => null,
+        'destination' => null, // Travel: where the party went
+        'recipient' => null,   // Loot "crafted": who received the crafted item
         'damage' => null,
         'status' => null,
         'items_used' => null,
@@ -72,12 +75,16 @@ class GameSessionEventRequest extends FormRequest
             'details.roll.result' => ['nullable', 'integer', 'min:0', 'max:1000'],
             'details.roll.modifier' => ['nullable', 'integer', 'min:-100', 'max:100'],
             'details.roll.purpose' => ['nullable', 'string', 'max:100'],
+            'details.roll.success' => ['nullable', 'boolean'],
 
             'details.spell' => ['nullable', 'array'],
             'details.spell.name' => ['required_with:details.spell', 'string', 'max:100'],
             'details.spell.level' => ['nullable', 'integer', 'min:0', 'max:9'], // 0 = cantrip
 
             'details.target' => ['nullable', 'string', 'max:100'],
+            // Same length as the location tables' name column (150).
+            'details.destination' => ['nullable', 'string', 'max:150'],
+            'details.recipient' => ['nullable', 'string', 'max:100'],
             'details.damage' => ['nullable', 'integer', 'min:0', 'max:10000'],
             'details.status' => ['nullable', 'string', 'max:100'],
 

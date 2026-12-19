@@ -60,6 +60,35 @@ return new class extends Migration
             $table->unique(['campaign_id', 'user_id']);
         });
 
+        // A character belongs to a player AND to one campaign: the same person can play a
+        // different hero in each campaign. campaign_id is nullable so a character can exist
+        // before it is assigned (e.g. drafting a sheet), and survives if the campaign goes away.
+        Schema::create('characters', function (Blueprint $table) {
+            $table->id();
+
+            $table->string('character_name');
+
+            $table->foreignId('user_id')
+                ->constrained('users')
+                ->cascadeOnDelete();
+
+            $table->foreignUlid('campaign_id')
+                ->nullable()
+                ->constrained('campaigns', 'campaign_id')
+                ->nullOnDelete();
+
+            $table->string('race', 100);
+            $table->string('alignment', 100);
+
+            $table->longText('character_biography');
+
+            $table->timestamps();
+
+            // "Does this player have a character in this campaign?" is the lookup the invite list makes.
+            $table->index(['campaign_id', 'user_id']);
+            $table->index('character_name');
+        });
+
     }
 
     /**
@@ -67,6 +96,7 @@ return new class extends Migration
      */
     public function down(): void
     {        
+        Schema::dropIfExists('characters');
         Schema::dropIfExists('campaign_members');
         Schema::dropIfExists('campaigns');
     }

@@ -36,25 +36,8 @@ return new class extends Migration
             $table->integer('last_activity')->index();
         });
 
-        Schema::create('characters', function (Blueprint $table) {
-            $table->id();
-            
-            $table->string('character_name');
-
-            $table->foreignId('user_id')
-                ->constrained('users')
-                ->cascadeOnDelete();
-
-            $table->string('race', 100);
-            $table->string('alignment', 100);
-
-            $table->longText('character_biography');
-
-            $table->timestamps();
-
-            $table->index('user_id');
-            $table->index('character_name');
-        });
+        // characters lives in the campaigns migration: it needs a campaign_id foreign key,
+        // and the campaigns table does not exist yet at this point.
 
     }
 
@@ -63,7 +46,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('characters');    
         Schema::dropIfExists('sessions');    
         Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('users');

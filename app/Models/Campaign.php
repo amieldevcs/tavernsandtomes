@@ -159,6 +159,12 @@ class Campaign extends Model
      * 
      * @return HasMany
      */
+    // Heroes played in this campaign (one player may have one per campaign).
+    public function characters(): HasMany
+    {
+        return $this->hasMany(Character::class, 'campaign_id', 'campaign_id');
+    }
+
     public function invitations(): HasMany
     {
         return $this->hasMany(CampaignInvitation::class, 'campaign_id', 'campaign_id');

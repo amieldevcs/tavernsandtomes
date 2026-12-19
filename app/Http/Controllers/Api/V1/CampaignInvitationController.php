@@ -10,6 +10,7 @@ use App\Models\CampaignInvitation;
 use App\Models\User;
 use App\Notifications\CampaignInvitationNotification;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 
@@ -20,8 +21,38 @@ final class CampaignInvitationController extends Controller
     {
         Gate::authorize('manageMembers', $campaign);
 
+        // Cancelled (revoked) invitations are noise on this list, so leave them out.
+        $invitations = $campaign->invitations()
+            ->with('inviter')
+            ->whereNull('revoked_at')
+            ->latest()
+            ->get();
+
+        // "Has this person made a character in THIS campaign?" Two queries for the whole list
+        // (accounts by email, then characters by user) instead of two per invitation.
+        $userIds = User::query()
+            ->whereIn(DB::raw('LOWER(email)'), $invitations->pluck('email')) // invitation emails are stored lowercase
+            ->get(['id', 'email'])
+            ->mapWithKeys(fn (User $user) => [mb_strtolower($user->email) => $user->id]); // [email => user id]
+
+        $withCharacter = $campaign->characters()
+            ->whereIn('user_id', $userIds->values())
+            ->pluck('user_id')
+            ->flip();                                 // [user id => index], for fast lookups
+
+        $invitations->each(function (CampaignInvitation $invitation) use ($userIds, $withCharacter): void {
+            $userId = $userIds[$invitation->email] ?? null;
+            // Not a column: a computed flag the resource reads. Never saved.
+            $invitation->setAttribute('has_character', $userId !== null && $withCharacter->has($userId));
+        });
+
+        // Status is computed in PHP (expires_at vs now), so sort here rather than in SQL.
+        // Accepted players first, then those still pending, then declined/expired.
+        // sortBy is stable, so each group keeps the newest-first order from latest().
+        $order = ['accepted' => 0, 'pending' => 1, 'declined' => 2, 'expired' => 3];
+
         return CampaignInvitationResource::collection(
-            $campaign->invitations()->with('inviter')->latest()->get()
+            $invitations->sortBy(fn (CampaignInvitation $i) => $order[$i->status()] ?? 9)->values()
         );
     }
 

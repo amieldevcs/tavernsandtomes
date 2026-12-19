@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Campaign;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class CampaignPolicy
 {
@@ -41,9 +42,18 @@ class CampaignPolicy
     /**
      * Determine whether the user can update the model.
      */
-    public function update(User $user, Campaign $campaign): bool
+    public function update(User $user, Campaign $campaign): Response
     {
-        return $campaign->isAdmin($user);
+        if (! $campaign->isAdmin($user)) {
+            return Response::deny('Only a campaign admin can edit this campaign.');
+        }
+
+        // Once the table is playing, the campaign's details are frozen. Inviting people
+        // is a separate ability (manageMembers), so invites keep working after Start.
+        // Returning a Response (not just false) lets the 403 carry a message the UI can show.
+        return $campaign->isStarted()
+            ? Response::deny('A campaign cannot be edited after it has started.')
+            : Response::allow();
     }
 
     /**

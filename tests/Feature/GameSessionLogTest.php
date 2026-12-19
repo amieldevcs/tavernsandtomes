@@ -124,6 +124,41 @@ class GameSessionLogTest extends TestCase
             ->assertJsonPath('data.log_action', 'attack'); // untouched field stays
     }
 
+    // The quick-log kinds added for the /game-sessions/new page: Travel (destination),
+    // Skill check (pass/fail) and Loot "crafted" (who received it).
+    public function test_travel_skill_check_and_crafted_details_are_kept(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $travel = $this->addLine([
+            'log_type' => 'exploration',
+            'log_action' => 'traveled_to',
+            'log_characters' => 'Party',
+            'details' => ['destination' => 'Waterdeep'],
+        ]);
+        $check = $this->addLine([
+            'log_type' => 'general',
+            'log_action' => 'skill_check',
+            'details' => ['roll' => ['die' => 'd20', 'result' => 12, 'purpose' => 'Perception', 'success' => false]],
+        ]);
+        $crafted = $this->addLine([
+            'log_type' => 'loot',
+            'log_action' => 'crafted',
+            'details' => ['loot' => [['name' => 'Longsword', 'quantity' => 1]], 'recipient' => "Gor'thar"],
+        ]);
+
+        $this->assertSame('Waterdeep', GameSessionEvent::findOrFail($travel)->details['destination']);
+        $this->assertFalse(GameSessionEvent::findOrFail($check)->details['roll']['success']);
+        $this->assertSame("Gor'thar", GameSessionEvent::findOrFail($crafted)->details['recipient']);
+
+        // Pass/fail must be a real boolean, not free text.
+        $this->postJson($this->eventsUrl(), [
+            'log_type' => 'general',
+            'log_action' => 'skill_check',
+            'details' => ['roll' => ['success' => 'maybe']],
+        ])->assertUnprocessable()->assertJsonValidationErrors('details.roll.success');
+    }
+
     public function test_writer_can_delete_a_line(): void
     {
         Sanctum::actingAs($this->admin);
