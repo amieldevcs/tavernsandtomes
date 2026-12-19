@@ -24,7 +24,7 @@ return new class extends Migration
 
             $table->timestamps();
             
-            // same account can't be linekd to two different users
+            // same account can't be linked to two different users
             $table->unique(['provider', 'provider_user_id']);
 
             // A user links at most one account per provider.

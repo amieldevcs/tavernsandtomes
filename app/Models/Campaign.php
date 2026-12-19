@@ -95,7 +95,7 @@ class Campaign extends Model
     }
 
     /**
-     * get the campaign memebrs
+     * get the campaign members
      * 
      * @param User $user
      * @return bool
@@ -170,7 +170,7 @@ class Campaign extends Model
      * 
      * @return void
      */
-    public function addmember(User $user, CampaignRole $role = CampaignRole::Player, bool $isAdmin = false): void 
+    public function addMember(User $user, CampaignRole $role = CampaignRole::Player, bool $isAdmin = false): void 
     {
         $row = DB::table('campaign_members')
             ->where('campaign_id', $this->getKey())

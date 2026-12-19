@@ -29,7 +29,7 @@ class UpdateGameSessionEventRequest extends FormRequest
             'log_action' => ['sometimes', 'required', 'string', 'max:255'],
             'note' => ['sometimes', 'nullable', 'string'],
             'round' => ['sometimes', 'nullable', 'string'],
-            'detais' => ['sometimes', 'nullable', 'array']
+            'details' => ['sometimes', 'nullable', 'array']
         ];
     }
 }

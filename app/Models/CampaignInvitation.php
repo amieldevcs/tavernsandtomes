@@ -76,7 +76,7 @@ class CampaignInvitation extends Model
     {
         return $query->whereNull('accepted_at')
             ->whereNull('declined_at')
-            ->whereNull('revoed_at')
+            ->whereNull('revoked_at')
             ->where('expires_at', '>', now());
     }
 

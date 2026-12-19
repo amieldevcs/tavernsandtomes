@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 /**
- * POST /api/v1/campaigns/{campagin}/start
+ * POST /api/v1/campaigns/{campaign}/start
  */
 class StartCampaignController extends Controller
 {
@@ -24,7 +24,7 @@ class StartCampaignController extends Controller
         $started = DB::transaction( function () use ($request, $campaign) {
 
             // Lock the row until the transaction ends, then re-check.
-            $locked = Campaign::query()->whereKey( $campaign->getKey() )->lockForUpdate();
+            $locked = Campaign::query()->whereKey( $campaign->getKey() )->lockForUpdate()->firstOrFail();
 
             if( $locked->isStarted() ) {
                 abort(Response::HTTP_CONFLICT, 'This campaign has already started');
@@ -36,7 +36,7 @@ class StartCampaignController extends Controller
             // 1. The proper start date and the DM. 
 
             $locked->assigned_dungeon_master = $dmId;
-            $locked->campaign_start_date = $request->validated('campaiign_start_date');
+            $locked->campaign_start_date = $request->validated('campaign_start_date');
             $locked->save();
 
             // 2. Give the chosen member the 'dm' role
@@ -47,7 +47,7 @@ class StartCampaignController extends Controller
                 $session = $locked->gameSessions()->create([
                     'session_number' => 1,
                     'title' => 'Session 1',
-                    'sesson_date'=> $locked->campaign_start_date,
+                    'session_date'=> $locked->campaign_start_date,
                 ]);
 
                 $session->eventLog()->create([
@@ -56,9 +56,9 @@ class StartCampaignController extends Controller
                     'note' => "Adventure Starts now! {$dungeonMaster->name} is the DM",
                     'logged_at' => now()
                 ]);
-
-                return $locked;
             }
+
+            return $locked;
         });
 
         return new CampaignResource( $started->loadCount('members') );

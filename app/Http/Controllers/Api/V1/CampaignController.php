@@ -37,7 +37,7 @@ class CampaignController extends Controller
         // Create a database transaction and return the value of what was set
         $campaign = DB::transaction(function () use ($request, $user) {
 
-            // safe()->except() drops creator_role from the data, sicne it isn't a column on the campaigns table
+            // safe()->except() drops creator_role from the data, since it isn't a column on the campaigns table
             // and shouldn't go into the model.
             $campaign = new Campaign($request->validated());
 
@@ -45,7 +45,7 @@ class CampaignController extends Controller
             $campaign->created_by = $user->id;
             $campaign->save();
 
-            // The creatoor is the first member and the admin. Still a plain player.
+            // The creator is the first member and the admin. Still a plain player.
             // The 'DM' role is given when the campaign is started
             $campaign->members()->attach($user->id, [
                 'role' => CampaignRole::Player->value,

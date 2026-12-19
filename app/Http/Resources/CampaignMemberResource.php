@@ -19,7 +19,7 @@ class CampaignMemberResource extends JsonResource
             'name' => $this->name,
             'role' => $this->pivot->role,
             'is_admin' => (bool) $this->pivot->is_admin,
-            'is_story_writer' => (bool) $this->pivoot->is_story_writer
+            'is_story_writer' => (bool) $this->pivot->is_story_writer
         ];
     }
 }

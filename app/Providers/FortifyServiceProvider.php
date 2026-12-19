@@ -32,7 +32,7 @@ class FortifyServiceProvider extends ServiceProvider
         // Which class validates and saves the new password on POST /reset-password
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
-        // Brute-force prtection
+        // Brute-force protection
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 

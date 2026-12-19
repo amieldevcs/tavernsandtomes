@@ -17,7 +17,7 @@ class GameSessionEventController extends Controller
     public function index(GameSession $gameSession): AnonymousResourceCollection {
  
         return GameSessionEventResource::collection(
-            $gameSession->event_log()->orderBy('game_session_event_id')->cursorPaginate(50)
+            $gameSession->eventLog()->orderBy('game_session_event_id')->cursorPaginate(50)
         );
     }
 
@@ -33,7 +33,7 @@ class GameSessionEventController extends Controller
     public function store(GameSessionEventRequest $request, GameSession $gameSession): JsonResponse 
     {
 
-        $event = $gameSession->event_log()->make($request->validated());
+        $event = $gameSession->eventLog()->make($request->validated());
         $event->log_type = "combat";
         $event->save();
 
@@ -53,7 +53,7 @@ class GameSessionEventController extends Controller
      */
     public function update(UpdateGameSessionEventRequest $request, GameSession $gameSession, GameSessionEvent $gameSessionEvent): GameSessionEventResource {
     
-        $gameSessionEvent->fill($request->validated)->save();
+        $gameSessionEvent->fill($request->validated())->save();
 
         return new GameSessionEventResource($gameSessionEvent->refresh());
     }

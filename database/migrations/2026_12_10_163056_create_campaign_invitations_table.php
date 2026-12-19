@@ -23,11 +23,11 @@ return new class extends Migration
             $table->string('token', 64)->unique();
 
             $table->foreignId('invited_by')
-                ->nullale()
+                ->nullable()
                 ->constrained('users')
                 ->nullOnDelete();
 
-            $table->dateTime('expired_at');
+            $table->dateTime('expires_at');
             $table->dateTime('accepted_at')->nullable();
             $table->dateTime('declined_at')->nullable();
             $table->dateTime('revoked_at')->nullable();

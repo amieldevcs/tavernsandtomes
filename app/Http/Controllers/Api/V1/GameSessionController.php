@@ -27,8 +27,8 @@ final class GameSessionController extends Controller
         // Gate::authorize('view', $campaign);
 
         $sessions = $campaign->gameSessions()->orderBy('session_number', 'desc')->get();
-        // with("campaign') looads the campaign once for all sessions. The resource calls $this->campaign->isDm(),
-        // and without this it wouold run one extra query per session.
+        // with('campaign') loads the campaign once for all sessions. The resource calls $this->campaign->isDm(),
+        // and without this it would run one extra query per session.
         
         $sessions->each(
             fn (GameSession $session) => $session->setRelation('campaign', $campaign)
