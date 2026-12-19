@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\Campaign;
+use App\Models\GameSession;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
@@ -102,6 +103,30 @@ class CampaignPolicy
         return $campaign->isAdmin($user)
             || $campaign->isStoryWriter($user)
             || $campaign->isDM($user);
+    }
+
+    /**
+     * Can this user change THIS session (its log lines, details, NPCs, locations)?
+     *
+     * Same people as manageSessions (admin, story writer, DM) while the session is in
+     * progress. Once it is "done" (Finish Session) it is locked, and only a campaign admin
+     * can still change it, e.g. to fix a typo afterwards.
+     *
+     * Call it with both models: Gate::inspect('editSession', [$campaign, $session]). The
+     * campaign comes first so Laravel picks this policy. A Response (not a bool) lets the 403
+     * carry a message the web app can show.
+     */
+    public function editSession(User $user, Campaign $campaign, GameSession $session): Response
+    {
+        if (! $this->manageSessions($user, $campaign)) {
+            return Response::deny('Only admins, story writers and the DM can change sessions.');
+        }
+
+        if ($session->isDone() && ! $campaign->isAdmin($user)) {
+            return Response::deny('This session is finished. Only a campaign admin can change it.');
+        }
+
+        return Response::allow();
     }
 
     /**

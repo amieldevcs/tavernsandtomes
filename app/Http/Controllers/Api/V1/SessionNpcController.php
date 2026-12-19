@@ -63,7 +63,8 @@ class SessionNpcController extends Controller
     // Removes the NPC from THIS session only; the campaign keeps the NPC.
     public function destroy(GameSession $gameSession, Npc $npc): Response
     {
-        Gate::authorize('manageSessions', $gameSession->campaign);
+        // Locked once the session is done (admins excepted), see CampaignPolicy::editSession.
+        Gate::authorize('editSession', [$gameSession->campaign, $gameSession]);
 
         $gameSession->npcs()->detach($npc->getKey());
 

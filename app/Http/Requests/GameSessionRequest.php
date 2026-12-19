@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Campaign;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,10 +19,11 @@ abstract class GameSessionRequest extends FormRequest
     // The session being edited (null when creating), so the unique rule can skip it.
     abstract protected function ignoredSessionId(): ?string;
 
-
     // Runs BEFORE validation, so outsiders get a 403 and never learn
     // anything from validation messages.
-    public function authorize(): bool
+    // bool|Response: UpdateGameSessionRequest overrides this with the session lock check,
+    // which returns a Response (so its 403 carries a message).
+    public function authorize(): bool|Response
     {
         // Admins, story writers and the DM (CampaignPolicy::manageSessions).
         return $this->user()?->can('manageSessions', $this->campaign()) ?? false;
@@ -37,7 +39,7 @@ abstract class GameSessionRequest extends FormRequest
         $presence = $this->isMethod('PATCH') ? 'sometimes' : 'required';
 
         return [
-            'session_number' => [ 
+            'session_number' => [
                 'sometimes',
                 'integer',
                 'min:1',
@@ -53,7 +55,7 @@ abstract class GameSessionRequest extends FormRequest
             'real_world_location' => ['nullable', 'string', 'max:150'],
             'notes' => ['nullable', 'string'],
             'session_summary' => ['nullable', 'string'],
-            'ai_summary' => ['nullable', 'string']
+            'ai_summary' => ['nullable', 'string'],
         ];
     }
 }

@@ -60,7 +60,8 @@ class SessionLocationController extends Controller
     // DELETE /game-sessions/{game_session}/locations/{location}
     public function destroy(GameSession $gameSession, Location $location): Response
     {
-        Gate::authorize('manageSessions', $gameSession->campaign);
+        // Locked once the session is done (admins excepted), see CampaignPolicy::editSession.
+        Gate::authorize('editSession', [$gameSession->campaign, $gameSession]);
 
         $gameSession->locations()->detach($location->getKey());
 

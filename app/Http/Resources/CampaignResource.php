@@ -37,6 +37,15 @@ class CampaignResource extends JsonResource
             'is_dm' => $this->isDm($request->user()),
             'is_current' => $request->user()->current_campaign_id == $this->campaign_id,
             'members_count' => $this->whenCounted('members'),
+
+            // The logged-in user's character in THIS campaign, or null if they have none yet.
+            // Vue uses it to show the "create your character" panel and to decide where the
+            // sidebar's Characters link goes. It's per user, so it can't be a column on campaigns.
+            // value('id') runs one small indexed query (characters has an index on
+            // campaign_id + user_id); fine for the handful of campaigns a user belongs to.
+            'my_character_id' => $this->characters()
+                ->where('user_id', $user->id)
+                ->value('id'),
         ];
     }
 }
