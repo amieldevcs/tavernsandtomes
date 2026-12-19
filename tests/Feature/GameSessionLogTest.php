@@ -1,0 +1,340 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\CampaignRole;
+use App\Models\Campaign;
+use App\Models\GameSession;
+use App\Models\GameSessionEvent;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+/**
+ * The session log API: append / edit / delete / reorder lines, computed party gold and
+ * loot, and who is allowed to do what.
+ */
+class GameSessionLogTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    private User $dm;
+
+    private User $player;
+
+    private User $outsider;
+
+    private Campaign $campaign;
+
+    private GameSession $session;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->admin = User::factory()->create();
+        $this->dm = User::factory()->create();
+        $this->player = User::factory()->create();
+        $this->outsider = User::factory()->create();
+
+        $this->campaign = Campaign::create([
+            'campaign_name' => 'Lord of the Seeds',
+            'description' => 'Test',
+            'created_by' => $this->admin->id,
+            'campaign_start_date' => now()->toDateString(),
+        ]);
+        // assigned_dungeon_master is not fillable (it's set by Start Campaign), so forceFill.
+        $this->campaign->forceFill(['assigned_dungeon_master' => $this->dm->id])->save();
+
+        $this->campaign->addMember($this->admin, CampaignRole::Player, isAdmin: true);
+        $this->campaign->addMember($this->dm, CampaignRole::Dm);
+        $this->campaign->addMember($this->player);
+
+        $this->session = $this->campaign->gameSessions()->create([
+            'session_number' => 1,
+            'title' => 'Session 1',
+            'session_date' => now()->toDateString(),
+        ]);
+    }
+
+    private function eventsUrl(): string
+    {
+        return "/api/v1/game-sessions/{$this->session->session_id}/events";
+    }
+
+    private function addLine(array $data = []): string
+    {
+        return $this->postJson($this->eventsUrl(), $data + [
+            'log_type' => 'general',
+            'log_action' => 'note',
+        ])->assertCreated()->json('data.id');
+    }
+
+    public function test_writer_appends_lines_in_order(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $first = $this->addLine(['log_action' => 'first']);
+        $second = $this->addLine(['log_action' => 'second', 'log_characters' => "Gor'thar"]);
+
+        $this->getJson($this->eventsUrl())
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $first)
+            ->assertJsonPath('data.0.position', 1)
+            ->assertJsonPath('data.1.id', $second)
+            ->assertJsonPath('data.1.position', 2)
+            ->assertJsonPath('data.1.log_characters', "Gor'thar");
+    }
+
+    public function test_log_type_must_be_a_known_type(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $this->postJson($this->eventsUrl(), ['log_type' => 'dance', 'log_action' => 'x'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('log_type');
+    }
+
+    public function test_unknown_detail_keys_are_dropped_and_patch_replaces_details(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $id = $this->addLine([
+            'log_type' => 'combat',
+            'log_action' => 'attack',
+            'details' => [
+                'roll' => ['die' => 'd20', 'result' => 14, 'modifier' => 3, 'hacker' => 'x'],
+                'damage' => 7,
+                'evil_key' => 'nope',
+            ],
+        ]);
+
+        $stored = GameSessionEvent::findOrFail($id)->details;
+        $this->assertSame(['die' => 'd20', 'result' => 14, 'modifier' => 3], $stored['roll']);
+        $this->assertArrayNotHasKey('evil_key', $stored);
+
+        // PATCH with details replaces the whole object: "roll" disappears.
+        $this->patchJson("{$this->eventsUrl()}/{$id}", ['details' => ['damage' => 9]])
+            ->assertOk()
+            ->assertJsonPath('data.details', ['damage' => 9])
+            ->assertJsonPath('data.log_action', 'attack'); // untouched field stays
+    }
+
+    // The quick-log kinds added for the /game-sessions/new page: Travel (destination),
+    // Skill check (pass/fail) and Loot "crafted" (who received it).
+    public function test_travel_skill_check_and_crafted_details_are_kept(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $travel = $this->addLine([
+            'log_type' => 'exploration',
+            'log_action' => 'traveled_to',
+            'log_characters' => 'Party',
+            'details' => ['destination' => 'Waterdeep'],
+        ]);
+        $check = $this->addLine([
+            'log_type' => 'general',
+            'log_action' => 'skill_check',
+            'details' => ['roll' => ['die' => 'd20', 'result' => 12, 'purpose' => 'Perception', 'success' => false]],
+        ]);
+        $crafted = $this->addLine([
+            'log_type' => 'loot',
+            'log_action' => 'crafted',
+            'details' => ['loot' => [['name' => 'Longsword', 'quantity' => 1]], 'recipient' => "Gor'thar"],
+        ]);
+
+        $this->assertSame('Waterdeep', GameSessionEvent::findOrFail($travel)->details['destination']);
+        $this->assertFalse(GameSessionEvent::findOrFail($check)->details['roll']['success']);
+        $this->assertSame("Gor'thar", GameSessionEvent::findOrFail($crafted)->details['recipient']);
+
+        // Pass/fail must be a real boolean, not free text.
+        $this->postJson($this->eventsUrl(), [
+            'log_type' => 'general',
+            'log_action' => 'skill_check',
+            'details' => ['roll' => ['success' => 'maybe']],
+        ])->assertUnprocessable()->assertJsonValidationErrors('details.roll.success');
+    }
+
+    public function test_writer_can_delete_a_line(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $id = $this->addLine();
+
+        $this->deleteJson("{$this->eventsUrl()}/{$id}")->assertNoContent();
+        $this->assertDatabaseMissing('game_session_events', ['game_session_event_id' => $id]);
+    }
+
+    public function test_a_line_of_another_session_is_not_found(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $other = $this->campaign->gameSessions()->create(['session_number' => 2, 'session_date' => now()->toDateString()]);
+        $id = $this->addLine();
+
+        // Right line id, wrong session in the URL -> 404 thanks to scopeBindings().
+        $this->patchJson("/api/v1/game-sessions/{$other->session_id}/events/{$id}", ['note' => 'x'])
+            ->assertNotFound();
+    }
+
+    public function test_reorder_rewrites_positions(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $a = $this->addLine(['log_action' => 'a']);
+        $b = $this->addLine(['log_action' => 'b']);
+        $c = $this->addLine(['log_action' => 'c']);
+
+        $this->putJson("{$this->eventsUrl()}/order", ['ids' => [$c, $a, $b]])
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $c)
+            ->assertJsonPath('data.0.position', 1)
+            ->assertJsonPath('data.2.id', $b);
+    }
+
+    public function test_reorder_with_a_stale_list_is_rejected(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $a = $this->addLine();
+        $b = $this->addLine();
+        $this->addLine(); // the client doesn't know about this one yet
+
+        $this->putJson("{$this->eventsUrl()}/order", ['ids' => [$b, $a]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('ids');
+    }
+
+    public function test_party_gold_and_loot_are_computed_from_the_log(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $this->addLine(['log_type' => 'loot', 'log_action' => 'loot', 'details' => [
+            'gold_delta' => 50,
+            'loot' => [['name' => 'Potion of Healing', 'quantity' => 2]],
+        ]]);
+        $this->addLine(['log_type' => 'loot', 'log_action' => 'loot', 'details' => [
+            'loot' => [['name' => 'potion of healing']], // no quantity = 1, same item
+        ]]);
+        $this->addLine(['log_type' => 'general', 'log_action' => 'purchased', 'details' => ['gold_delta' => -30]]);
+
+        $this->getJson("/api/v1/game-sessions/{$this->session->session_id}")
+            ->assertOk()
+            ->assertJsonPath('data.session_gold', 20)
+            ->assertJsonPath('data.party_gold', 20)
+            ->assertJsonPath('data.loot', [['name' => 'Potion of Healing', 'quantity' => 3]]);
+    }
+
+    public function test_party_gold_carries_over_from_earlier_sessions(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $this->addLine(['details' => ['gold_delta' => 25]]); // session 1 ends with 25
+
+        // Nothing stored: session 2 starts with session 1's gold because it's computed.
+        $second = $this->postJson("/api/v1/campaigns/{$this->campaign->campaign_id}/game-sessions", [
+            'title' => 'The Road North',
+            'session_date' => now()->toDateString(),
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.session_number', 2)
+            ->assertJsonPath('data.session_gold', 0)
+            ->assertJsonPath('data.party_gold', 25)
+            ->json('data.session_id');
+
+        $this->postJson("/api/v1/game-sessions/{$second}/events", [
+            'log_type' => 'general', 'log_action' => 'purchased', 'details' => ['gold_delta' => -10],
+        ])->assertCreated();
+
+        $this->getJson("/api/v1/game-sessions/{$second}")
+            ->assertJsonPath('data.session_gold', -10)
+            ->assertJsonPath('data.party_gold', 15);
+
+        // The list computes the same running totals (newest first).
+        $this->getJson("/api/v1/campaigns/{$this->campaign->campaign_id}/game-sessions")
+            ->assertJsonPath('data.0.party_gold', 15)
+            ->assertJsonPath('data.1.party_gold', 25);
+    }
+
+    /**
+     * What the web "New Session" form sends: number (optional), title, real-world location,
+     * notes and today's date, then the Forgotten Realms location through the locations endpoint.
+     */
+    public function test_the_new_session_form_fields_are_stored(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $id = $this->postJson("/api/v1/campaigns/{$this->campaign->campaign_id}/game-sessions", [
+            'session_number' => 7,
+            'title' => 'The Road North',
+            'real_world_location' => "Lea's place",
+            'notes' => 'Bring snacks.',
+            'session_date' => now()->toDateString(),
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.session_number', 7)
+            ->json('data.session_id');
+
+        $this->assertDatabaseHas('game_sessions', [
+            'session_id' => $id,
+            'title' => 'The Road North',
+            'real_world_location' => "Lea's place",
+            'notes' => 'Bring snacks.',
+        ]);
+
+        $this->postJson("/api/v1/game-sessions/{$id}/locations", ['name' => 'Waterdeep'])->assertCreated();
+
+        $this->getJson("/api/v1/game-sessions/{$id}")
+            ->assertJsonPath('data.in_game_location.0.name', 'Waterdeep');
+
+        // A number that's already taken is refused with a field error the form can show.
+        $this->postJson("/api/v1/campaigns/{$this->campaign->campaign_id}/game-sessions", [
+            'session_number' => 7,
+            'session_date' => now()->toDateString(),
+        ])->assertUnprocessable()->assertJsonValidationErrors('session_number');
+    }
+
+    public function test_the_dm_can_write_but_cannot_delete_the_session(): void
+    {
+        Sanctum::actingAs($this->dm);
+
+        $this->addLine();
+        $this->deleteJson("/api/v1/game-sessions/{$this->session->session_id}")->assertForbidden();
+    }
+
+    public function test_admin_can_delete_the_session(): void
+    {
+        Sanctum::actingAs($this->admin);
+
+        $this->deleteJson("/api/v1/game-sessions/{$this->session->session_id}")->assertNoContent();
+    }
+
+    public function test_a_plain_player_can_read_but_not_write(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $id = $this->addLine();
+
+        Sanctum::actingAs($this->player);
+
+        $this->getJson($this->eventsUrl())->assertOk();
+        $this->getJson("/api/v1/campaigns/{$this->campaign->campaign_id}/game-sessions")->assertOk();
+        $this->getJson("/api/v1/game-sessions/{$this->session->session_id}")->assertOk();
+
+        $this->postJson($this->eventsUrl(), ['log_type' => 'general', 'log_action' => 'x'])->assertForbidden();
+        $this->patchJson("{$this->eventsUrl()}/{$id}", ['note' => 'x'])->assertForbidden();
+        $this->deleteJson("{$this->eventsUrl()}/{$id}")->assertForbidden();
+        $this->putJson("{$this->eventsUrl()}/order", ['ids' => [$id]])->assertForbidden();
+        $this->postJson("/api/v1/campaigns/{$this->campaign->campaign_id}/game-sessions", [
+            'session_date' => now()->toDateString(),
+        ])->assertForbidden();
+    }
+
+    public function test_an_outsider_can_neither_read_nor_write(): void
+    {
+        Sanctum::actingAs($this->outsider);
+
+        $this->getJson($this->eventsUrl())->assertForbidden();
+        $this->getJson("/api/v1/game-sessions/{$this->session->session_id}")->assertForbidden();
+        $this->getJson("/api/v1/campaigns/{$this->campaign->campaign_id}/game-sessions")->assertForbidden();
+        $this->postJson($this->eventsUrl(), ['log_type' => 'general', 'log_action' => 'x'])->assertForbidden();
+    }
+}

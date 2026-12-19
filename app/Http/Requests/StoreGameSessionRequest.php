@@ -6,14 +6,7 @@ use App\Models\Campaign;
 
 class StoreGameSessionRequest extends GameSessionRequest
 {
-    
-    // Authorization for the request
-    public function authorize(): bool {
-
-        // $campaign = $this->route('campaign');
-        
-        return true;
-    }
+    // authorize() is inherited from GameSessionRequest (manageSessions).
 
     // Route: POST /campaigns/{campaign}/game-sessions. Laravel has already
     // turned {campaign} into a Campaign model (route model binding).

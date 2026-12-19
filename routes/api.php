@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\V1\StartCampaignController;
 use App\Http\Controllers\Api\V1\CampaignInvitationController;
 use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\NotificationController;
+use App\Http\Controllers\Api\V1\SessionLocationController;
+use App\Http\Controllers\Api\V1\SessionNpcController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Middleware\DevAutoLogin;
@@ -66,10 +68,33 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
             ->shallow()
             ->parameters(['sessions' => 'game_session']);
 
-        Route::apiResource('game-sessions.game-session-events', GameSessionEventController::class)
-            ->shallow()
-            ->parameters(['sessions' => 'game_session', 'events' => 'game_session_events'])
-            ->scoped();
+        // Session log. Written by hand (not apiResource) because the contract has a
+        // non-REST "order" endpoint and uses the short {event} parameter.
+        Route::prefix('game-sessions/{game_session}/events')
+            ->controller(GameSessionEventController::class)
+            ->group(function (): void {
+                Route::get('/', 'index');
+                Route::post('/', 'store');
+                // Registered before {event} so "order" is never mistaken for an event id.
+                Route::put('order', 'reorder');
+                // scopeBindings(): {event} must be a line of THIS session (looked up through
+                // GameSession::events()), otherwise 404.
+                Route::patch('{event}', 'update')->scopeBindings();
+                Route::delete('{event}', 'destroy')->scopeBindings();
+            });
+
+        // NPCs met / in-game locations of a session: list, attach by name, detach.
+        // scopeBindings(): {npc} / {location} must already be attached to THIS session
+        // (looked up through GameSession::npcs() / locations()), otherwise 404.
+        Route::get('game-sessions/{game_session}/npcs', [SessionNpcController::class, 'index']);
+        Route::post('game-sessions/{game_session}/npcs', [SessionNpcController::class, 'store']);
+        Route::delete('game-sessions/{game_session}/npcs/{npc}', [SessionNpcController::class, 'destroy'])
+            ->scopeBindings();
+
+        Route::get('game-sessions/{game_session}/locations', [SessionLocationController::class, 'index']);
+        Route::post('game-sessions/{game_session}/locations', [SessionLocationController::class, 'store']);
+        Route::delete('game-sessions/{game_session}/locations/{location}', [SessionLocationController::class, 'destroy'])
+            ->scopeBindings();
 
     });
 });

@@ -15,13 +15,16 @@ abstract class GameSessionRequest extends FormRequest
     // The campaign this request is about.
     abstract protected function campaign(): Campaign;
 
+    // The session being edited (null when creating), so the unique rule can skip it.
+    abstract protected function ignoredSessionId(): ?string;
+
 
     // Runs BEFORE validation, so outsiders get a 403 and never learn
     // anything from validation messages.
     public function authorize(): bool
     {
-        // return $this->user()?->can('manageSessions', $this->campaign()) ?? false;
-        return true;
+        // Admins, story writers and the DM (CampaignPolicy::manageSessions).
+        return $this->user()?->can('manageSessions', $this->campaign()) ?? false;
     }
 
     /**

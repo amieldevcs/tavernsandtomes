@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Campaign;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class CampaignPolicy
 {
@@ -41,9 +42,18 @@ class CampaignPolicy
     /**
      * Determine whether the user can update the model.
      */
-    public function update(User $user, Campaign $campaign): bool
+    public function update(User $user, Campaign $campaign): Response
     {
-        return $campaign->isAdmin($user);
+        if (! $campaign->isAdmin($user)) {
+            return Response::deny('Only a campaign admin can edit this campaign.');
+        }
+
+        // Once the table is playing, the campaign's details are frozen. Inviting people
+        // is a separate ability (manageMembers), so invites keep working after Start.
+        // Returning a Response (not just false) lets the 403 carry a message the UI can show.
+        return $campaign->isStarted()
+            ? Response::deny('A campaign cannot be edited after it has started.')
+            : Response::allow();
     }
 
     /**
@@ -82,9 +92,16 @@ class CampaignPolicy
         return $campaign->isAdmin($user);
     }
 
+    /**
+     * Who may WRITE sessions and their logs (create/edit sessions, add/edit/reorder lines,
+     * attach NPCs and locations). The DM runs the table, so they must be able to log
+     * even when they are not an admin.
+     */
     public function manageSessions(User $user, Campaign $campaign): bool
     {
-        return $campaign->isAdmin($user) || $campaign->isStoryWriter($user);
+        return $campaign->isAdmin($user)
+            || $campaign->isStoryWriter($user)
+            || $campaign->isDM($user);
     }
 
     /**

@@ -8,7 +8,7 @@ use App\Http\Requests\UpdateCampaignRequest;
 use App\Http\Resources\CampaignResource;
 use App\Models\Campaign;
 use App\Enums\CampaignRole;
-use Illuminate\Auth\Access\Gate;
+use Illuminate\Support\Facades\Gate; // the facade; Illuminate\Auth\Access\Gate is the class and has no static authorize()
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -76,8 +76,8 @@ class CampaignController extends Controller
      */
     public function show(Campaign $campaign)
     {
-        // Throws 403 automatically if the policy's view() return false
-        // Gate::authorize('view', $campaign);
+        // Throws 403 automatically if the policy's view() returns false (non-members)
+        Gate::authorize('view', $campaign);
 
         return new CampaignResource($campaign->loadCount('members'));
     }
@@ -87,10 +87,10 @@ class CampaignController extends Controller
      */
     public function update(UpdateCampaignRequest $request, Campaign $campaign)
     {
-        // Gate::authorize('update', $campaign);
+        // Authorization (admin + not started) already ran in UpdateCampaignRequest::authorize().
         $campaign->update($request->validated());
 
-        return new CampaignResource($campaign);
+        return new CampaignResource($campaign->loadCount('members'));
     }
 
     /**
@@ -98,7 +98,7 @@ class CampaignController extends Controller
      */
     public function destroy(Campaign $campaign)
     {
-        // Gate::authorize('delete', $campaign);
+        Gate::authorize('delete', $campaign); // admins only
         $campaign->delete();            // soft delete: row stays, deleted_at is set
 
         return response()->noContent(); // 204: success, nothing to send back
