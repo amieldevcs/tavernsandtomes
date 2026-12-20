@@ -1,121 +1,121 @@
 ruleset,class_slug,slug,subclass_name,caster_type,spellcasting_ability,spell_preparation,description,source
-2014,artificer,alchemist,Alchemist,,,,,
-2014,artificer,armorer,Armorer,,,,,
-2014,artificer,artillerist,Artillerist,,,,,
-2014,artificer,battle-smith,Battle Smith,,,,,
-2014,barbarian,ancestral-guardian,Ancestral Guardian,,,,,
-2014,barbarian,battlerager,Battlerager,,,,,
-2014,barbarian,beast,Beast,,,,,
+2014,artificer,alchemist,Alchemist,,,,"Brews magical elixirs that heal, buff or protect, and adds an alchemical kick to spells that heal or deal acid, fire and poison damage.","Tasha's Cauldron of Everything, Eberron: Rising from the Last War"
+2014,artificer,armorer,Armorer,,,,"Turns their armour into a magical second skin, choosing a Guardian model to draw enemy attention or an Infiltrator model for stealthy ranged strikes.",Tasha's Cauldron of Everything
+2014,artificer,artillerist,Artillerist,,,,"Builds an Eldritch Cannon that blasts, shields or burns, and channels extra damage through a wand or staff turned arcane firearm.","Tasha's Cauldron of Everything, Eberron: Rising from the Last War"
+2014,artificer,battle-smith,Battle Smith,,,,A protector and field medic who fights with magic-infused weapons alongside a loyal Steel Defender construct.,"Tasha's Cauldron of Everything, Eberron: Rising from the Last War"
+2014,barbarian,ancestral-guardian,Ancestral Guardian,,,,"Calls on ancestor spirits while raging to hinder the enemy they strike, protecting allies from that foe's attacks.",Xanathar's Guide to Everything
+2014,barbarian,battlerager,Battlerager,,,,"A dwarven brawler who fights in spiked armour, damaging anyone who grapples them or gets too close.",Sword Coast Adventurer's Guide
+2014,barbarian,beast,Beast,,,,"Physically transforms while raging, growing claws, a bite or a tail, and later adapts to swim, climb or leap.",Tasha's Cauldron of Everything
 2014,barbarian,berserker,Berserker,,,,,
-2014,barbarian,giant,Giant,,,,,
-2014,barbarian,juggernaut,Juggernaut,,,,,
-2014,barbarian,storm-herald,Storm Herald,,,,,
-2014,barbarian,totem-warrior,Totem Warrior,,,,,
-2014,barbarian,zealot,Zealot,,,,,
-2014,bard,creation,Creation,,,,,
-2014,bard,eloquence,Eloquence,,,,,
-2014,bard,glamour,Glamour,,,,,
+2014,barbarian,giant,Giant,,,,"Grows in size while raging, gaining reach, flinging weapons and creatures, and wreathing attacks in elemental power.",Glory of the Giants
+2014,barbarian,juggernaut,Juggernaut,,,,"An unstoppable force in battle who shoves enemies around with thunderous blows, holds their ground and smashes through obstacles.",Tal'Dorei Campaign Setting
+2014,barbarian,storm-herald,Storm Herald,,,,"Surrounds themselves with a raging storm aura of desert heat, sea lightning or tundra frost that harms foes or protects allies.",Xanathar's Guide to Everything
+2014,barbarian,totem-warrior,Totem Warrior,,,,"Bonds with an animal spirit such as the bear, eagle or wolf, gaining its gifts while raging and exploring the wild.",Player's Handbook
+2014,barbarian,zealot,Zealot,,,,"Rages with divine fury, dealing extra radiant or necrotic damage and refusing to fall even at 0 hit points.",Xanathar's Guide to Everything
+2014,bard,creation,Creation,,,,"Draws on the Song of Creation to conjure inspiring motes of potential, create objects and animate them as dancing allies.",Tasha's Cauldron of Everything
+2014,bard,eloquence,Eloquence,,,,"A master orator whose persuasion rarely fails, whose words weaken enemies' saves and whose inspiration is never wasted.","Tasha's Cauldron of Everything, Mythic Odysseys of Theros"
+2014,bard,glamour,Glamour,,,,"Learned their art among the fey, captivating audiences and lending allies temporary hit points and quick movement.",Xanathar's Guide to Everything
 2014,bard,lore,Lore,,,,,
-2014,bard,satire,Satire,,,,,
-2014,bard,spirits,Spirits,,,,,
-2014,bard,swords,Swords,,,,,
-2014,bard,valor,Valor,,,,,
-2014,bard,whispers,Whispers,,,,,
-2014,cleric,ambition,Ambition,,,,,
-2014,cleric,arcana,Arcana,,,,,
-2014,cleric,death,Death,,,,,
-2014,cleric,forge,Forge,,,,,
-2014,cleric,grave,Grave,,,,,
-2014,cleric,knowledge,Knowledge,,,,,
+2014,bard,satire,Satire,,,,"A jester and acrobat who uses mockery, tumbling and sheer luck to entertain and to get out of trouble.",Unearthed Arcana
+2014,bard,spirits,Spirits,,,,"Channels the spirits of stories through occult tools, telling tales from beyond that heal, harm or confuse.",Van Richten's Guide to Ravenloft
+2014,bard,swords,Swords,,,,"A blade-wielding performer who adds flashy flourishes to their attacks, pushing foes, defending or striking several at once.",Xanathar's Guide to Everything
+2014,bard,valor,Valor,,,,"A battlefield skald who wears armour, fights on the front line and uses inspiration to boost allies' damage and defence.",Player's Handbook
+2014,bard,whispers,Whispers,,,,"A blackmailer and spy who uses psychic blades, terror and stolen identities to dig up and exploit secrets.",Xanathar's Guide to Everything
+2014,cleric,ambition,Ambition,,,,A cunning servant of ambitious gods who uses illusions and duplicates to deceive and outmanoeuvre rivals.,Plane Shift - Amonkhet
+2014,cleric,arcana,Arcana,,,,"A priest of magic who learns wizard cantrips, dispels and turns away otherworldly creatures, and later gains wizard spells.",Sword Coast Adventurer's Guide
+2014,cleric,death,Death,,,,"Wields the forces of death, gaining martial weapons and boosted necromancy, with necrotic damage that ignores resistance.",Dungeon Master's Guide
+2014,cleric,forge,Forge,,,,"A divine smith who blesses armour and weapons, crafts items through prayer and grows resistant to fire.",Xanathar's Guide to Everything
+2014,cleric,grave,Grave,,,,"Guards the line between life and death, keeping the dying alive, cursing foes to take extra damage and stopping critical hits.",Xanathar's Guide to Everything
+2014,cleric,knowledge,Knowledge,,,,"A seeker of lore who gains extra languages and expert skills, and can read minds or glimpse the past of objects and places.",Player's Handbook
 2014,cleric,life,Life,,,,,
-2014,cleric,light,Light,,,,,
-2014,cleric,nature,Nature,,,,,
-2014,cleric,order,Order,,,,,
-2014,cleric,protection,Protection,,,,,
-2014,cleric,solidarity,Solidarity,,,,,
-2014,cleric,strength,Strength,,,,,
-2014,cleric,tempest,Tempest,,,,,
-2014,cleric,trickery,Trickery,,,,,
-2014,cleric,war,War,,,,,
-2014,cleric,zeal,Zeal,,,,,
-2014,druid,dreams,Dreams,,,,,
+2014,cleric,light,Light,,,,"Wields radiant fire and the light of the sun, blinding attackers and burning away darkness and their foes.",Player's Handbook
+2014,cleric,nature,Nature,,,,"A champion of a nature deity who wears heavy armour, charms beasts and plants and commands the elements.",Player's Handbook
+2014,cleric,order,Order,,,,"Enforces divine law, letting allies strike when they cast spells on them and commanding foes to drop weapons and kneel.","Tasha's Cauldron of Everything, Guildmaster's Guide to Ravnica"
+2014,cleric,protection,Protection,,,,"A shield of the weak who wears heavy armour, protects nearby allies from harm and grows harder to bring down.",Unearthed Arcana
+2014,cleric,solidarity,Solidarity,,,,A team player who strikes when helping allies and grants them extra healing and protection as a group.,Plane Shift - Amonkhet
+2014,cleric,strength,Strength,,,,"Builds might through training, boosting their own and allies' physical feats and the force of their blows.",Plane Shift - Amonkhet
+2014,cleric,tempest,Tempest,,,,"Commands storm, thunder and lightning, punishing attackers and maximising their lightning and thunder spells.",Player's Handbook
+2014,cleric,trickery,Trickery,,,,"A divine prankster who blesses allies with stealth, creates illusory duplicates to cast from and can turn invisible.",Player's Handbook
+2014,cleric,war,War,,,,A warrior priest trained for battle who makes extra weapon attacks and grants divine accuracy to themselves and allies.,Player's Handbook
+2014,cleric,zeal,Zeal,,,,"A fervent warrior who deals extra damage, strikes with booming force and goes down in a blaze of glory.",Plane Shift - Amonkhet
+2014,druid,dreams,Dreams,,,,"Tied to the Feywild, heals allies with a pool of summer-court energy and later moves through shadows and dreams.",Xanathar's Guide to Everything
 2014,druid,land,Land,,,,,
-2014,druid,moon,Moon,,,,,
-2014,druid,shepherd,Shepherd,,,,,
-2014,druid,spores,Spores,,,,,
-2014,druid,twilight,Twilight,,,,,
-2014,fighter,arcane-archer,Arcane Archer,,,,,
-2014,fighter,banneret,Banneret,,,,,
-2014,fighter,brute,Brute,,,,,
-2014,fighter,battle-master,Battle Master,,,,,
-2014,fighter,cavalier,Cavalier,,,,,
+2014,druid,moon,Moon,,,,"A shapeshifting specialist who wild shapes as a bonus action into tougher beasts, and later into elementals.",Player's Handbook
+2014,druid,shepherd,Shepherd,,,,Summons spirit totems that empower allies and makes conjured beasts and fey stronger and longer lasting.,Xanathar's Guide to Everything
+2014,druid,spores,Spores,,,,"Embraces decay, wrapping themselves in a necrotic spore cloud and raising fallen creatures as fungal zombies.","Tasha's Cauldron of Everything, Guildmaster's Guide to Ravnica"
+2014,druid,twilight,Twilight,,,,"Hunts the undead, draining life from foes to heal allies and helping the dying hold on to life.",Unearthed Arcana
+2014,fighter,arcane-archer,Arcane Archer,,,,"Weaves elven magic into arrows, firing magical shots that banish, blind, curve around cover or burst on impact.",Xanathar's Guide to Everything
+2014,fighter,banneret,Banneret,,,,"A knight who leads by example, sharing their recovery and surges of action with nearby allies.",Sword Coast Adventurer's Guide
+2014,fighter,brute,Brute,,,,A simple but effective warrior who adds bonus damage to every hit and is tough enough to shrug off what would drop others.,Unearthed Arcana
+2014,fighter,battle-master,Battle Master,,,,"A tactical fighter who spends superiority dice on maneuvers such as tripping, disarming or commanding allies.",Player's Handbook
+2014,fighter,cavalier,Cavalier,,,,"A mounted warrior and bodyguard who marks foes, protects allies and is hard to knock out of the saddle.",Xanathar's Guide to Everything
 2014,fighter,champion,Champion,,,,,
-2014,fighter,eldritch-knight,Eldritch Knight,third,int,known,,
-2014,fighter,monster-hunter,Monster Hunter,,,,,
-2014,fighter,rune-knight,Rune Knight,,,,,
-2014,fighter,samurai,Samurai,,,,,
-2014,fighter,scout,Scout,,,,,
-2014,fighter,sharpshooter,Sharpshooter,,,,,
-2014,monk,drunken-master,Drunken Master,,,,,
-2014,monk,four-elements,Four Elements,,,,,
-2014,monk,kensei,Kensei,,,,,
-2014,monk,long-death,Long Death,,,,,
+2014,fighter,eldritch-knight,Eldritch Knight,third,int,known,"Blends swordplay with wizard magic, focusing on abjuration and evocation, and can bond with weapons to summon them.",Player's Handbook
+2014,fighter,monster-hunter,Monster Hunter,,,,A hunter of supernatural threats who uses superiority dice and mystical insight to overcome monsters' defences.,Unearthed Arcana
+2014,fighter,rune-knight,Rune Knight,,,,Carves giant runes into gear for magical effects and can grow to Large size in battle.,Tasha's Cauldron of Everything
+2014,fighter,samurai,Samurai,,,,"Draws on an unbreakable fighting spirit for advantage and temporary hit points, and keeps fighting even when dropped.",Xanathar's Guide to Everything
+2014,fighter,scout,Scout,,,,A light-armoured explorer who uses superiority dice and wilderness skills to lead the party safely through danger.,Unearthed Arcana
+2014,fighter,sharpshooter,Sharpshooter,,,,"A ranged specialist whose steady aim ignores cover and adds extra damage, and who fights well even up close.",Unearthed Arcana
+2014,monk,drunken-master,Drunken Master,,,,"Fights with an unpredictable, stumbling style, slipping away from foes and redirecting attacks with drunken luck.",Xanathar's Guide to Everything
+2014,monk,four-elements,Four Elements,,,,"Spends inner energy to cast elemental disciplines, bending fire, water, air and earth as extensions of their strikes.",Player's Handbook
+2014,monk,kensei,Kensei,,,,"Masters chosen weapons as extensions of the body, gaining accuracy, defence and sharper strikes with them.",Xanathar's Guide to Everything
+2014,monk,long-death,Long Death,,,,"Obsessed with dying, they gain vitality when foes fall, frighten enemies and cling to life when they should drop.",Sword Coast Adventurer's Guide
 2014,monk,open-hand,Open Hand,,,,,
-2014,monk,shadow,Shadow,,,,,
-2014,monk,sun-soul,Sun Soul,,,,,
-2014,monk,tranquility,Tranquility,,,,,
-2014,paladin,ancients,Ancients,,,,,
-2014,paladin,conquest,Conquest,,,,,
-2014,paladin,crown,Crown,,,,,
+2014,monk,shadow,Shadow,,,,A ninja who uses inner energy to cast darkness and silence and teleports from shadow to shadow.,Player's Handbook
+2014,monk,sun-soul,Sun Soul,,,,Hurls bolts of radiant light and sears enemies with bursts of their soul's inner fire.,"Xanathar's Guide to Everything, Sword Coast Adventurer's Guide"
+2014,monk,tranquility,Tranquility,,,,"A peacekeeper who protects themselves with sanctuary, heals with a touch and calms violence with diplomacy.",Unearthed Arcana
+2014,paladin,ancients,Ancients,,,,"Sworn to protect light and life, uses nature magic, resists spells and becomes a near-unkillable sentinel.",Player's Handbook
+2014,paladin,conquest,Conquest,,,,"A tyrannical knight who rules through fear, frightening foes and locking them in place with an aura of conquest.",Xanathar's Guide to Everything
+2014,paladin,crown,Crown,,,,"Sworn to law and society, draws enemies' attention, shields allies from harm and stands firm for the realm.",Sword Coast Adventurer's Guide
 2014,paladin,devotion,Devotion,,,,,
-2014,paladin,redemption,Redemption,,,,,
-2014,paladin,treachery,Treachery,,,,,
-2014,paladin,vengeance,Vengeance,,,,,
-2014,paladin,oathbreaker,Oathbreaker,,,,,
-2014,ranger,beast-master,Beast Master,,,,,
-2014,ranger,gloom-stalker,Gloom Stalker,,,,,
-2014,ranger,horizon-walker,Horizon Walker,,,,,
+2014,paladin,redemption,Redemption,,,,"Tries peace before violence, using persuasion and protective magic and turning attackers' damage back on them.",Xanathar's Guide to Everything
+2014,paladin,treachery,Treachery,,,,"A selfish blackguard loyal only to themselves, using deception, misdirection and dirty tricks to survive.",Unearthed Arcana
+2014,paladin,vengeance,Vengeance,,,,"Hunts down great evils, vowing enmity against a chosen foe and chasing it relentlessly.",Player's Handbook
+2014,paladin,oathbreaker,Oathbreaker,,,,A fallen paladin who commands undead and radiates an aura of hate that strengthens fiends and undead nearby.,Dungeon Master's Guide
+2014,ranger,beast-master,Beast Master,,,,Fights alongside a trained animal companion that grows stronger as the ranger does.,Player's Handbook
+2014,ranger,gloom-stalker,Gloom Stalker,,,,"Ambushes enemies from the dark, invisible to darkvision, and strikes hard in the first round of combat.",Xanathar's Guide to Everything
+2014,ranger,horizon-walker,Horizon Walker,,,,"Guards the world against planar threats, sensing portals, stepping into the Ethereal Plane and dealing force damage.",Xanathar's Guide to Everything
 2014,ranger,hunter,Hunter,,,,,
-2014,ranger,monster-slayer,Monster Slayer,,,,,
-2014,ranger,primeval-guardian,Primeval Guardian,,,,,
-2014,rogue,arcane-trickster,Arcane Trickster,third,int,known,,
-2014,rogue,assassin,Assassin,,,,,
-2014,rogue,inquisitive,Inquisitive,,,,,
-2014,rogue,mastermind,Mastermind,,,,,
-2014,rogue,phantom,Phantom,,,,,
-2014,rogue,scout,Scout,,,,,
-2014,rogue,soulknife,Soulknife,,,,,
-2014,rogue,swashbuckler,Swashbuckler,,,,,
+2014,ranger,monster-slayer,Monster Slayer,,,,"Studies magical monsters to find their weaknesses, marking prey and countering spells and supernatural attacks.",Xanathar's Guide to Everything
+2014,ranger,primeval-guardian,Primeval Guardian,,,,"Becomes one with ancient forests, turning into a towering guardian who protects allies and impales foes with thorns.",Unearthed Arcana
+2014,rogue,arcane-trickster,Arcane Trickster,third,int,known,"Blends thievery with enchantment and illusion magic, using an invisible mage hand to pick pockets and pull tricks.",Player's Handbook
+2014,rogue,assassin,Assassin,,,,A master of disguise and ambush who hits hardest against foes who haven't acted yet in combat.,Player's Handbook
+2014,rogue,inquisitive,Inquisitive,,,,A detective who spots lies and hidden details and reads opponents to land Sneak Attacks with insight alone.,Xanathar's Guide to Everything
+2014,rogue,mastermind,Mastermind,,,,"A schemer and spy who mimics voices and accents, helps allies from a distance and redirects attacks to others.",Xanathar's Guide to Everything
+2014,rogue,phantom,Phantom,,,,"Draws knowledge and power from the dead, dealing ghostly damage and collecting soul trinkets from the fallen.",Tasha's Cauldron of Everything
+2014,rogue,scout,Scout,,,,"A wilderness skirmisher who darts away from enemies, moves fast and strikes first in an ambush.",Xanathar's Guide to Everything
+2014,rogue,soulknife,Soulknife,,,,A psionic rogue who forms blades of psychic energy and uses mental power to boost skills and talk mind to mind.,Tasha's Cauldron of Everything
+2014,rogue,swashbuckler,Swashbuckler,,,,A charming duellist who darts in and out of melee and lands Sneak Attacks when fighting one-on-one.,Xanathar's Guide to Everything
 2014,rogue,thief,Thief,,,,,
 2014,sorcerer,draconic,Draconic Bloodline,,,,,
-2014,sorcerer,divine-soul,Divine Soul,,,,,
-2014,sorcerer,giant-soul,Giant Soul,,,,,
-2014,sorcerer,phoenix-sorcery,Phoenix Sorcery,,,,,
-2014,sorcerer,pyromancy,Pyromancy,,,,,
-2014,sorcerer,sea-sorcery,Sea Sorcery,,,,,
-2014,sorcerer,shadow-magic,Shadow Magic,,,,,
-2014,sorcerer,stone-sorcery,Stone Sorcery,,,,,
-2014,sorcerer,storm-sorcery,Storm Sorcery,,,,,
-2014,sorcerer,wild-magic,Wild Magic,,,,,
-2014,warlock,archfey,Archfey,,,,,
-2014,warlock,celestial,Celestial,,,,,
+2014,sorcerer,divine-soul,Divine Soul,,,,"Carries a spark of divine power and can learn cleric spells, healing allies and later sprouting angelic wings.",Xanathar's Guide to Everything
+2014,sorcerer,giant-soul,Giant Soul,,,,"Carries the power of the giants, growing tough and strong and channelling elemental magic tied to a giant kind.",Unearthed Arcana
+2014,sorcerer,phoenix-sorcery,Phoenix Sorcery,,,,"Burns with the flame of the phoenix, wreathing themselves in fire and able to cheat death.",Unearthed Arcana
+2014,sorcerer,pyromancy,Pyromancy,,,,"Their magic is pure fire, so they resist flames, burn attackers and make their fire spells ignore resistance.",Plane Shift - Kaladesh
+2014,sorcerer,sea-sorcery,Sea Sorcery,,,,"Touched by the power of the sea, they breathe water, curse foes with waves and can become fluid to escape harm.",Unearthed Arcana
+2014,sorcerer,shadow-magic,Shadow Magic,,,,"Touched by the Shadowfell, sees in magical darkness, cheats death and summons a hound of ill omen.",Xanathar's Guide to Everything
+2014,sorcerer,stone-sorcery,Stone Sorcery,,,,"Linked to elemental earth, they wear armour, wield shields and weapons and protect allies with stone magic.",Unearthed Arcana
+2014,sorcerer,storm-sorcery,Storm Sorcery,,,,"Commands wind and lightning, flying short bursts when casting and resisting lightning and thunder.","Xanathar's Guide to Everything, Sword Coast Adventurer's Guide"
+2014,sorcerer,wild-magic,Wild Magic,,,,"Wields chaotic magic that can surge into random effects, and can twist luck for friend or foe.",Player's Handbook
+2014,warlock,archfey,Archfey,,,,"Bound to a fey lord or lady, charms and frightens foes and slips away in a puff of mist.",Player's Handbook
+2014,warlock,celestial,Celestial,,,,"Bound to a being of the Upper Planes, heals allies with radiant light and burns foes with holy fire.",Xanathar's Guide to Everything
 2014,warlock,fiend,Fiend,,,,,
-2014,warlock,great-old-one,Great Old One,,,,,
-2014,warlock,hexblade,Hexblade,,,,,
-2014,warlock,kraken,Kraken,,,,,
-2014,warlock,raven-queen,Raven Queen,,,,,
-2014,warlock,seeker,Seeker,,,,,
-2014,warlock,undying,Undying,,,,,
-2014,wizard,abjuration,Abjuration,,,,,
-2014,wizard,bladesinging,Bladesinging,,,,,
-2014,wizard,conjuration,Conjuration,,,,,
-2014,wizard,divination,Divination,,,,,
-2014,wizard,enchantment,Enchantment,,,,,
+2014,warlock,great-old-one,Great Old One,,,,"Bound to an alien elder entity, speaks mind to mind, warps foes' thoughts and protects their own mind.",Player's Handbook
+2014,warlock,hexblade,Hexblade,,,,"Bound to a shadowy power in sentient weapons, fights with Charisma-powered weapon attacks and curses foes.",Xanathar's Guide to Everything
+2014,warlock,kraken,Kraken,,,,"Bound to an ancient terror of the deep ocean, gains power over water and the sea and calls up crushing tentacles from below.",
+2014,warlock,raven-queen,Raven Queen,,,,"Bound to the ruler of the Shadowfell, works with a spirit raven companion that scouts and shares senses.",Unearthed Arcana
+2014,warlock,seeker,Seeker,,,,"Bound to a patron who travels the Astral Plane in search of knowledge, gaining protective auroras and an astral refuge.",Unearthed Arcana
+2014,warlock,undying,Undying,,,,"Bound to a being who has escaped death, gains power over undead and an unnatural resilience to dying.",Sword Coast Adventurer's Guide
+2014,wizard,abjuration,Abjuration,,,,Specialises in protective magic and wraps themselves in an arcane ward that absorbs damage.,Player's Handbook
+2014,wizard,bladesinging,Bladesinging,,,,"Blends swordplay and dance with wizardry, entering a bladesong that boosts speed, defence and focus.",Tasha's Cauldron of Everything
+2014,wizard,conjuration,Conjuration,,,,"Specialises in summoning, conjuring objects from thin air and teleporting around the battlefield.",Player's Handbook
+2014,wizard,divination,Divination,,,,"Sees glimpses of the future, rolling dice in advance to replace rolls made by allies or enemies.",Player's Handbook
+2014,wizard,enchantment,Enchantment,,,,"Specialises in charm magic, entrancing creatures with a gaze and redirecting attacks against them.",Player's Handbook
 2014,wizard,evocation,Evocation,,,,,
-2014,wizard,illusion,Illusion,,,,,
-2014,wizard,invention,Invention,,,,,
-2014,wizard,lore-mastery,Lore Mastery,,,,,
-2014,wizard,necromancy,Necromancy,,,,,
-2014,wizard,theurgy,Theurgy,,,,,
-2014,wizard,transmutation,Transmutation,,,,,
-2014,wizard,war-magic,War Magic,,,,,
+2014,wizard,illusion,Illusion,,,,"Specialises in illusions, making them more flexible and eventually turning illusory objects real.",Player's Handbook
+2014,wizard,invention,Invention,,,,"An experimental tinkerer who builds arcanomechanical armour and casts reckless, unpredictable spells.",Unearthed Arcana
+2014,wizard,lore-mastery,Lore Mastery,,,,"A scholarly wizard who studies the mechanics of magic, swapping damage types and saving throws on spells.",Unearthed Arcana
+2014,wizard,necromancy,Necromancy,,,,"Studies the forces of life and death, drawing life from slain foes and raising stronger undead servants.",Player's Handbook
+2014,wizard,theurgy,Theurgy,,,,"Blends arcane study with devotion to a god of magic, gaining cleric domain spells and channelling divine power.",Unearthed Arcana
+2014,wizard,transmutation,Transmutation,,,,"Changes matter and energy, crafting a transmuter's stone that grants special benefits and transforming creatures.",Player's Handbook
+2014,wizard,war-magic,War Magic,,,,"Trained for war, mixing evocation and abjuration to deflect attacks and strike back with power surges.",Xanathar's Guide to Everything

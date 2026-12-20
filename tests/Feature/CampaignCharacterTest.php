@@ -78,6 +78,26 @@ class CampaignCharacterTest extends TestCase
             ->assertJsonPath('data.my_character_id', $character->id);
     }
 
+    // The sidebar and top bar show the character's name and picture instead of the account's.
+    public function test_campaign_carries_my_character_name_and_profile_picture(): void
+    {
+        $user = User::factory()->create();
+        $id = $this->campaignFor($user);
+
+        $this->getJson('/api/v1/campaigns/current')
+            ->assertOk()
+            ->assertJsonPath('data.my_character', null);
+
+        $character = $this->characterFor($user, $id);
+        $character->forceFill(['profile_picture_path' => 'characters/elowen.png'])->save();
+
+        $this->getJson('/api/v1/campaigns/current')
+            ->assertOk()
+            ->assertJsonPath('data.my_character.id', $character->id)
+            ->assertJsonPath('data.my_character.character_name', "Gor'thar")
+            ->assertJsonPath('data.my_character.profile_picture_url', Storage::disk('public')->url('characters/elowen.png'));
+    }
+
     public function test_other_players_or_other_campaigns_characters_do_not_count(): void
     {
         $admin = User::factory()->create();
@@ -115,6 +135,28 @@ class CampaignCharacterTest extends TestCase
             ->assertJsonPath('data.0.has_character', false)
             ->assertJsonPath('data.1.name', 'Bram')
             ->assertJsonPath('data.1.has_character', true);
+    }
+
+    // The session page shows characters instead of accounts, so each member carries a small
+    // summary of their character: name, class and profile picture (null without one).
+    public function test_members_list_includes_each_members_character(): void
+    {
+        $admin = User::factory()->create(['name' => 'Aria']);
+        $player = User::factory()->create(['name' => 'Bram']);
+        $id = $this->campaignFor($admin);
+        Campaign::findOrFail($id)->addMember($player);
+
+        $character = $this->characterFor($player, $id);
+        $character->forceFill(['profile_picture_path' => 'characters/gorthar.png'])->save();
+
+        Sanctum::actingAs($admin);
+        $this->getJson("/api/v1/campaigns/{$id}/members")
+            ->assertOk()
+            ->assertJsonPath('data.0.character', null)
+            ->assertJsonPath('data.1.character.id', $character->id)
+            ->assertJsonPath('data.1.character.character_name', "Gor'thar")
+            ->assertJsonPath('data.1.character.class_name', $this->ranger->class_name)
+            ->assertJsonPath('data.1.character.profile_picture_url', Storage::disk('public')->url('characters/gorthar.png'));
     }
 
     // ---- POST /campaigns/{campaign}/characters (the step form) ---------------------------
@@ -170,6 +212,17 @@ class CampaignCharacterTest extends TestCase
             ->assertJsonPath('data.my_character_id', $characterId);
     }
 
+    // The edges of the 5-25 range are allowed.
+    public function test_scores_of_exactly_5_and_25_are_accepted(): void
+    {
+        $id = $this->campaignFor(User::factory()->create());
+
+        $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload([
+            'strength' => 25,
+            'dexterity' => 5,
+        ]))->assertCreated();
+    }
+
     public function test_second_character_in_the_same_campaign_is_refused(): void
     {
         $id = $this->campaignFor(User::factory()->create());
@@ -186,8 +239,9 @@ class CampaignCharacterTest extends TestCase
 
         $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload([
             'class_id' => null,
-            'strength' => 31,
-            'dexterity' => 0,
+            // Just outside the 5-25 creation range on both ends.
+            'strength' => 26,
+            'dexterity' => 4,
             'saving_throw_proficiencies' => ['str', 'luck'],
             'skill_proficiencies' => ['stealth', 'stealth'],
         ]))

@@ -50,8 +50,10 @@ class StoreCharacterRequest extends FormRequest
      */
     public function rules(): array
     {
-        // 1-30 is the full range the rules allow for an ability score.
-        $score = ['required', 'integer', 'min:1', 'max:30'];
+        // Table rule for a NEW character: every score between 5 and 25 (the rulebook allows
+        // 1-30, but creation never needs the extremes). The web form uses the same limits
+        // (SCORE_MIN / SCORE_MAX in src/lib/abilities.ts): keep both in step.
+        $score = ['required', 'integer', 'min:5', 'max:25'];
 
         // Race and class must come from the campaign's ruleset: a 2014 campaign can't get a
         // 2024 Ranger (they're different rows with different rules).

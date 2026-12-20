@@ -35,7 +35,9 @@ class RulesController extends Controller
     }
 
     // GET /rules/classes?ruleset=2014 - every class with its subclasses nested, so the web app
-    // can filter subclasses by the chosen class without a second request.
+    // can filter subclasses by the chosen class without a second request. Also nests the
+    // class's LEVEL 1 features: what a new character actually starts with, shown on the class
+    // picker. Only level 1 keeps the list small (about 60 rows across all classes).
     public function classes(Request $request): AnonymousResourceCollection
     {
         $ruleset = $this->ruleset($request);
@@ -44,7 +46,12 @@ class RulesController extends Controller
             DndClass::query()
                 ->where('ruleset', $ruleset)
                 // with(): load all subclasses in one extra query instead of one per class.
-                ->with(['subclasses' => fn ($q) => $q->orderBy('subclass_name')])
+                ->with([
+                    'subclasses' => fn ($q) => $q->orderBy('subclass_name'),
+                    // A constrained eager load: still one query for all classes, filtered to level 1.
+                    // Ordered by id = the order the rules book (and the seeder) lists them.
+                    'features' => fn ($q) => $q->where('class_level', 1)->orderBy('class_feature_id'),
+                ])
                 ->orderBy('class_name')
                 ->get()
         );

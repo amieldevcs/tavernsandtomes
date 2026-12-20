@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class CampaignResource extends JsonResource
 {
@@ -15,6 +16,13 @@ class CampaignResource extends JsonResource
     public function toArray(Request $request): array
     {
         $user = $request->user();
+
+        // The logged-in user's character in THIS campaign, or null if they have none yet.
+        // One small indexed query (characters has an index on campaign_id + user_id), only the
+        // columns the header/sidebar need. Fine for the handful of campaigns a user belongs to.
+        $myCharacter = $this->characters()
+            ->where('user_id', $user->id)
+            ->first(['id', 'character_name', 'profile_picture_path']);
 
         return [
             'campaign_id' => $this->campaign_id,
@@ -38,14 +46,21 @@ class CampaignResource extends JsonResource
             'is_current' => $request->user()->current_campaign_id == $this->campaign_id,
             'members_count' => $this->whenCounted('members'),
 
-            // The logged-in user's character in THIS campaign, or null if they have none yet.
-            // Vue uses it to show the "create your character" panel and to decide where the
-            // sidebar's Characters link goes. It's per user, so it can't be a column on campaigns.
-            // value('id') runs one small indexed query (characters has an index on
-            // campaign_id + user_id); fine for the handful of campaigns a user belongs to.
-            'my_character_id' => $this->characters()
-                ->where('user_id', $user->id)
-                ->value('id'),
+            // Vue uses my_character_id to show the "create your character" panel and to decide
+            // where the sidebar's Characters link goes. It's per user, so it can't be a column
+            // on campaigns.
+            'my_character_id' => $myCharacter?->id,
+
+            // What the sidebar and top bar show once the character exists: the character's
+            // name instead of the account name, and its profile picture as the avatar.
+            // Riding along with the campaign means switching campaign switches them too.
+            'my_character' => $myCharacter ? [
+                'id' => $myCharacter->id,
+                'character_name' => $myCharacter->character_name,
+                'profile_picture_url' => $myCharacter->profile_picture_path
+                    ? Storage::disk('public')->url($myCharacter->profile_picture_path)
+                    : null,
+            ] : null,
         ];
     }
 }
