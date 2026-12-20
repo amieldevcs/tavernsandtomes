@@ -25,3 +25,5 @@
 **New details for the quick logs.** A log line's details can now hold `destination` (Travel), `recipient` (who received a crafted item) and `roll.success` (skill check pass/fail, must be true/false). Anything else is still dropped by the whitelist, and a new test covers all three.
 
 **Session status and locking.** `game_sessions` has a new `status` column (`in_progress` by default, or `done`) and `POST /game-sessions/{id}/finish` marks a session done. A new `CampaignPolicy::editSession` rule locks a done session: log lines, reordering, details, NPCs and locations can then only be changed by a campaign admin. Status isn't fillable, so a normal edit can't change it. New tests cover finishing, the DM being locked out and an admin still being able to edit.
+
+**Members include their character.** `GET /campaigns/{id}/members` now gives each member a `character` summary (id, name, class, profile picture URL, or null). The whole party is fetched with two queries, so session pages can show characters instead of accounts, and a new test covers it.

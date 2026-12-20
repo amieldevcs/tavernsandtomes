@@ -27,6 +27,12 @@ class DndClass extends Model
         return $this->hasMany(DndSubclass::class, 'class_id', 'class_id');
     }
 
+    // Everything the class gains, level 1 to 20 (dnd_class_features).
+    public function features(): HasMany
+    {
+        return $this->hasMany(DndClassFeature::class, 'class_id', 'class_id');
+    }
+
     // The class's spell list (pivot table dnd_class_spells).
     public function spells(): BelongsToMany
     {

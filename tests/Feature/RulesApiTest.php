@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Rules\DndClass;
+use App\Models\Rules\DndClassFeature;
 use App\Models\Rules\DndRace;
 use App\Models\Rules\DndSubclass;
 use App\Models\User;
@@ -48,6 +49,30 @@ class RulesApiTest extends TestCase
             ->assertJsonPath('data.0.subclasses.1.name', 'Eldritch Knight')
             ->assertJsonPath('data.0.subclasses.1.caster_type', 'third')
             ->assertJsonCount(1, 'data.1.subclasses');
+    }
+
+    // The class picker shows each class's description, its level 1 features, and the chosen
+    // subclass's description.
+    public function test_classes_include_descriptions_and_only_level_1_features(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+        $fighter = DndClass::factory()->create(['class_name' => 'Fighter', 'slug' => 'fighter', 'description' => 'A master of arms.']);
+        DndSubclass::factory()->for($fighter, 'dndClass')->create(['subclass_name' => 'Champion', 'slug' => 'champion', 'description' => 'Raw physical power.']);
+        foreach ([['Fighting Style', 1], ['Second Wind', 1], ['Action Surge', 2]] as [$name, $level]) {
+            DndClassFeature::create([
+                'class_id' => $fighter->class_id, 'feature_name' => $name,
+                'class_level' => $level, 'description' => "{$name} text.",
+            ]);
+        }
+
+        $this->getJson('/api/v1/rules/classes?ruleset=2014')
+            ->assertOk()
+            ->assertJsonPath('data.0.description', 'A master of arms.')
+            ->assertJsonPath('data.0.subclasses.0.description', 'Raw physical power.')
+            ->assertJsonCount(2, 'data.0.level_1_features')
+            ->assertJsonPath('data.0.level_1_features.0.name', 'Fighting Style')
+            ->assertJsonPath('data.0.level_1_features.1.name', 'Second Wind')
+            ->assertJsonPath('data.0.level_1_features.1.level', 1);
     }
 
     public function test_ruleset_is_required_and_checked(): void
