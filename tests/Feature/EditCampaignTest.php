@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Campaign;
 use App\Models\CampaignInvitation;
 use App\Models\Character;
+use App\Models\Rules\DndClass;
+use App\Models\Rules\DndRace;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -102,9 +104,11 @@ class EditCampaignTest extends TestCase
         $token = CampaignInvitation::where('email', 'hero@example.com')->value('token');
         Sanctum::actingAs($hero);
         $this->postJson("/api/v1/invitations/{$token}/accept")->assertOk();
-        Character::create([
+        // forceCreate: user_id/campaign_id are not mass-assignable (the API sets them).
+        Character::forceCreate([
             'character_name' => 'Gor\'thar', 'user_id' => $hero->id, 'campaign_id' => $id,
-            'race' => 'Half-orc', 'alignment' => 'Chaotic good', 'character_biography' => '...',
+            'race_id' => DndRace::factory()->create()->race_id, 'alignment' => 'Chaotic good',
+            'character_biography' => '...', 'class_id' => DndClass::factory()->create()->class_id,
         ]);
 
         // The admin cancels one invitation: it disappears from the list.

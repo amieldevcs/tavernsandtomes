@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\Rules\DndClassResource;
+use App\Http\Resources\Rules\DndRaceResource;
+use App\Models\Rules\DndClass;
+use App\Models\Rules\DndRace;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
+
+/**
+ * Read-only lists of the global rules data, for pickers like character creation.
+ *
+ * Any logged-in user may read them (no policy): it's the same public rules for everyone.
+ * Lists are small (under ~100 rows each), so they're sent whole, unpaginated, and the web app
+ * searches them locally: no request per keystroke.
+ */
+class RulesController extends Controller
+{
+    // GET /rules/races?ruleset=2014 - only races a player can pick (not group rows like "Dwarf").
+    public function races(Request $request): AnonymousResourceCollection
+    {
+        $ruleset = $this->ruleset($request);
+
+        return DndRaceResource::collection(
+            DndRace::query()
+                ->where('ruleset', $ruleset)
+                ->selectable()
+                ->orderBy('race_name')
+                ->get()
+        );
+    }
+
+    // GET /rules/classes?ruleset=2014 - every class with its subclasses nested, so the web app
+    // can filter subclasses by the chosen class without a second request.
+    public function classes(Request $request): AnonymousResourceCollection
+    {
+        $ruleset = $this->ruleset($request);
+
+        return DndClassResource::collection(
+            DndClass::query()
+                ->where('ruleset', $ruleset)
+                // with(): load all subclasses in one extra query instead of one per class.
+                ->with(['subclasses' => fn ($q) => $q->orderBy('subclass_name')])
+                ->orderBy('class_name')
+                ->get()
+        );
+    }
+
+    // Same choices as campaigns.ruleset. A bad value is a 422, not an empty list, so a typo
+    // in the client is noticed.
+    private function ruleset(Request $request): string
+    {
+        return $request->validate([
+            'ruleset' => ['required', Rule::in(['2014', '2024'])],
+        ])['ruleset'];
+    }
+}

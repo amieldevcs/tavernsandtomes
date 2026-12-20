@@ -24,6 +24,11 @@ class DatabaseSeeder extends Seeder
         // ]);
 
         $this->call([
+            // Rules reference data first: it's needed in every environment (not only local),
+            // and later seeders (e.g. test characters) may point at classes and races.
+            SrdSeeder::class,
+            // Our own CSV rules data, after the SRD so it can add to it and correct it.
+            RulesCsvSeeder::class,
             DevUserSeeder::class,
             TestCampaignsSeeder::class
         ]);
