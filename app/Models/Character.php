@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 // (character, skills; starting items and abilities come later).
 class Character extends Model
 {
-    // user_id and campaign_id are NOT fillable: the controller sets them from the logged-in
+    // user_id, campaign_id and the two image paths are NOT fillable: the controller sets them from the logged-in
     // user and the URL, so a request body can never create a character for someone else.
     protected $fillable = [
         'character_name',

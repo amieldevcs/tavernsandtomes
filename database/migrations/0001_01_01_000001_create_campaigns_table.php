@@ -124,6 +124,12 @@ return new class extends Migration
             // but the table may grant it (homebrew, magic items), so the sheet supports it.
             $table->json('saving_throw_expertise');
 
+            // Step 5 (images). We store the file's PATH on the "public" disk, not a URL:
+            // the URL depends on APP_URL / the disk, so CharacterResource builds it when
+            // sending. Both optional: a character can be made without pictures.
+            $table->string('character_image_path')->nullable();   // full-body art
+            $table->string('profile_picture_path')->nullable();   // small round avatar
+
             $table->timestamps();
 
             // One character per player per campaign. Unique (not just an index) so the database

@@ -9,6 +9,8 @@ use App\Models\Rules\DndRace;
 use App\Models\Rules\DndSubclass;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -227,6 +229,66 @@ class CampaignCharacterTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('saving_throw_expertise.1')
             ->assertJsonMissingValidationErrors('saving_throw_expertise.0');
+    }
+
+    public function test_images_are_stored_and_returned_as_urls(): void
+    {
+        Storage::fake('public'); // a throwaway disk, nothing touches the real storage folder
+        $id = $this->campaignFor(User::factory()->create());
+
+        $response = $this->post("/api/v1/campaigns/{$id}/characters", $this->payload([
+            'character_image' => UploadedFile::fake()->image('elowen.png', 600, 800),
+            'profile_picture' => UploadedFile::fake()->image('elowen-face.jpg', 200, 200),
+        ]), ['Accept' => 'application/json'])->assertCreated();
+
+        $character = Character::findOrFail($response->json('data.id'));
+        Storage::disk('public')->assertExists($character->character_image_path);
+        Storage::disk('public')->assertExists($character->profile_picture_path);
+        $this->assertStringStartsWith("characters/{$character->id}/", $character->profile_picture_path);
+        $this->assertSame(
+            Storage::disk('public')->url($character->profile_picture_path),
+            $response->json('data.profile_picture_url'),
+        );
+    }
+
+    public function test_images_are_optional_and_null_without_upload(): void
+    {
+        $id = $this->campaignFor(User::factory()->create());
+
+        $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload())
+            ->assertCreated()
+            ->assertJsonPath('data.character_image_url', null)
+            ->assertJsonPath('data.profile_picture_url', null);
+    }
+
+    public function test_non_images_and_huge_files_are_rejected(): void
+    {
+        Storage::fake('public');
+        $id = $this->campaignFor(User::factory()->create());
+
+        $this->post("/api/v1/campaigns/{$id}/characters", $this->payload([
+            'character_image' => UploadedFile::fake()->create('notes.pdf', 100, 'application/pdf'),
+            'profile_picture' => UploadedFile::fake()->image('huge.jpg')->size(6000), // KB
+        ]), ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['character_image', 'profile_picture']);
+
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_form_data_without_proficiency_lists_means_none(): void
+    {
+        $id = $this->campaignFor(User::factory()->create());
+
+        // Like the web app's multipart request when nothing was ticked: the lists are absent.
+        $body = collect($this->payload())
+            ->except(['saving_throw_proficiencies', 'saving_throw_expertise', 'skill_proficiencies', 'skill_expertise'])
+            ->all();
+
+        $this->post("/api/v1/campaigns/{$id}/characters", $body, ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonPath('data.skill_proficiencies', [])
+            ->assertJsonPath('data.saving_throw_expertise', []);
     }
 
     public function test_outsider_cannot_create_a_character(): void

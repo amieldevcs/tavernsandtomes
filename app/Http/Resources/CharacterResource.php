@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class CharacterResource extends JsonResource
 {
@@ -43,7 +44,16 @@ class CharacterResource extends JsonResource
             'skill_proficiencies' => $this->skill_proficiencies,
             'skill_expertise' => $this->skill_expertise,
 
+            // Full URLs the web app can put straight into <img src>. null = no picture.
+            'character_image_url' => $this->imageUrl($this->character_image_path),
+            'profile_picture_url' => $this->imageUrl($this->profile_picture_path),
+
             'created_at' => $this->created_at?->toIso8601String(),
         ];
+    }
+
+    private function imageUrl(?string $path): ?string
+    {
+        return $path ? Storage::disk('public')->url($path) : null;
     }
 }

@@ -15,6 +15,11 @@ use Illuminate\Validation\Validator;
  *
  * One request for the whole step form: the web app collects every step locally and sends
  * it once on "Create Character", so a half-finished character never exists in the database.
+ *
+ * Sent as multipart/form-data (not JSON) because it can carry the two image files.
+ * That has two side effects handled below: numbers arrive as strings ("integer" accepts
+ * numeric strings), and an EMPTY list can't be expressed in form-data at all, so the
+ * field is simply missing; prepareForValidation() turns "missing" back into [].
  */
 class StoreCharacterRequest extends FormRequest
 {
@@ -27,6 +32,17 @@ class StoreCharacterRequest extends FormRequest
     public function authorize(): bool
     {
         return Gate::allows('view', $this->campaign());
+    }
+
+    // Runs before rules(). Missing proficiency lists = "none picked" (see the note above).
+    protected function prepareForValidation(): void
+    {
+        $lists = ['saving_throw_proficiencies', 'saving_throw_expertise', 'skill_proficiencies', 'skill_expertise'];
+
+        $this->merge(collect($lists)
+            ->filter(fn (string $key) => ! $this->has($key))
+            ->mapWithKeys(fn (string $key) => [$key => []])
+            ->all());
     }
 
     /**
@@ -80,6 +96,11 @@ class StoreCharacterRequest extends FormRequest
             // key must also appear in skill_proficiencies (in_array checks the other list).
             'skill_expertise' => ['present', 'array'],
             'skill_expertise.*' => ['distinct', Rule::enum(Skill::class), 'in_array:skill_proficiencies.*'],
+
+            // Step 5: images. "image" + mimes checks the real file content, not just the
+            // name. No SVG: it can carry scripts. max is in kilobytes (5 MB).
+            'character_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'profile_picture' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ];
     }
 
