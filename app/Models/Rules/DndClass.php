@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Models\Rules;
+
+use Database\Factories\Rules\DndClassFactory;
+use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+// A D&D class (Wizard, Fighter...) in one ruleset. Global rules data: filled by the seeders,
+// read by everyone, owned by no campaign. Called DndClass because "Class" is reserved in PHP.
+#[UseFactory(DndClassFactory::class)]
+class DndClass extends Model
+{
+    use HasFactory;
+
+    protected $table = 'dnd_classes';
+    protected $primaryKey = 'class_id';
+
+    // Rules data is only written by seeders, so everything is fillable for them.
+    protected $guarded = [];
+
+    public function subclasses(): HasMany
+    {
+        return $this->hasMany(DndSubclass::class, 'class_id', 'class_id');
+    }
+}

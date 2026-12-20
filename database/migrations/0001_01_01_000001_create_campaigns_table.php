@@ -77,15 +77,60 @@ return new class extends Migration
                 ->constrained('campaigns', 'campaign_id')
                 ->nullOnDelete();
 
-            $table->string('race', 100);
+            // Race, class and subclass point at the global rules tables instead of free text, so a
+            // character always matches a known race/class (and its features can be looked up).
+            // restrictOnDelete: a race or class that characters use can't be deleted from the
+            // rules data by accident.
+            $table->foreignId('race_id')
+                ->constrained('dnd_races', 'race_id')
+                ->restrictOnDelete();
             $table->string('alignment', 100);
 
-            $table->longText('character_biography');
+            // Optional: players often write the backstory later.
+            $table->longText('character_biography')->nullable();
+
+            $table->foreignId('class_id')
+                ->constrained('dnd_classes', 'class_id')
+                ->restrictOnDelete();
+            // Optional: most classes pick their subclass at level 3. If a subclass is removed
+            // from the rules data, the character simply has none again.
+            $table->foreignId('subclass_id')
+                ->nullable()
+                ->constrained('dnd_subclasses', 'subclass_id')
+                ->nullOnDelete();
+
+            // The six ability scores. One column each (not JSON) because they are always
+            // present, always numbers, and we'll want to read/sort them directly.
+            // 10 is the "average human" score, a sensible default.
+            $table->unsignedTinyInteger('strength')->default(10);
+            $table->unsignedTinyInteger('dexterity')->default(10);
+            $table->unsignedTinyInteger('constitution')->default(10);
+            $table->unsignedTinyInteger('intelligence')->default(10);
+            $table->unsignedTinyInteger('wisdom')->default(10);
+            $table->unsignedTinyInteger('charisma')->default(10);
+
+            // +2 at levels 1-4. Stored (not derived) until characters have a level.
+            $table->unsignedTinyInteger('proficiency_bonus')->default(2);
+
+            // Lists of keys the character is proficient in, e.g. ["str", "con"] and
+            // ["athletics", "perception"]. JSON because they are short, variable-length
+            // lists that are always read together with the character.
+            $table->json('saving_throw_proficiencies');
+            $table->json('skill_proficiencies');
+            // Expertise doubles the proficiency bonus on a skill (rogues, bards...). Every
+            // key here is also in skill_proficiencies: expertise is "proficient, twice".
+            $table->json('skill_expertise');
+            // Same idea for saving throws. The core rules have no saving throw expertise,
+            // but the table may grant it (homebrew, magic items), so the sheet supports it.
+            $table->json('saving_throw_expertise');
 
             $table->timestamps();
 
-            // "Does this player have a character in this campaign?" is the lookup the invite list makes.
-            $table->index(['campaign_id', 'user_id']);
+            // One character per player per campaign. Unique (not just an index) so the database
+            // itself refuses a second one, even if two create requests race each other.
+            // Postgres treats NULLs as distinct, so unassigned characters (campaign_id null)
+            // are not limited by this.
+            $table->unique(['campaign_id', 'user_id']);
             $table->index('character_name');
         });
 

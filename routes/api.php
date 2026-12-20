@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\CampaignController;
+use App\Http\Controllers\Api\V1\CharacterController;
 use App\Http\Controllers\Api\V1\GameSessionController;
 use App\Http\Controllers\Api\V1\GameSessionEventController;
 use App\Http\Controllers\Api\V1\CurrentCampaignController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Api\V1\InvitationController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\SessionLocationController;
 use App\Http\Controllers\Api\V1\SessionNpcController;
+use App\Http\Controllers\Api\V1\RulesController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Middleware\DevAutoLogin;
@@ -44,6 +46,14 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
         Route::get('campaigns/{campaign}/members', [CampaignMemberController::class, 'index']);
         
         Route::post('campaigns/{campaign}/start', StartCampaignController::class);
+
+        // Global rules data (races, classes + subclasses) for pickers. ?ruleset=2014|2024
+        Route::get('rules/races', [RulesController::class, 'races']);
+        Route::get('rules/classes', [RulesController::class, 'classes']);
+
+        // Character creation (the step form). Nested under the campaign because a
+        // character always plays in one campaign.
+        Route::post('campaigns/{campaign}/characters', [CharacterController::class, 'store']);
 
         // Admin side
         Route::get('campaigns/{campaign}/invitations', [CampaignInvitationController::class, 'index']);

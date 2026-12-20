@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Campaign;
 use App\Models\Character;
+use App\Models\Rules\DndClass;
+use App\Models\Rules\DndRace;
+use App\Models\Rules\DndSubclass;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -14,6 +17,21 @@ use Tests\TestCase;
 class CampaignCharacterTest extends TestCase
 {
     use RefreshDatabase;
+
+    // Rules rows the characters point at (campaigns default to the 2014 ruleset).
+    private DndRace $race;
+    private DndClass $ranger;
+    private DndSubclass $hunter;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->race = DndRace::factory()->create(['race_name' => 'Elf (Wood)', 'slug' => 'elf-wood']);
+        $this->ranger = DndClass::factory()->create(['class_name' => 'Ranger', 'slug' => 'ranger']);
+        $this->hunter = DndSubclass::factory()->for($this->ranger, 'dndClass')
+            ->create(['subclass_name' => 'Hunter', 'slug' => 'hunter']);
+    }
 
     private function campaignFor(User $admin): string
     {
@@ -26,13 +44,15 @@ class CampaignCharacterTest extends TestCase
 
     private function characterFor(User $user, ?string $campaignId): Character
     {
-        return Character::create([
+        // forceCreate: user_id/campaign_id are not mass-assignable (the API sets them).
+        return Character::forceCreate([
             'character_name' => "Gor'thar",
             'user_id' => $user->id,
             'campaign_id' => $campaignId,
-            'race' => 'Half-Orc',
+            'race_id' => $this->race->race_id,
             'alignment' => 'Chaotic Good',
             'character_biography' => 'Raised by wolves.',
+            'class_id' => $this->ranger->class_id,
         ]);
     }
 
@@ -71,5 +91,149 @@ class CampaignCharacterTest extends TestCase
         $this->getJson('/api/v1/campaigns/current')
             ->assertOk()
             ->assertJsonPath('data.my_character_id', null);
+    }
+
+    // ---- POST /campaigns/{campaign}/characters (the step form) ---------------------------
+
+    /** @return array<string, mixed> A valid body, as the web app sends it. */
+    private function payload(array $overrides = []): array
+    {
+        return array_merge([
+            'character_name' => 'Elowen',
+            'race_id' => $this->race->race_id,
+            'alignment' => 'Neutral Good',
+            'character_biography' => null,
+            'class_id' => $this->ranger->class_id,
+            'subclass_id' => $this->hunter->subclass_id,
+            'strength' => 12, 'dexterity' => 16, 'constitution' => 14,
+            'intelligence' => 10, 'wisdom' => 15, 'charisma' => 8,
+            'proficiency_bonus' => 2,
+            'saving_throw_proficiencies' => ['str', 'dex'],
+            'skill_proficiencies' => ['perception', 'stealth', 'survival'],
+            'skill_expertise' => ['stealth'],
+            'saving_throw_expertise' => ['dex'],
+        ], $overrides);
+    }
+
+    public function test_member_creates_their_character_and_campaign_reports_it(): void
+    {
+        $admin = User::factory()->create();
+        $player = User::factory()->create();
+        $id = $this->campaignFor($admin);
+        Campaign::findOrFail($id)->addMember($player);
+
+        Sanctum::actingAs($player);
+        $characterId = $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload([
+            // Ownership comes from the login and URL; a user_id in the body is ignored.
+            'user_id' => $admin->id,
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('data.character_name', 'Elowen')
+            ->assertJsonPath('data.user_id', $player->id)
+            ->assertJsonPath('data.campaign_id', $id)
+            ->assertJsonPath('data.race.name', 'Elf (Wood)')
+            ->assertJsonPath('data.character_class.name', 'Ranger')
+            ->assertJsonPath('data.subclass.name', 'Hunter')
+            ->assertJsonPath('data.abilities.dex', 16)
+            ->assertJsonPath('data.saving_throw_proficiencies', ['str', 'dex'])
+            ->assertJsonPath('data.skill_proficiencies', ['perception', 'stealth', 'survival'])
+            ->assertJsonPath('data.skill_expertise', ['stealth'])
+            ->assertJsonPath('data.saving_throw_expertise', ['dex'])
+            ->json('data.id');
+
+        $this->getJson("/api/v1/campaigns/{$id}")
+            ->assertOk()
+            ->assertJsonPath('data.my_character_id', $characterId);
+    }
+
+    public function test_second_character_in_the_same_campaign_is_refused(): void
+    {
+        $id = $this->campaignFor(User::factory()->create());
+
+        $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload())->assertCreated();
+        $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload())
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('character_name');
+    }
+
+    public function test_invalid_scores_and_proficiency_keys_are_rejected(): void
+    {
+        $id = $this->campaignFor(User::factory()->create());
+
+        $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload([
+            'class_id' => null,
+            'strength' => 31,
+            'dexterity' => 0,
+            'saving_throw_proficiencies' => ['str', 'luck'],
+            'skill_proficiencies' => ['stealth', 'stealth'],
+        ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'class_id', 'strength', 'dexterity',
+                'saving_throw_proficiencies.1', 'skill_proficiencies.1',
+            ]);
+    }
+
+    public function test_race_and_class_must_be_pickable_rules_of_the_campaigns_ruleset(): void
+    {
+        $id = $this->campaignFor(User::factory()->create());
+
+        // A group row like plain "Dwarf" can't be picked, only its subraces.
+        $dwarf = DndRace::factory()->notSelectable()->create();
+        // The 2024 version of a class is a different row: not allowed in a 2014 campaign.
+        $ranger2024 = DndClass::factory()->create(['ruleset' => '2024', 'slug' => 'ranger', 'class_name' => 'Ranger']);
+        $race2024 = DndRace::factory()->create(['ruleset' => '2024']);
+
+        $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload(['race_id' => $dwarf->race_id]))
+            ->assertJsonValidationErrors('race_id');
+        $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload(['race_id' => $race2024->race_id]))
+            ->assertJsonValidationErrors('race_id');
+        $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload([
+            'class_id' => $ranger2024->class_id, 'subclass_id' => null,
+        ]))->assertJsonValidationErrors('class_id');
+    }
+
+    public function test_subclass_must_belong_to_the_chosen_class(): void
+    {
+        $id = $this->campaignFor(User::factory()->create());
+        $champion = DndSubclass::factory()->create(); // belongs to some other class
+
+        $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload(['subclass_id' => $champion->subclass_id]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('subclass_id');
+
+        // No subclass at all is fine (it's usually picked at level 3).
+        $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload(['subclass_id' => null]))
+            ->assertCreated()
+            ->assertJsonPath('data.subclass', null);
+    }
+
+    public function test_expertise_requires_proficiency_in_that_skill(): void
+    {
+        $id = $this->campaignFor(User::factory()->create());
+
+        // Arcana is not in skill_proficiencies, so it can't have expertise.
+        $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload([
+            'skill_expertise' => ['stealth', 'arcana'],
+        ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('skill_expertise.1')
+            ->assertJsonMissingValidationErrors('skill_expertise.0');
+
+        // Same rule for saving throws: CHA is not a proficient save here.
+        $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload([
+            'saving_throw_expertise' => ['dex', 'cha'],
+        ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('saving_throw_expertise.1')
+            ->assertJsonMissingValidationErrors('saving_throw_expertise.0');
+    }
+
+    public function test_outsider_cannot_create_a_character(): void
+    {
+        $id = $this->campaignFor(User::factory()->create());
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->postJson("/api/v1/campaigns/{$id}/characters", $this->payload())->assertForbidden();
     }
 }
