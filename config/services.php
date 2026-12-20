@@ -37,6 +37,8 @@ return [
 
     'dnd' => [
         'base_url' => env('DND_API_BASE_URL', 'https://www.dnd5eapi.co/api/2014'),
+        // Without the ruleset: DndApiClient::forRuleset() adds /2014 or /2024 to this.
+        'root_url' => env('DND_API_ROOT_URL', 'https://www.dnd5eapi.co/api'),
     ],
 
 ];

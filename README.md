@@ -1,9 +1,10 @@
-
-# Taverns&Tomes 🎲   
+# Taverns&Tomes 🎲
 
 A Dungeons & Dragons 5e campaign and character management application.
 
-Taverns&Tomes aims to provide players and Dungeon Masters with a centralized platform for managing campaigns, characters, inventories, spells, quests, NPCs, and campaign lore.
+Taverns&Tomes gives players and Dungeon Masters one place to run their campaigns: sessions and their logs, characters, party loot and gold, NPCs, locations, and the D&D rules themselves (classes, races, spells...).
+
+This repository is the **API** (Laravel). The web app (Vue 3) lives in its own repository, `web-tavernsandtomes`, and talks to this API under `/api/v1`.
 
 ## Current Status
 
@@ -11,17 +12,44 @@ Taverns&Tomes aims to provide players and Dungeon Masters with a centralized pla
 
 ## Technology Stack
 
-- Laravel
-- PHP
+- Laravel 13 (PHP 8.3+)
 - PostgreSQL
-- Docker
-- Laravel Sail
+- Laravel Sanctum (SPA cookie auth) and Fortify
+- Docker with Laravel Sail (WSL2 for development)
 
-## Current Features
+## Features
 
-- D&D 5e (2014) magic item compendium integration
-- Equipment categories
-- Item variants
+### Campaigns
+- Create, edit and delete campaigns, each with a ruleset: **2014** or **2024**.
+- Members with roles: the creator is an admin, members can be flagged as story writers, and **Start Campaign** assigns the Dungeon Master and creates Session 1.
+- Invite players by email; invitations can be accepted, declined or cancelled, and show up as notifications.
+- Each user has a "current campaign" stored on the server.
+
+### Game sessions
+- Sessions inside a campaign, numbered automatically, with a real-world location, a finish action and a session summary (an AI summary will come later).
+- A session log: one line per event (combat, social, exploration, loot, quest, rest...) with details such as rolls, spells, damage, loot and gold. Lines can be edited, deleted and reordered.
+- Party gold and loot are **calculated** from the log (starting gold + every gold change), never stored separately.
+- NPCs met and in-game locations can be attached to a session.
+- Permissions: any member can read; admins, story writers and the DM can write; only admins and story writers can delete a session.
+
+### Characters
+- One character per player per campaign, created through a step form in the web app.
+- Race, class and subclass are picked from the rules data (see below), checked against the campaign's ruleset, and the subclass must belong to the chosen class.
+- Ability scores, proficiency bonus, saving throw and skill proficiencies, and expertise.
+
+### Global rules data ("dnd_" tables)
+Rules data that every campaign shares, kept apart from campaign data:
+
+| Data | Where it comes from |
+|---|---|
+| Classes, subclasses and their features | SRD seeder + our CSV files |
+| Races (with subraces) and their features | SRD seeder + our CSV files |
+| Backgrounds | SRD seeder + our CSV files |
+| Spells (with each class's spell list) | `dnd:sync-rules` command |
+| Conditions | `dnd:sync-rules` command |
+| Damage types | `dnd:sync-rules` command |
+
+Every rules row has a `ruleset` (`2014` or `2024`), because the two Player's Handbooks define the same thing differently.
 
 ## Development Setup
 
@@ -36,7 +64,7 @@ Taverns&Tomes aims to provide players and Dungeon Masters with a centralized pla
 1. Clone the repository:
 
    ```bash
-   git clone https://github.com/YOUR_USERNAME/tavernsandtomes.git
+   git clone https://github.com/amieldevcs/tavernsandtomes.git
    cd tavernsandtomes
    ```
 
@@ -52,23 +80,136 @@ Taverns&Tomes aims to provide players and Dungeon Masters with a centralized pla
    cp .env.example .env
    ```
 
-4. Generate the application key:
-
-   ```bash
-   ./vendor/bin/sail artisan key:generate
-   ```
-
-5. Start the containers:
+4. Start the containers:
 
    ```bash
    ./vendor/bin/sail up -d
    ```
 
-6. Run migrations:
+5. Generate the application key:
 
    ```bash
-   ./vendor/bin/sail artisan migrate
+   ./vendor/bin/sail artisan key:generate
    ```
+
+6. Create the tables and fill them (rules data, a dev user and a test campaign):
+
+   ```bash
+   ./vendor/bin/sail artisan migrate:fresh --seed
+   ```
+
+7. Pull spells, conditions and damage types (needs internet, takes about a minute):
+
+   ```bash
+   ./vendor/bin/sail artisan dnd:sync-rules
+   ```
+
+> The schema is still changing, so migrations are edited in place and the database is rebuilt with `migrate:fresh --seed`. This **deletes all data**. Run `dnd:sync-rules` again after every fresh migrate.
+
+### Environment notes
+
+- `FRONTEND_URL` and `SANCTUM_STATEFUL_DOMAINS` must point at the web app (default `localhost:5174`).
+- **Local auth bypass:** with `APP_ENV=local`, setting `DEV_AUTO_LOGIN_USER_ID` logs every API request in as that user, so you can test in Postman without logging in. The dev user seeder prints the id to use. It never applies outside `local`.
+- The `dnd5eapi.co` addresses can be changed with `DND_API_ROOT_URL` (used by `dnd:sync-rules`) and `DND_API_BASE_URL` (used by `dnd:sync-magic-items`).
+
+### Running the tests
+
+```bash
+./vendor/bin/sail artisan test
+```
+
+Tests use their own `testing` database and never call the internet (API responses are faked).
+
+## The `dnd` CLI
+
+Artisan commands that pull D&D data from [dnd5eapi.co](https://www.dnd5eapi.co). List them with:
+
+```bash
+./vendor/bin/sail artisan list dnd
+```
+
+### `dnd:sync-rules`
+
+Imports **spells**, **conditions** and **damage types** for the 2014 and 2024 rulesets, and links each spell to the classes that have it on their spell list.
+
+```bash
+# Everything, both rulesets
+./vendor/bin/sail artisan dnd:sync-rules
+
+# Only the 2024 rules
+./vendor/bin/sail artisan dnd:sync-rules --ruleset=2024
+
+# Only some data sets (repeat --only for more)
+./vendor/bin/sail artisan dnd:sync-rules --only=spells --only=conditions
+```
+
+| Option | Values | Default |
+|---|---|---|
+| `--ruleset` | `2014`, `2024` | both |
+| `--only` | `damage-types`, `conditions`, `spells` | all three |
+
+- Safe to run again: rows are matched on ruleset + slug (the API's `index`, e.g. `fireball`) and updated, never duplicated.
+- Run it **after** `migrate:fresh --seed`: spells link to the classes the seeders create. Damage types are imported before spells, so each spell can link to its damage type.
+- The two rulesets come back from the API in different shapes (2014: lists of paragraphs; 2024: one text). The importers convert both into the same columns.
+- Details are fetched 10 at a time; a request that fails is retried on its own.
+
+Current counts: 319 spells (2014) and 339 spells (2024), 15 conditions and 13 damage types per ruleset.
+
+### `dnd:sync-magic-items`
+
+Imports equipment categories and magic items (2014).
+
+> ⚠️ Not working right now: its tables (items, equipment categories) are only in `database/migration_backup` and are not part of the active migrations.
+
+## Rules data: seeders and CSV files
+
+`migrate:fresh --seed` (or `artisan db:seed`) runs these in order:
+
+1. **`SrdSeeder`** loads the free SRD content from `database/data/srd/2014.json` (SRD 5.1) and `2024.json` (SRD 5.2): 12 classes with one subclass each and all their features, races/species with their traits, and backgrounds.
+2. **`RulesCsvSeeder`** loads our own data from `database/data/rules/*.csv` **on top of** the SRD. It adds new rows (e.g. the Artificer, Eldritch Knight, 83 playable races) and can fill in or fix SRD rows.
+3. `DevUserSeeder` and `TestCampaignsSeeder` (local only): a dev user and a test campaign.
+
+### Filling in the CSV files
+
+One file per table, header row first. Each file is optional.
+
+| File | Columns |
+|---|---|
+| `classes.csv` | ruleset, slug, class_name, hit_die, subclass_level, caster_type, spellcasting_ability, spell_preparation, description, source |
+| `subclasses.csv` | ruleset, class_slug, slug, subclass_name, caster_type, spellcasting_ability, spell_preparation, description, source |
+| `class_features.csv` | ruleset, class_slug, feature_name, class_level, description |
+| `subclass_features.csv` | ruleset, class_slug, subclass_slug, feature_name, subclass_level, description |
+| `races.csv` | ruleset, slug, race_name, parent_slug, is_selectable, description, source |
+| `race_features.csv` | ruleset, race_slug, feature_name, description |
+| `backgrounds.csv` | ruleset, slug, background_name, background_description, source |
+
+- A row whose key already exists **updates** that row; otherwise it's **added**. The key is ruleset + slug (features: parent + name, plus level for class/subclass features).
+- **Empty cell** = leave the current value as it is. **`NULL`** = clear the value.
+- Slugs are lowercase with dashes (`eldritch-knight`).
+- Allowed values: `ruleset` 2014 / 2024; `hit_die` 6 / 8 / 10 / 12; `caster_type` full / half / artificer / third / pact / none; `spellcasting_ability` str / dex / con / int / wis / cha; `spell_preparation` known / prepared.
+- Subraces point at their parent with `parent_slug` (`Dwarf (Hill)` → `dwarf`). `is_selectable = 0` hides group rows like plain "Dwarf" from the character picker.
+- Every row is validated. A bad row stops the seed with `<file> line <n>: <problem>` and nothing from that run is saved.
+
+### Licensing
+
+The SRD 5.1 and 5.2 content is © Wizards of the Coast, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode); the attribution text is in each `database/data/srd/*.json` file and must be shown in the app before it goes public. Data comes via the [5e-bits/5e-database](https://github.com/5e-bits/5e-database) project and dnd5eapi.co. Text copied from non-SRD books into the CSV files is fine for private use only; the `source` column marks where each row came from.
+
+## API overview
+
+All routes are under `/api/v1` and need a logged-in user, except reading an invitation by its token.
+
+| Area | Routes |
+|---|---|
+| User | `GET /user` |
+| Campaigns | `GET/POST /campaigns`, `GET/PATCH/DELETE /campaigns/{campaign}`, `GET/PUT /campaigns/current`, `POST /campaigns/{campaign}/start` |
+| Members | `GET /campaigns/{campaign}/members` |
+| Invitations | `GET/POST /campaigns/{campaign}/invitations`, `DELETE /campaigns/{campaign}/invitations/{invitation}`, `GET /invitations/{token}`, `POST /invitations/{token}/accept`, `POST /invitations/{token}/decline` |
+| Notifications | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all` |
+| Characters | `POST /campaigns/{campaign}/characters` |
+| Game sessions | `GET/POST /campaigns/{campaign}/game-sessions`, `GET/PATCH/DELETE /game-sessions/{game_session}`, `POST /game-sessions/{game_session}/finish` |
+| Session log | `GET/POST /game-sessions/{game_session}/events`, `PATCH/DELETE /game-sessions/{game_session}/events/{event}`, `PUT /game-sessions/{game_session}/events/order` |
+| NPCs and locations | `GET/POST /game-sessions/{game_session}/npcs`, `DELETE .../npcs/{npc}`, `GET/POST /game-sessions/{game_session}/locations`, `DELETE .../locations/{location}` |
+| Rules | `GET /rules/races?ruleset=2014`, `GET /rules/classes?ruleset=2014` (subclasses included) |
 
 ## Project Goals
 
@@ -79,42 +220,16 @@ Taverns&Tomes aims to provide players and Dungeon Masters with a centralized pla
 - Homebrew content
 - AI-powered session summaries
 
-## Currently Working on
-
-The focus right now is the campaign and game session API: campaign CRUD, sessions inside a campaign, and quick tools for logging what happens during a session (initiative, attacks, loot and so on).
-
-### Status
- 
-| Area | Status |
-|---|---|
-| Campaign CRUD (`/api/v1/campaigns`) | In progress: create/update validation and mass-assignment fixes being tested in Postman |
-| Local dev auth bypass | Done (local only, see below) |
-| Game sessions API | In progress: controller, requests and resource written, schema being reworked |
-| Session schema rework (NPCs, locations, loot, players present) | In progress: rewriting migrations |
-| Session event log (quick logging) | In progress: reworking the migration to type / action / characters |
-
-
-#### Campaigns
-- The member roles (DM, Co-DM, Player and the Admin / Story Writer flags) are removed for now. The DM is stored in `campaigns.assigned_dungeon_master`, and a user counts as the game master if they are the assigned DM or the campaign creator.
-- `created_by` is set by the server from the logged-in user and should not be accepted from the client.
-- Fixed: `campaign_start_date` and `assigned_dungeon_master` were silently dropped on create because they were missing from `Campaign::$fillable` (casts do not make an attribute fillable).
-- Update requests use `sometimes` rules so a PATCH with only `campaign_name` is valid.
-- Dates are validated strictly as `Y-m-d`.
-#### Game sessions
-- Endpoints: `GET/POST /campaigns/{campaign}/sessions` and `GET/PATCH/DELETE /sessions/{game_session}` (shallow routes).
-- `session_number` is assigned by the server inside a transaction that locks the campaign row (`lockForUpdate`), so two simultaneous creates cannot get the same number. A unique index on `(campaign_id, session_number)` backs this up.
-- `dm_notes` only appears in responses for the game master. `ai_summary` is never client-writable.
-- No `orderBy` on the `sessions()` relation (it breaks aggregates on Postgres). Order in the query instead.
-
-## ✅ To-Do List  
-- [ ] 📜 **Character Sheet** – Track stats, abilities, and backstory.  
-- [ ] ✨ **Spell References** – Quick lookup for spells, including descriptions and effects.  
-- [ ] 📖 **Campaign & Party Progress** – Log quests, sessions, and key moments.  
-- [ ] 🎒 **Party Inventory** – Manage shared loot, gold, and magical items.  
-- [ ] 👥 **Party Character Sheet Reference** – Easily view party members’ stats and abilities.  
-- [ ] 🎲 **Virtual Dice** – Roll anything from a d4 to a d100 with modifiers.  
-- [ ] 🗺️ **Map Explorer** – Navigate iconic locations across Faerûn.  
-
+## ✅ To-Do List
+- [ ] 📜 **Character Sheet** – Track stats, abilities, and backstory. *(Character creation done; the sheet page is next.)*
+- [ ] ✨ **Spell References** – Quick lookup for spells, including descriptions and effects. *(Spell data imported; lookup endpoints and UI to do.)*
+- [ ] 📖 **Campaign & Party Progress** – Log quests, sessions, and key moments. *(Sessions and session log done; quests to do.)*
+- [ ] 🎒 **Party Inventory** – Manage shared loot, gold, and magical items. *(Loot and gold are tracked per session.)*
+- [ ] 👥 **Party Character Sheet Reference** – Easily view party members’ stats and abilities.
+- [ ] 🎲 **Virtual Dice** – Roll anything from a d4 to a d100 with modifiers.
+- [ ] 🗺️ **Map Explorer** – Navigate iconic locations across Faerûn.
+- [ ] 🧬 **Subrace traits and feature options** – Seed subrace traits (Hill Dwarf...) and choice options (Fighting Style...).
+- [ ] 🔗 **Subclass spell lists** – Link domain/oath spells to subclasses.
 
 ## License
-📜 **License:** MIT  
+📜 **License:** MIT

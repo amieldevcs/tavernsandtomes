@@ -95,6 +95,28 @@ class CampaignCharacterTest extends TestCase
             ->assertJsonPath('data.my_character_id', null);
     }
 
+    // The party list badges members who still have to make their character, so the members
+    // endpoint says, per member, whether they have one in THIS campaign.
+    public function test_members_list_reports_who_has_a_character(): void
+    {
+        $admin = User::factory()->create(['name' => 'Aria']);
+        $player = User::factory()->create(['name' => 'Bram']);
+        $id = $this->campaignFor($admin);
+        Campaign::findOrFail($id)->addMember($player);
+
+        // Bram has a character here; Aria only has one outside any campaign (doesn't count).
+        $this->characterFor($player, $id);
+        $this->characterFor($admin, null);
+
+        Sanctum::actingAs($admin);
+        $this->getJson("/api/v1/campaigns/{$id}/members")
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Aria')
+            ->assertJsonPath('data.0.has_character', false)
+            ->assertJsonPath('data.1.name', 'Bram')
+            ->assertJsonPath('data.1.has_character', true);
+    }
+
     // ---- POST /campaigns/{campaign}/characters (the step form) ---------------------------
 
     /** @return array<string, mixed> A valid body, as the web app sends it. */

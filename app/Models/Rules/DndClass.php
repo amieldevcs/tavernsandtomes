@@ -6,6 +6,7 @@ use Database\Factories\Rules\DndClassFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 // A D&D class (Wizard, Fighter...) in one ruleset. Global rules data: filled by the seeders,
@@ -24,5 +25,11 @@ class DndClass extends Model
     public function subclasses(): HasMany
     {
         return $this->hasMany(DndSubclass::class, 'class_id', 'class_id');
+    }
+
+    // The class's spell list (pivot table dnd_class_spells).
+    public function spells(): BelongsToMany
+    {
+        return $this->belongsToMany(DndSpell::class, 'dnd_class_spells', 'class_id', 'spell_id');
     }
 }
