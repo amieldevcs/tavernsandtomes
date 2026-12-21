@@ -28,6 +28,9 @@ class CharacterResource extends JsonResource
                 ? ['id' => $this->subclass_id, 'name' => $this->subclass?->subclass_name]
                 : null,
 
+            // "?? 1": a character that was only just created hasn't read the column default back.
+            'level' => $this->level ?? 1,
+
             // Scores grouped under their short keys (str, dex...) so the web app can loop
             // over them with the same keys it uses for saving throws.
             'abilities' => [

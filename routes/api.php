@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\CampaignController;
 use App\Http\Controllers\Api\V1\CharacterController;
+use App\Http\Controllers\Api\V1\CharacterNoteController;
 use App\Http\Controllers\Api\V1\GameSessionController;
 use App\Http\Controllers\Api\V1\GameSessionEventController;
 use App\Http\Controllers\Api\V1\CurrentCampaignController;
@@ -54,6 +55,15 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
         // Character creation (the step form). Nested under the campaign because a
         // character always plays in one campaign.
         Route::post('campaigns/{campaign}/characters', [CharacterController::class, 'store']);
+
+        // Character sheet. Not nested: a character id is enough, CharacterPolicy checks access.
+        Route::get('characters/{character}', [CharacterController::class, 'show']);
+
+        // Diary entries: private to the character's player.
+        // scoped(): {note} is looked up INSIDE this character only, otherwise 404.
+        Route::apiResource('characters.notes', CharacterNoteController::class)
+            ->except('show')
+            ->scoped();
 
         // Admin side
         Route::get('campaigns/{campaign}/invitations', [CampaignInvitationController::class, 'index']);
