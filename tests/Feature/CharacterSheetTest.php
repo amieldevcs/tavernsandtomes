@@ -84,7 +84,7 @@ class CharacterSheetTest extends TestCase
             ->assertJsonPath('data.character_name', 'Elowen')
             ->assertJsonPath('data.level', 1)
             ->assertJsonPath('data.speed', 35) // the subrace's Speed wins over the parent's 30
-            ->assertJsonPath('data.hit_die', 10);
+            ->assertJsonPath('data.classes.0.hit_die', 10);
     }
 
     public function test_race_traits_include_the_parent_races_without_duplicates(): void

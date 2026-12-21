@@ -43,7 +43,10 @@ class CampaignMemberResource extends JsonResource
         return [
             'id' => $character->id,
             'character_name' => $character->character_name,
-            'class_name' => $character->dndClass?->class_name,
+            // "Paladin", or "Paladin / Wizard" for a multiclassed character.
+            'class_name' => collect([$character->dndClass])
+                ->concat($character->multiclasses->map->dndClass)
+                ->filter()->pluck('class_name')->implode(' / ') ?: null,
             // Full URL for <img src>; null = no picture uploaded.
             'profile_picture_url' => $character->profile_picture_path
                 ? Storage::disk('public')->url($character->profile_picture_path)

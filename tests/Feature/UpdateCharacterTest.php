@@ -151,6 +151,64 @@ class UpdateCharacterTest extends TestCase
         $this->patchSheet(['saving_throw_expertise' => ['str']])->assertUnprocessable();
     }
 
+    public function test_a_multiclassed_character_gets_each_class_at_its_own_level(): void
+    {
+        $this->wizard->features()->createMany([
+            ['feature_name' => 'Arcane Recovery', 'class_level' => 1, 'description' => 'Recover.'],
+            ['feature_name' => 'Cantrip Formulas', 'class_level' => 3, 'description' => 'Swap.'],
+        ]);
+
+        // Level 5 in total: Paladin 3 / Wizard 2.
+        $sheet = $this->patchSheet([
+            'level' => 5,
+            'multiclasses' => [['class_id' => $this->wizard->class_id, 'subclass_id' => $this->evocation->subclass_id, 'level' => 2]],
+        ])->assertOk()
+            ->assertJsonPath('data.level', 5)
+            ->assertJsonPath('data.proficiency_bonus', 3) // from the total, not from one class
+            ->json('data');
+
+        $this->assertSame([['Paladin', 3, 10], ['Wizard', 2, 6]], array_map(fn ($c) => [$c['name'], $c['level'], $c['hit_die']], $sheet['classes']));
+        $this->assertSame('Evocation', $sheet['classes'][1]['subclass']['name']);
+        // Wizard 3's feature is not there, although the character is level 5.
+        $this->assertSame(['Lay on Hands', 'Divine Smite', 'Arcane Recovery'], array_column($sheet['class_features'], 'name'));
+        $this->assertSame('Wizard', $sheet['class_features'][2]['class_name']);
+
+        $members = $this->getJson("/api/v1/campaigns/{$this->character->campaign_id}/members")->assertOk()->json('data');
+        $this->assertSame('Paladin / Wizard', collect($members)->firstWhere('id', $this->player->id)['character']['class_name']);
+
+        // Back to one class: its levels fall to the starting class.
+        $this->patchSheet(['multiclasses' => []])->assertOk()
+            ->assertJsonCount(1, 'data.classes')->assertJsonPath('data.classes.0.level', 5);
+    }
+
+    public function test_class_levels_must_fit_in_the_total(): void
+    {
+        $wizard = ['class_id' => $this->wizard->class_id, 'subclass_id' => null, 'level' => 2];
+
+        $this->patchSheet(['level' => 2, 'multiclasses' => [$wizard]])->assertUnprocessable()->assertJsonValidationErrors('level');
+        $this->patchSheet(['level' => 3, 'multiclasses' => [$wizard]])->assertOk();
+        // Also when only one of the two is sent.
+        $this->patchSheet(['level' => 2])->assertUnprocessable()->assertJsonValidationErrors('level');
+        $this->patchSheet(['multiclasses' => [[...$wizard, 'level' => 3]]])->assertUnprocessable()->assertJsonValidationErrors('level');
+    }
+
+    public function test_a_class_can_only_be_taken_once_and_keeps_its_own_subclasses(): void
+    {
+        $row = fn (DndClass $class, ?int $subclass = null) => ['class_id' => $class->class_id, 'subclass_id' => $subclass, 'level' => 1];
+
+        $this->patchSheet(['level' => 5, 'multiclasses' => [$row($this->paladin)]])
+            ->assertUnprocessable()->assertJsonValidationErrors('class_id');
+        $this->patchSheet(['level' => 5, 'multiclasses' => [$row($this->wizard), $row($this->wizard)]])
+            ->assertUnprocessable()->assertJsonValidationErrors('multiclasses.0.class_id');
+        $this->patchSheet(['level' => 5, 'multiclasses' => [$row($this->wizard, $this->redemption->subclass_id)]])
+            ->assertUnprocessable()->assertJsonValidationErrors('multiclasses.0.subclass_id');
+        $this->patchSheet(['level' => 5, 'multiclasses' => [['level' => 1]]])->assertUnprocessable();
+
+        // Nor by changing the starting class into one already taken.
+        $this->patchSheet(['level' => 5, 'multiclasses' => [$row($this->wizard)]])->assertOk();
+        $this->patchSheet(['class_id' => $this->wizard->class_id])->assertUnprocessable()->assertJsonValidationErrors('class_id');
+    }
+
     public function test_only_the_player_may_edit(): void
     {
         foreach ([$this->partyMember, User::factory()->create()] as $user) {

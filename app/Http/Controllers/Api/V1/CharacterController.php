@@ -75,7 +75,17 @@ class CharacterController extends Controller
     // the story into character_biography. Nothing writes to the biography from here until then.
     public function update(UpdateCharacterRequest $request, Character $character): CharacterSheetResource
     {
-        $character->update($request->validated());
+        // One transaction: the total level and the extra classes only make sense together.
+        DB::transaction(function () use ($request, $character): void {
+            $character->update($request->safe()->except('multiclasses'));
+
+            // The request carries the complete list, so replacing it covers adding, removing and
+            // levelling in one go. Nothing else points at these rows, so new ids don't matter.
+            if ($request->has('multiclasses')) {
+                $character->multiclasses()->delete();
+                $character->multiclasses()->createMany($request->validated('multiclasses'));
+            }
+        });
 
         return $this->sheet($character);
     }
@@ -116,6 +126,8 @@ class CharacterController extends Controller
             'race.parent.features' => fn ($q) => $q->orderBy('race_feature_id'),
             'dndClass.features' => fn ($q) => $q->orderBy('class_feature_id'),
             'subclass.features' => fn ($q) => $q->orderBy('subclass_feature_id'),
+            'multiclasses.dndClass.features' => fn ($q) => $q->orderBy('class_feature_id'),
+            'multiclasses.subclass.features' => fn ($q) => $q->orderBy('subclass_feature_id'),
         ]);
 
         return new CharacterSheetResource($character);

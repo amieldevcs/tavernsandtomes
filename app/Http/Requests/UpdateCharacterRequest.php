@@ -8,6 +8,7 @@ use App\Models\Character;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 /**
  * PATCH /characters/{character} - edits from the character sheet.
@@ -62,7 +63,19 @@ class UpdateCharacterRequest extends FormRequest
             // Must belong to the class: the one being sent, or the current one.
             'subclass_id' => ['sometimes', 'nullable', 'integer', Rule::exists('dnd_subclasses', 'subclass_id')
                 ->where('class_id', (int) $this->input('class_id', $character->class_id))],
+            // The TOTAL level. How it's divided over the classes is checked in after().
             'level' => ['sometimes', 'required', 'integer', 'min:1', 'max:20'],
+
+            // Every extra class, as one complete list ([] = back to a single class).
+            'multiclasses' => ['sometimes', 'array', 'max:11'],
+            'multiclasses.*.class_id' => ['required', 'integer', 'distinct', Rule::exists('dnd_classes', 'class_id')
+                ->where('ruleset', $ruleset)],
+            // forEach gives each row its own rule: the subclass must belong to THAT row's class.
+            'multiclasses.*.subclass_id' => Rule::forEach(fn ($value, string $attribute) => [
+                'nullable', 'integer', Rule::exists('dnd_subclasses', 'subclass_id')
+                    ->where('class_id', (int) $this->input(str_replace('subclass_id', 'class_id', $attribute))),
+            ]),
+            'multiclasses.*.level' => ['required', 'integer', 'min:1', 'max:19'],
 
             // Abilities & Skills. 1-30 is the rulebook's full range: creation stops at 25, but
             // level-ups, magic items and curses move a score further over a campaign.
@@ -81,6 +94,39 @@ class UpdateCharacterRequest extends FormRequest
             'skill_proficiencies.*' => ['distinct', Rule::enum(Skill::class)],
             'skill_expertise' => ['present_with:skill_proficiencies', 'array'],
             'skill_expertise.*' => ['distinct', Rule::enum(Skill::class), 'in_array:skill_proficiencies.*'],
+        ];
+    }
+
+    /**
+     * Checks across fields, where a field that wasn't sent counts with its current value.
+     *
+     * @return array<int, \Closure>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                // Don't do sums on values that already failed their own rule.
+                if ($validator->errors()->hasAny(['level', 'class_id', 'multiclasses', 'multiclasses.*'])) {
+                    return;
+                }
+
+                $character = $this->character();
+                $extra = $this->has('multiclasses')
+                    ? collect($this->input('multiclasses'))
+                    : $character->multiclasses->map->only(['class_id', 'level']);
+
+                // The starting class keeps at least one level: you can't un-start a class.
+                $minimum = $extra->sum(fn (array $m) => (int) $m['level']) + 1;
+                if ((int) $this->input('level', $character->level) < $minimum) {
+                    $validator->errors()->add('level', "The other classes already use the levels: the total must be at least {$minimum}.");
+                }
+
+                $startingClass = (int) $this->input('class_id', $character->class_id);
+                if ($extra->contains(fn (array $m) => (int) $m['class_id'] === $startingClass)) {
+                    $validator->errors()->add('class_id', 'The character already has this class.');
+                }
+            },
         ];
     }
 }
