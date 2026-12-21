@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\CharacterNoteController;
 use App\Http\Controllers\Api\V1\GameSessionController;
 use App\Http\Controllers\Api\V1\GameSessionEventController;
 use App\Http\Controllers\Api\V1\CurrentCampaignController;
+use App\Http\Controllers\Api\V1\CampaignGuildController;
 use App\Http\Controllers\Api\V1\CampaignMemberController;
 use App\Http\Controllers\Api\V1\StartCampaignController;
 use App\Http\Controllers\Api\V1\CampaignInvitationController;
@@ -47,6 +48,9 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
         Route::get('campaigns/{campaign}/members', [CampaignMemberController::class, 'index']);
         
         Route::post('campaigns/{campaign}/start', StartCampaignController::class);
+
+        // Guild name + emblem. POST, not PATCH: PHP only reads uploaded files from a POST request.
+        Route::post('campaigns/{campaign}/guild', CampaignGuildController::class);
 
         // Global rules data (races, classes + subclasses) for pickers. ?ruleset=2014|2024
         Route::get('rules/races', [RulesController::class, 'races']);

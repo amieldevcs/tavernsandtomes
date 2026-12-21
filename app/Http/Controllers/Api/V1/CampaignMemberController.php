@@ -18,12 +18,16 @@ class CampaignMemberController extends Controller
     {
         Gate::authorize('view', $campaign);
 
-        // Every character of THIS campaign, keyed by its player's user_id. Two queries for the
-        // whole party (characters + their classes), instead of one per member. Only the
-        // columns the party list and the session page need.
+        // Every character of THIS campaign, keyed by its player's user_id. Three queries for the
+        // whole party (characters, their classes, their races), instead of one per member.
+        // Only the columns the party cards and the session page need; constitution and
+        // hit_die are there to work out the hit points.
         $characters = $campaign->characters()
-            ->with('dndClass:class_id,class_name')
-            ->get(['id', 'user_id', 'character_name', 'class_id', 'profile_picture_path'])
+            ->with(['dndClass:class_id,class_name,slug,hit_die', 'race:race_id,race_name'])
+            ->get([
+                'id', 'user_id', 'character_name', 'class_id', 'race_id', 'level', 'constitution',
+                'current_hit_points', 'character_image_path', 'profile_picture_path',
+            ])
             ->keyBy('user_id');
 
         $members = $campaign->members()->orderBy('name')->get();

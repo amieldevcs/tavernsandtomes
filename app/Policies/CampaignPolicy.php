@@ -94,6 +94,15 @@ class CampaignPolicy
     }
 
     /**
+     * Name the guild and set its emblem. Separate from update() because that one is locked once
+     * the campaign starts, while a party often only finds its guild name during play.
+     */
+    public function manageGuild(User $user, Campaign $campaign): bool
+    {
+        return $campaign->isAdmin($user) || $campaign->isDM($user);
+    }
+
+    /**
      * Who may WRITE sessions and their logs (create/edit sessions, add/edit/reorder lines,
      * attach NPCs and locations). The DM runs the table, so they must be able to log
      * even when they are not an admin.
