@@ -167,7 +167,7 @@ Imports equipment categories and magic items (2014).
 
 1. **`SrdSeeder`** loads the free SRD content from `database/data/srd/2014.json` (SRD 5.1) and `2024.json` (SRD 5.2): 12 classes with one subclass each and all their features, races/species with their traits, and backgrounds.
 2. **`RulesCsvSeeder`** loads our own data from `database/data/rules/*.csv` **on top of** the SRD. It adds new rows (e.g. the Artificer, Eldritch Knight, 83 playable races) and can fill in or fix SRD rows.
-3. `DevUserSeeder` and `TestCampaignsSeeder` (local only): a dev user and a test campaign.
+3. `DevUserSeeder`, `TestCampaignsSeeder` and `DevCharacterSeeder` (local only): a dev user, a test campaign, and that user's character and first game session. The character's pictures are used only if they are already in `storage/app/public`.
 
 ### Filling in the CSV files
 
