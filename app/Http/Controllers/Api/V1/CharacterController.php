@@ -5,18 +5,20 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCharacterRequest;
 use App\Http\Resources\CharacterResource;
+use App\Http\Resources\CharacterSheetResource;
 use App\Models\Campaign;
 use App\Models\Character;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * Characters inside a campaign. Only "create" for now (the step form);
- * viewing/editing a sheet comes with the character page.
+ * Characters inside a campaign. Created by the step form (store) and read by
+ * the character sheet (show); editing a sheet comes later.
  */
 class CharacterController extends Controller
 {
@@ -53,6 +55,23 @@ class CharacterController extends Controller
         return (new CharacterResource($character))
             ->response()
             ->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    // GET /characters/{character} - the full sheet. Any member of the campaign may read it.
+    public function show(Character $character): CharacterSheetResource
+    {
+        Gate::authorize('view', $character);
+
+        // Load everything the sheet reads up front, so Character::raceTraits() and friends
+        // don't trigger one query per relation. Ordered by id = the rules book's order.
+        $character->load([
+            'race.features' => fn ($q) => $q->orderBy('race_feature_id'),
+            'race.parent.features' => fn ($q) => $q->orderBy('race_feature_id'),
+            'dndClass.features' => fn ($q) => $q->orderBy('class_feature_id'),
+            'subclass.features' => fn ($q) => $q->orderBy('subclass_feature_id'),
+        ]);
+
+        return new CharacterSheetResource($character);
     }
 
     /** @param array<int, string> $stored */

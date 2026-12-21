@@ -109,7 +109,11 @@ return new class extends Migration
             $table->unsignedTinyInteger('wisdom')->default(10);
             $table->unsignedTinyInteger('charisma')->default(10);
 
-            // +2 at levels 1-4. Stored (not derived) until characters have a level.
+            // Character level, 1-20. Decides which class features the sheet lists. Everyone starts
+            // at 1; levelling up comes later.
+            $table->unsignedTinyInteger('level')->default(1);
+
+            // +2 at levels 1-4. Stored next to the level; creation sets it from the level.
             $table->unsignedTinyInteger('proficiency_bonus')->default(2);
 
             // Lists of keys the character is proficient in, e.g. ["str", "con"] and

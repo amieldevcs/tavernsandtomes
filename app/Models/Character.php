@@ -3,10 +3,15 @@
 namespace App\Models;
 
 use App\Models\Rules\DndClass;
+use App\Models\Rules\DndClassFeature;
 use App\Models\Rules\DndRace;
+use App\Models\Rules\DndRaceFeature;
 use App\Models\Rules\DndSubclass;
+use App\Models\Rules\DndSubclassFeature;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 // A player's hero in one campaign. Created through the step form in the web app
 // (character, skills; starting items and abilities come later).
@@ -79,5 +84,78 @@ class Character extends Model
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class, 'campaign_id', 'campaign_id');
+    }
+
+    // Diary entries. Private to the character's player (see CharacterPolicy::manageNotes).
+    public function notes(): HasMany
+    {
+        return $this->hasMany(CharacterNote::class, 'character_id');
+    }
+
+    // ---- For the character sheet -------------------------------------------------------------
+    // These read the race/class/subclass relations; CharacterController::show eager-loads them
+    // so a sheet costs a fixed number of queries.
+
+    /**
+     * Racial traits: the parent race's first ("Dwarf"), then the subrace's own ("Dwarf (Hill)").
+     * When both define the same trait (a Wood Elf's Speed), the subrace's version replaces it.
+     *
+     * @return Collection<int, DndRaceFeature>
+     */
+    public function raceTraits(): Collection
+    {
+        $own = $this->race?->features ?? collect();
+        $inherited = $this->race?->parent?->features ?? collect();
+
+        return collect($inherited)
+            ->reject(fn (DndRaceFeature $trait) => $own->contains('feature_name', $trait->feature_name))
+            ->concat($own)
+            ->values();
+    }
+
+    /**
+     * Class and subclass features gained so far, on one timeline: everything up to the
+     * character's level, lowest level first.
+     *
+     * @return Collection<int, DndClassFeature|DndSubclassFeature>
+     */
+    public function featuresGained(): Collection
+    {
+        $level = $this->level ?? 1;
+
+        $class = collect($this->dndClass?->features)
+            ->filter(fn (DndClassFeature $f) => $f->class_level <= $level);
+        $subclass = collect($this->subclass?->features)
+            ->filter(fn (DndSubclassFeature $f) => $f->subclass_level <= $level);
+
+        // The two tables name the level column differently, hence the "??".
+        return $class->concat($subclass)
+            ->sortBy(fn ($f) => $f->class_level ?? $f->subclass_level)
+            ->values();
+    }
+
+    /**
+     * Walking speed in feet, or null when the rules data doesn't say.
+     *
+     * The rules tables have no speed column; it's only written as text, either in a "Speed"
+     * trait ("Your base walking speed is 25 feet.") or in the race's description ("Medium
+     * humanoid, walking speed 25 ft."). So we take the first "<number> feet/ft" found, looking
+     * at the most specific text first.
+     */
+    public function walkingSpeed(): ?int
+    {
+        $texts = [
+            $this->raceTraits()->firstWhere('feature_name', 'Speed')?->description,
+            $this->race?->description,
+            $this->race?->parent?->description,
+        ];
+
+        foreach ($texts as $text) {
+            if ($text !== null && preg_match('/(\d+)[\s-]*(?:feet|foot|ft)\b/i', $text, $match)) {
+                return (int) $match[1];
+            }
+        }
+
+        return null;
     }
 }

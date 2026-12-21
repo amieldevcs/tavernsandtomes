@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 // A race ("species" in 2024). Subraces like "Dwarf (Hill)" point at their parent race.
 #[UseFactory(DndRaceFactory::class)]
@@ -27,6 +28,13 @@ class DndRace extends Model
     public function parent(): BelongsTo
     {
         return $this->belongsTo(self::class, 'parent_race_id', 'race_id');
+    }
+
+    // The race's OWN traits (Darkvision, Fey Ancestry...). A subrace also gets its parent's:
+    // see Character::raceTraits(), which joins the two.
+    public function features(): HasMany
+    {
+        return $this->hasMany(DndRaceFeature::class, 'race_id', 'race_id');
     }
 
     // Races a player may pick: DndRace::selectable()->... Excludes group rows like plain "Dwarf".
