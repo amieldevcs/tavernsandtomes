@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CharacterPicturesRequest;
 use App\Http\Requests\StoreCharacterRequest;
 use App\Http\Requests\UpdateCharacterRequest;
 use App\Http\Resources\CharacterResource;
@@ -75,6 +76,33 @@ class CharacterController extends Controller
     public function update(UpdateCharacterRequest $request, Character $character): CharacterSheetResource
     {
         $character->update($request->validated());
+
+        return $this->sheet($character);
+    }
+
+    // POST /characters/{character}/pictures (multipart/form-data) - replace one or both pictures.
+    public function updatePictures(CharacterPicturesRequest $request, Character $character): CharacterSheetResource
+    {
+        $stored = [];
+        $replaced = [];
+
+        try {
+            foreach (['character_image', 'profile_picture'] as $field) {
+                $path = $this->storeImage($request->file($field), $character, $stored);
+                if ($path !== null) {
+                    $replaced[] = $character->{"{$field}_path"};
+                    $character->{"{$field}_path"} = $path;
+                }
+            }
+            $character->save();
+        } catch (Throwable $e) {
+            Storage::disk('public')->delete($stored);
+            throw $e;
+        }
+
+        // Only now that the row points at the new files are the old ones really unused.
+        // array_filter: there is no old file when the character had no picture yet.
+        Storage::disk('public')->delete(array_filter($replaced));
 
         return $this->sheet($character);
     }
