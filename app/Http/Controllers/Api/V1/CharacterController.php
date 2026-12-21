@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCharacterRequest;
+use App\Http\Requests\UpdateCharacterRequest;
 use App\Http\Resources\CharacterResource;
 use App\Http\Resources\CharacterSheetResource;
 use App\Models\Campaign;
@@ -17,8 +18,8 @@ use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * Characters inside a campaign. Created by the step form (store) and read by
- * the character sheet (show); editing a sheet comes later.
+ * Characters inside a campaign. Created by the step form (store), read by
+ * the character sheet (show) and changed from it (update).
  */
 class CharacterController extends Controller
 {
@@ -62,6 +63,24 @@ class CharacterController extends Controller
     {
         Gate::authorize('view', $character);
 
+        return $this->sheet($character);
+    }
+
+    // PATCH /characters/{character} - change part of the sheet; only the fields sent are touched.
+    // Answers with the whole sheet, because one change moves others: a new race brings other
+    // traits and speed, a new level brings more features and a higher proficiency bonus.
+    //
+    // TODO (future): milestones. A "Milestone" button per character will push what happened in
+    // the story into character_biography. Nothing writes to the biography from here until then.
+    public function update(UpdateCharacterRequest $request, Character $character): CharacterSheetResource
+    {
+        $character->update($request->validated());
+
+        return $this->sheet($character);
+    }
+
+    private function sheet(Character $character): CharacterSheetResource
+    {
         // Load everything the sheet reads up front, so Character::raceTraits() and friends
         // don't trigger one query per relation. Ordered by id = the rules book's order.
         $character->load([

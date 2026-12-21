@@ -86,6 +86,10 @@ return new class extends Migration
                 ->restrictOnDelete();
             $table->string('alignment', 100);
 
+            // Languages the player set on the sheet, e.g. ["Common", "Orc"]. NULL = never changed,
+            // so the sheet shows the ones the race's Languages trait names.
+            $table->json('languages')->nullable();
+
             // Optional: players often write the backstory later.
             $table->longText('character_biography')->nullable();
 
@@ -109,12 +113,10 @@ return new class extends Migration
             $table->unsignedTinyInteger('wisdom')->default(10);
             $table->unsignedTinyInteger('charisma')->default(10);
 
-            // Character level, 1-20. Decides which class features the sheet lists. Everyone starts
-            // at 1; levelling up comes later.
+            // Character level, 1-20. Decides which class features the sheet lists. The
+            // proficiency bonus has no column: it follows from the level, so storing it too
+            // could only make the two disagree (see Character::proficiencyBonus()).
             $table->unsignedTinyInteger('level')->default(1);
-
-            // +2 at levels 1-4. Stored next to the level; creation sets it from the level.
-            $table->unsignedTinyInteger('proficiency_bonus')->default(2);
 
             // Lists of keys the character is proficient in, e.g. ["str", "con"] and
             // ["athletics", "perception"]. JSON because they are short, variable-length

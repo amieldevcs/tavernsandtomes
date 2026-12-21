@@ -173,7 +173,6 @@ class CampaignCharacterTest extends TestCase
             'subclass_id' => $this->hunter->subclass_id,
             'strength' => 12, 'dexterity' => 16, 'constitution' => 14,
             'intelligence' => 10, 'wisdom' => 15, 'charisma' => 8,
-            'proficiency_bonus' => 2,
             'saving_throw_proficiencies' => ['str', 'dex'],
             'skill_proficiencies' => ['perception', 'stealth', 'survival'],
             'skill_expertise' => ['stealth'],

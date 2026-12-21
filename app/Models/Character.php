@@ -23,6 +23,8 @@ class Character extends Model
         'character_name',
         'race_id',
         'alignment',
+        'languages',
+        'level',
         'character_biography',
         'class_id',
         'subclass_id',
@@ -32,7 +34,6 @@ class Character extends Model
         'intelligence',
         'wisdom',
         'charisma',
-        'proficiency_bonus',
         'saving_throw_proficiencies',
         'skill_proficiencies',
         'skill_expertise',
@@ -52,6 +53,7 @@ class Character extends Model
     {
         return [
             // JSON column <-> PHP array, both ways.
+            'languages' => 'array',
             'saving_throw_proficiencies' => 'array',
             'skill_proficiencies' => 'array',
             'skill_expertise' => 'array',
@@ -90,6 +92,16 @@ class Character extends Model
     public function notes(): HasMany
     {
         return $this->hasMany(CharacterNote::class, 'character_id');
+    }
+
+    /**
+     * 5e rule: +2 at levels 1-4, +3 at 5-8 ... +6 at 17-20. Always worked out from the level,
+     * so it's right again the moment the level changes.
+     */
+    public function proficiencyBonus(): int
+    {
+        // "?? 1": a character that was only just created hasn't read the column default back.
+        return 2 + intdiv(($this->level ?? 1) - 1, 4);
     }
 
     // ---- For the character sheet -------------------------------------------------------------

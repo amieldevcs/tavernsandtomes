@@ -58,6 +58,7 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
 
         // Character sheet. Not nested: a character id is enough, CharacterPolicy checks access.
         Route::get('characters/{character}', [CharacterController::class, 'show']);
+        Route::patch('characters/{character}', [CharacterController::class, 'update']);
 
         // Diary entries: private to the character's player.
         // scoped(): {note} is looked up INSIDE this character only, otherwise 404.
