@@ -122,6 +122,35 @@ class UpdateCharacterTest extends TestCase
         $this->patchSheet(['class_id' => $newClass->class_id])->assertUnprocessable()->assertJsonValidationErrors('class_id');
     }
 
+    public function test_the_player_changes_scores_and_proficiencies(): void
+    {
+        $this->patchSheet([
+            'strength' => 26, 'wisdom' => 14,
+            'saving_throw_proficiencies' => ['wis', 'cha'], 'saving_throw_expertise' => ['wis'],
+            'skill_proficiencies' => ['athletics', 'perception'], 'skill_expertise' => ['athletics'],
+        ])->assertOk()
+            ->assertJsonPath('data.abilities.str', 26)
+            ->assertJsonPath('data.abilities.wis', 14)
+            ->assertJsonPath('data.abilities.dex', 10)
+            ->assertJsonPath('data.saving_throw_expertise', ['wis'])
+            ->assertJsonPath('data.skill_proficiencies', ['athletics', 'perception']);
+
+        // Everything can be unlearned again.
+        $this->patchSheet(['skill_proficiencies' => [], 'skill_expertise' => []])
+            ->assertOk()->assertJsonPath('data.skill_expertise', []);
+    }
+
+    public function test_bad_scores_and_expertise_without_proficiency_are_refused(): void
+    {
+        $this->patchSheet(['strength' => 0])->assertUnprocessable()->assertJsonValidationErrors('strength');
+        $this->patchSheet(['strength' => 31])->assertUnprocessable()->assertJsonValidationErrors('strength');
+        $this->patchSheet(['skill_proficiencies' => ['stealth'], 'skill_expertise' => ['arcana']])
+            ->assertUnprocessable()->assertJsonValidationErrors('skill_expertise.0');
+        // One list of a pair alone could leave expertise on an unlearned skill.
+        $this->patchSheet(['skill_proficiencies' => []])->assertUnprocessable()->assertJsonValidationErrors('skill_expertise');
+        $this->patchSheet(['saving_throw_expertise' => ['str']])->assertUnprocessable();
+    }
+
     public function test_only_the_player_may_edit(): void
     {
         foreach ([$this->partyMember, User::factory()->create()] as $user) {

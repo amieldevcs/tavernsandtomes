@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Ability;
+use App\Enums\Skill;
 use App\Models\Character;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -61,6 +63,24 @@ class UpdateCharacterRequest extends FormRequest
             'subclass_id' => ['sometimes', 'nullable', 'integer', Rule::exists('dnd_subclasses', 'subclass_id')
                 ->where('class_id', (int) $this->input('class_id', $character->class_id))],
             'level' => ['sometimes', 'required', 'integer', 'min:1', 'max:20'],
+
+            // Abilities & Skills. 1-30 is the rulebook's full range: creation stops at 25, but
+            // level-ups, magic items and curses move a score further over a campaign.
+            ...collect(Ability::cases())->mapWithKeys(fn (Ability $a) => [
+                $a->column() => ['sometimes', 'required', 'integer', 'min:1', 'max:30'],
+            ]),
+
+            // Proficiency and expertise lists come in pairs (present_with): expertise only makes
+            // sense on something you're proficient in, and that is checked against the list in the
+            // same request. "present", not "required", so an empty list [] is accepted.
+            'saving_throw_proficiencies' => ['present_with:saving_throw_expertise', 'array'],
+            'saving_throw_proficiencies.*' => ['distinct', Rule::enum(Ability::class)],
+            'saving_throw_expertise' => ['present_with:saving_throw_proficiencies', 'array'],
+            'saving_throw_expertise.*' => ['distinct', Rule::enum(Ability::class), 'in_array:saving_throw_proficiencies.*'],
+            'skill_proficiencies' => ['present_with:skill_expertise', 'array'],
+            'skill_proficiencies.*' => ['distinct', Rule::enum(Skill::class)],
+            'skill_expertise' => ['present_with:skill_proficiencies', 'array'],
+            'skill_expertise.*' => ['distinct', Rule::enum(Skill::class), 'in_array:skill_proficiencies.*'],
         ];
     }
 }
