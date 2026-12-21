@@ -20,21 +20,33 @@ class CharacterSheetResource extends CharacterResource
         return [
             ...parent::toArray($request),
 
-            // Both can be null when the rules data has no value; the sheet then shows a dash.
+            // null when the rules data has no value; the sheet then shows a dash.
             'speed' => $this->resource->walkingSpeed(),
-            'hit_die' => $this->dndClass?->hit_die,
+
+            // All classes, the starting one first. "level" is the level in that class; the
+            // character's own "level" (above) is the total.
+            'classes' => $this->resource->classLevels()->map(fn (array $entry) => [
+                'id' => $entry['class']?->class_id,
+                'name' => $entry['class']?->class_name,
+                'subclass' => $entry['subclass']
+                    ? ['id' => $entry['subclass']->subclass_id, 'name' => $entry['subclass']->subclass_name]
+                    : null,
+                'level' => $entry['level'],
+                'hit_die' => $entry['class']?->hit_die,
+            ]),
 
             'race_traits' => $this->resource->raceTraits()->map(fn (DndRaceFeature $trait) => [
                 'name' => $trait->feature_name,
                 'description' => $trait->description,
             ]),
 
-            // One list, sorted by level. "source" says whether the class or the subclass gave it.
-            'class_features' => $this->resource->featuresGained()->map(fn ($feature) => [
-                'name' => $feature->feature_name,
-                'level' => $feature->class_level ?? $feature->subclass_level,
-                'source' => $feature instanceof DndSubclassFeature ? 'subclass' : 'class',
-                'description' => $feature->description,
+            // Class by class, sorted by level. "source" says whether the class or the subclass gave it.
+            'class_features' => $this->resource->featuresGained()->map(fn (array $gained) => [
+                'name' => $gained['feature']->feature_name,
+                'level' => $gained['feature']->class_level ?? $gained['feature']->subclass_level,
+                'class_name' => $gained['class'],
+                'source' => $gained['feature'] instanceof DndSubclassFeature ? 'subclass' : 'class',
+                'description' => $gained['feature']->description,
             ]),
         ];
     }

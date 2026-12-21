@@ -22,6 +22,8 @@ class CharacterResource extends JsonResource
             // {id, name} pairs: the id for editing later, the name for display.
             'race' => ['id' => $this->race_id, 'name' => $this->race?->race_name],
             'alignment' => $this->alignment,
+            // null = not set by the player: the web app then shows the race's own languages.
+            'languages' => $this->languages,
             'character_biography' => $this->character_biography,
             'character_class' => ['id' => $this->class_id, 'name' => $this->dndClass?->class_name],
             'subclass' => $this->subclass_id
@@ -41,7 +43,7 @@ class CharacterResource extends JsonResource
                 'wis' => $this->wisdom,
                 'cha' => $this->charisma,
             ],
-            'proficiency_bonus' => $this->proficiency_bonus,
+            'proficiency_bonus' => $this->resource->proficiencyBonus(), // computed from the level
             'saving_throw_proficiencies' => $this->saving_throw_proficiencies,
             'saving_throw_expertise' => $this->saving_throw_expertise,
             'skill_proficiencies' => $this->skill_proficiencies,

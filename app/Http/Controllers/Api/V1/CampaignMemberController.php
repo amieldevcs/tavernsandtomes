@@ -19,10 +19,11 @@ class CampaignMemberController extends Controller
         Gate::authorize('view', $campaign);
 
         // Every character of THIS campaign, keyed by its player's user_id. Two queries for the
-        // whole party (characters + their classes), instead of one per member. Only the
+        // whole party (characters + their classes; two more for multiclassed characters), instead
+        // of one per member. Only the
         // columns the party list and the session page need.
         $characters = $campaign->characters()
-            ->with('dndClass:class_id,class_name')
+            ->with(['dndClass:class_id,class_name', 'multiclasses.dndClass:class_id,class_name'])
             ->get(['id', 'user_id', 'character_name', 'class_id', 'profile_picture_path'])
             ->keyBy('user_id');
 

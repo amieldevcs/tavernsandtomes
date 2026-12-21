@@ -76,7 +76,6 @@ class DevCharacterSeeder extends Seeder
             'intelligence' => 13,
             'wisdom' => 16,
             'charisma' => 20,
-            'proficiency_bonus' => 2,
             'saving_throw_proficiencies' => ['wis', 'cha'],
             'skill_proficiencies' => ['athletics', 'animal_handling', 'survival', 'intimidation', 'religion'],
             'skill_expertise' => ['athletics'],
