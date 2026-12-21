@@ -30,7 +30,9 @@ class DatabaseSeeder extends Seeder
             // Our own CSV rules data, after the SRD so it can add to it and correct it.
             RulesCsvSeeder::class,
             DevUserSeeder::class,
-            TestCampaignsSeeder::class
+            TestCampaignsSeeder::class,
+            // Needs the user and campaign from the two above.
+            DevCharacterSeeder::class,
         ]);
     }
 }
