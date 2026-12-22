@@ -40,6 +40,16 @@ class CharacterSheetResource extends CharacterResource
                 'hit_die' => $entry['class']?->hit_die,
             ]),
 
+            // Tools from race and class. choose = 0: "tools" is fixed. Otherwise the player picks
+            // that many from "options", and "tools" has the picks so far.
+            'tool_grants' => $this->resource->toolProficiencies()->map(fn (array $entry) => [
+                'id' => $entry['grant']->tool_grant_id,
+                'source' => $entry['source'],
+                'choose' => $entry['grant']->choose,
+                'tools' => $entry['tools'],
+                'options' => $entry['options'],
+            ]),
+
             'race_traits' => $this->resource->raceTraits()->map(fn (DndRaceFeature $trait) => [
                 'name' => $trait->feature_name,
                 'description' => $trait->description,

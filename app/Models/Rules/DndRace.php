@@ -37,6 +37,12 @@ class DndRace extends Model
         return $this->hasMany(DndRaceFeature::class, 'race_id', 'race_id');
     }
 
+    // Tools the race gives (dnd_tool_grants). Like features(): only its OWN.
+    public function toolGrants(): HasMany
+    {
+        return $this->hasMany(DndToolGrant::class, 'race_id', 'race_id')->orderBy('tool_grant_id');
+    }
+
     // Races a player may pick: DndRace::selectable()->... Excludes group rows like plain "Dwarf".
     public function scopeSelectable(Builder $query): void
     {

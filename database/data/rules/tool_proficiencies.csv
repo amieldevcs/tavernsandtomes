@@ -1,0 +1,16 @@
+ruleset,slug,class_slug,race_slug,applies_to,choose,tools
+2014,artificer,artificer,,always,0,thieves-tools tinkers-tools
+2014,artificer-artisan,artificer,,starting,1,artisan-tools
+2014,bard,bard,,starting,3,instruments
+2014,bard-multiclass,bard,,multiclass,1,instruments
+2014,druid,druid,,starting,0,herbalism-kit
+2014,monk,monk,,starting,1,artisan-tools instruments
+2014,rogue,rogue,,always,0,thieves-tools
+2014,dwarf,,dwarf,always,1,smiths-tools brewers-supplies masons-tools
+2014,gnome-rock,,gnome-rock,always,0,tinkers-tools
+2014,warforged,,warforged,always,1,any-tool
+2024,bard,bard,,starting,3,instruments
+2024,bard-multiclass,bard,,multiclass,1,instruments
+2024,druid,druid,,starting,0,herbalism-kit
+2024,monk,monk,,starting,1,artisan-tools instruments
+2024,rogue,rogue,,always,0,thieves-tools

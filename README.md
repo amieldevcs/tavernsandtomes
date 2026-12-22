@@ -12,7 +12,7 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ### What's being worked on
 
-The item catalog: weapons, armor, accessories, magic items and other gear for both rulesets, imported from the D&D API with our own corrections on top. Magic types such as "Vicious Weapon" know which weapons they fit, so a Vicious Battleaxe is a battleaxe plus a magic type. What an item adds to AC, saving throws, ability scores and attacks is stored too, ready for the character sheet. Next are the items a character owns.
+The character sheet's tool proficiencies: each race and class now knows which tools it gives, including the ones a player chooses, and the tools come from the item catalog. Next are the items a character owns.
 
 ## Technology Stack
 
@@ -222,6 +222,7 @@ One file per table, header row first. Each file is optional.
 | `races.csv` | ruleset, slug, race_name, parent_slug, is_selectable, description, source |
 | `race_features.csv` | ruleset, race_slug, feature_name, description |
 | `backgrounds.csv` | ruleset, slug, background_name, background_description, source |
+| `tool_proficiencies.csv` | ruleset, slug, class_slug or race_slug, applies_to (always / starting / multiclass), choose (0 = all), tools (item slugs or `artisan-tools`, `instruments`, `any-tool`, with spaces between) |
 
 - A row whose key already exists **updates** that row; otherwise it's **added**. The key is ruleset + slug (features: parent + name, plus level for class/subclass features).
 - **Empty cell** = leave the current value as it is. **`NULL`** = clear the value.
@@ -264,6 +265,7 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 
 ## ✅ To-Do List
 - [ ] 📜 **Character Sheet** – Track stats, abilities, and backstory. *(Creation and the sheet are done; equipment and tools are next.)*
+- [ ] 🧳 **Backgrounds** – Pick a background and get its skills, tools and languages.
 - [ ] ❤️ **Bonus Hit Points** – Count traits and feats that add hit points (Hill Dwarf, Tough) in the maximum.
 - [ ] ✨ **Spell References** – Quick lookup for spells, including descriptions and effects. *(Spell data imported; lookup endpoints and UI to do.)*
 - [ ] 📖 **Campaign & Party Progress** – Log quests, sessions, and key moments. *(Sessions and session log done; quests to do.)*

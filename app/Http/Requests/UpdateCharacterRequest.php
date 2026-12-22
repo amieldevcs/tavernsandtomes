@@ -70,6 +70,14 @@ class UpdateCharacterRequest extends FormRequest
             // SAVED level, classes and constitution: the sheet never sends those together with this.
             'max_hit_points' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:'.($character->highestHitPoints() ?? 0)],
 
+            // Tools picked, per grant (see Character::toolProficiencies()). item_ids is the complete
+            // list for that grant; fewer than allowed is fine, so picks can be made one by one.
+            // Which tools are allowed is checked in after().
+            'tool_choices' => ['sometimes', 'array', 'max:20'],
+            'tool_choices.*.grant_id' => ['required', 'integer', 'distinct'],
+            'tool_choices.*.item_ids' => ['present', 'array', 'max:20'],
+            'tool_choices.*.item_ids.*' => ['required', 'integer'],
+
             // Every extra class, as one complete list ([] = back to a single class).
             'multiclasses' => ['sometimes', 'array', 'max:11'],
             'multiclasses.*.class_id' => ['required', 'integer', 'distinct', Rule::exists('dnd_classes', 'class_id')
@@ -139,6 +147,39 @@ class UpdateCharacterRequest extends FormRequest
                 $startingClass = (int) $this->input('class_id', $character->class_id);
                 if ($extra->contains(fn (array $m) => (int) $m['class_id'] === $startingClass)) {
                     $validator->errors()->add('class_id', 'The character already has this class.');
+                }
+            },
+            // Uses the SAVED race and classes: the sheet never sends those together with tools.
+            function (Validator $validator): void {
+                if (! $this->has('tool_choices') || $validator->errors()->hasAny(['tool_choices', 'tool_choices.*'])) {
+                    return;
+                }
+
+                $entries = $this->character()->toolProficiencies()->keyBy(fn (array $e) => $e['grant']->tool_grant_id);
+                // What every grant holds after this request: grant id => item ids.
+                $after = $entries->map(fn (array $e) => $e['tools']->pluck('id')->filter()->all())->all();
+
+                foreach ($this->input('tool_choices') as $i => $choice) {
+                    $entry = $entries->get((int) $choice['grant_id']);
+                    $ids = array_map(intval(...), $choice['item_ids']);
+                    $error = match (true) {
+                        $entry === null || $entry['grant']->choose === 0 => 'This character has no such choice of tools.',
+                        count($ids) > $entry['grant']->choose => "Choose at most {$entry['grant']->choose}.",
+                        array_diff($ids, $entry['options']->pluck('id')->all()) !== [] => "{$entry['source']} doesn't offer this tool.",
+                        default => null,
+                    };
+                    if ($error !== null) {
+                        $validator->errors()->add("tool_choices.{$i}.item_ids", $error);
+
+                        return;
+                    }
+                    $after[(int) $choice['grant_id']] = $ids;
+                }
+
+                // Proficient twice does nothing, so a double pick would be a wasted choice.
+                $all = array_merge(...array_values($after));
+                if (count($all) !== count(array_unique($all))) {
+                    $validator->errors()->add('tool_choices', 'The character is already proficient with one of these tools.');
                 }
             },
         ];
