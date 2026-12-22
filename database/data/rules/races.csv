@@ -67,7 +67,7 @@ ruleset,slug,race_name,parent_slug,is_selectable,description,source
 2014,lizardfolk,Lizardfolk,,1,,
 2014,loxodon,Loxodon,,1,,
 2014,minotaur,Minotaur,,1,,
-2014,orc,Orc,,1,,
+2014,orc,Orc,,1,"Medium humanoid, walking speed 30 ft.",Volo's Guide to Monsters
 2014,shifter-beasthide,Shifter (Beasthide),shifter,1,,
 2014,shifter-longtooth,Shifter (Longtooth),shifter,1,,
 2014,shifter-swiftstride,Shifter (Swiftstride),shifter,1,,

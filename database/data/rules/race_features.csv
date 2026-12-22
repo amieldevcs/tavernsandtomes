@@ -1,1 +1,8 @@
 ruleset,race_slug,feature_name,description
+2014,orc,Ability Score Increase,"Strength +2, Constitution +1."
+2014,orc,Speed,Your base walking speed is 30 feet.
+2014,orc,Languages,"You can speak, read, and write Common and Orc."
+2014,orc,Darkvision,"Within 60 feet you see in dim light as if it were bright, and in darkness as if it were dim light, but only in shades of gray."
+2014,orc,Aggressive,"As a bonus action, move up to your speed toward an enemy you can see or hear. You must end up closer to that enemy than you started."
+2014,orc,Primal Intuition,"You are proficient in two of these skills, your choice: Animal Handling, Insight, Intimidation, Medicine, Nature, Perception and Survival."
+2014,orc,Powerful Build,"For how much you can carry, push, drag or lift, you count as one size larger."
