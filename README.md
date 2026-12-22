@@ -226,10 +226,16 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - [ ] 📖 **Campaign & Party Progress** – Log quests, sessions, and key moments. *(Sessions and session log done; quests to do.)*
 - [ ] 🎒 **Party Inventory** – Manage shared loot, gold, and magical items. *(Loot and gold are tracked per session.)*
 - [ ] 👥 **Party Character Sheet Reference** – Easily view party members’ stats and abilities.
-- [ ] 🎲 **Virtual Dice** – Roll anything from a d4 to a d100 with modifiers.
-- [ ] 🗺️ **Map Explorer** – Navigate iconic locations across Faerûn.
 - [ ] 🧬 **Subrace traits and feature options** – Seed subrace traits (Hill Dwarf...) and choice options (Fighting Style...).
 - [ ] 🔗 **Subclass spell lists** – Link domain/oath spells to subclasses.
+
+### 🔮 Future
+- [ ] 📏 **Custom Rules** – Add your own rules to the rule list or compendium.
+- [ ] 🏆 **Milestones**
+- [ ] 👑 **DM Only Settings** – Add quests, send notifications and gifts, set custom rules, and more. Only the DM can see these. If a Co-DM is set, permissions control what the DM shares with them.
+- [ ] ⚒️ **Forge** – Custom items created by the DM and visible to the admin.
+- [ ] 🛡️ **DM Screen**
+- [ ] ⚔️ **Session Mode / Battle Screen** – An easy-to-view character screen with abilities, prepared spells, possible reactions, passive skills, auras, and more in one place.
 
 ## License
 📜 **License:** MIT
