@@ -136,6 +136,20 @@ class CampaignPartyTest extends TestCase
         $this->assertStringEndsWith('characters/1/art.png', $card['character_image_url']);
     }
 
+    public function test_a_multiclassed_member_shows_every_class_and_counts_each_hit_die(): void
+    {
+        $hero = $this->heroOf($this->player, ['level' => 5, 'constitution' => 14]);
+        $wizard = DndClass::factory()->create(['class_name' => 'Wizard', 'slug' => 'wizard', 'hit_die' => 6]);
+        $hero->multiclasses()->create(['class_id' => $wizard->class_id, 'level' => 2]);
+
+        $card = collect($this->getJson($this->url('members'))->assertOk()->json('data'))
+            ->firstWhere('id', $this->player->id)['character'];
+
+        $this->assertSame('Ranger / Wizard', $card['class_name']);
+        // Ranger 3: d10 + 2, then twice 6 + 2. Wizard 2: twice 4 + 2.
+        $this->assertSame(40, $card['max_hit_points']);
+    }
+
     /** @return array<string, array{int, int, ?int, int, int}> level, constitution, recorded, current, max */
     public static function hitPoints(): array
     {
