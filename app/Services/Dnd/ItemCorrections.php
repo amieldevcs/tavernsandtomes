@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Services\Dnd;
+
+use App\Enums\ItemKind;
+use App\Models\Rules\DndItem;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use RuntimeException;
+use SplFileObject;
+
+/**
+ * Our own item data (database/data/rules/items.csv), put on top of what the API gives: names for
+ * magic types, book corrections, missing descriptions and bonuses. ItemImporter applies it at the
+ * end of every import, so importing again never undoes it.
+ *
+ * Same cell rules as the other rules CSVs: empty = keep what's there, NULL = clear it.
+ * One difference: an empty `ruleset` means the row counts for both.
+ */
+class ItemCorrections
+{
+    // A property (not a constant) so tests can point it at their own file.
+    public string $path;
+
+    public function __construct()
+    {
+        $this->path = database_path('data/rules/items.csv');
+    }
+
+    /**
+     * Applies the rows for one ruleset. Returns a message for each row whose item doesn't exist
+     * (usually a typo in the slug): worth telling, not worth stopping the import for.
+     *
+     * @return list<string>
+     */
+    public function apply(string $ruleset): array
+    {
+        $missing = [];
+        foreach ($this->rows() as $line => $row) {
+            if (! in_array($row['ruleset'] ?? $ruleset, [$ruleset], true)) {
+                continue;
+            }
+
+            $item = DndItem::where('ruleset', $ruleset)->where('slug', $row['slug'])->first();
+            if (! $item) {
+                $missing[] = "items.csv line {$line}: no {$ruleset} item \"{$row['slug']}\".";
+
+                continue;
+            }
+
+            $values = array_diff_key($row, ['ruleset' => true, 'slug' => true]);
+            // One possible base: the item's own name is already right ("Dwarven Plate", not
+            // "Dwarven Plate Armor"). 2014 and 2024 differ here, so the CSV can't know.
+            if (isset($values['name_pattern']) && $item->baseItems()->count() < 2) {
+                unset($values['name_pattern']);
+            }
+            $item->update($values);
+        }
+
+        return $missing;
+    }
+
+    // Every row, validated and with its empty cells left out, by its line number in the file.
+    // All rows are checked before any is used, so a typo stops the import with a clear message.
+    private function rows(): array
+    {
+        if (! is_file($this->path)) {
+            return [];
+        }
+
+        $csv = new SplFileObject($this->path);
+        $csv->setFlags(SplFileObject::READ_CSV | SplFileObject::SKIP_EMPTY | SplFileObject::READ_AHEAD);
+
+        $header = null;
+        $rows = [];
+        foreach ($csv as $index => $cells) {
+            if ($header === null) {
+                // Excel puts an invisible mark (BOM) before the first header.
+                $cells[0] = preg_replace('/^\x{FEFF}/u', '', $cells[0]);
+                $header = array_map(fn ($name) => strtolower(trim($name)), $cells);
+
+                continue;
+            }
+
+            $line = $index + 1;
+            if (count($cells) !== count($header)) {
+                throw new RuntimeException("items.csv line {$line}: expected ".count($header).' columns, found '.count($cells).' (check for an unquoted comma).');
+            }
+
+            $row = [];
+            foreach (array_combine($header, $cells) as $column => $value) {
+                $value = trim($value);
+                if ($value !== '') {
+                    $row[$column] = strtoupper($value) === 'NULL' ? null : $value;
+                }
+            }
+            $rows[$line] = $this->validate($row, $line);
+        }
+
+        return $rows;
+    }
+
+    private function validate(array $row, int $line): array
+    {
+        $validator = Validator::make($row, [
+            'ruleset' => ['sometimes', Rule::in(RulesImporter::RULESETS)],
+            'slug' => ['required', 'alpha_dash'],
+            'kind' => ['sometimes', Rule::enum(ItemKind::class)],
+            // {item} is where the base item's name goes; without it the name would be wrong.
+            'name_pattern' => ['sometimes', 'nullable', 'string', 'max:150', 'regex:/\{item\}/'],
+            'description' => ['sometimes', 'nullable', 'string'],
+            'bonuses' => ['sometimes', 'nullable', 'json'],
+            'source' => ['sometimes', 'nullable', 'string', 'max:100'],
+        ]);
+        if ($validator->fails()) {
+            throw new RuntimeException("items.csv line {$line}: ".implode(' ', $validator->errors()->all()));
+        }
+
+        // Only the known columns: a misspelled header can't reach the database.
+        $values = $validator->validated();
+        if (isset($values['bonuses'])) {
+            // The model turns the array back into JSON when saving.
+            $values['bonuses'] = json_decode($values['bonuses'], true);
+        }
+
+        return $values;
+    }
+}

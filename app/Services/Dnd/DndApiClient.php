@@ -5,6 +5,7 @@ namespace App\Services\Dnd;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 class DndApiClient
 {
@@ -28,7 +29,7 @@ class DndApiClient
 
     /**
      * A client for one ruleset: https://www.dnd5eapi.co/api/2014/... or /api/2024/...
-     * The default client (above) stays on base_url, so the magic item import is unchanged.
+     * The default client (above) stays on base_url.
      */
     public function forRuleset(string $ruleset): static
     {
@@ -75,6 +76,38 @@ class DndApiClient
         }
 
         return $results;
+    }
+
+    /**
+     * Which of these paths ("/api/images/...") really exist, as [path => full URL]. HEAD asks for
+     * the headers only, so nothing is downloaded. One that fails counts as missing: an item
+     * without a picture is fine, one with a broken picture isn't.
+     *
+     * @param  list<string>  $paths
+     * @return array<string, string>
+     */
+    public function workingUrls(array $paths, int $concurrency = 20): array
+    {
+        // The paths start with /api, which root_url already ends with.
+        $host = Str::beforeLast(rtrim(config('services.dnd.root_url'), '/'), '/api');
+        // One path in the API has a stray space in it, which isn't a valid URL.
+        $paths = array_filter($paths, fn (string $path) => ! str_contains($path, ' '));
+
+        $working = [];
+        foreach (array_chunk($paths, $concurrency) as $chunk) {
+            $responses = Http::pool(fn (Pool $pool) => array_map(
+                fn (string $path) => $pool->timeout(15)->head($host.$path),
+                $chunk,
+            ));
+
+            foreach ($chunk as $i => $path) {
+                if ($responses[$i] instanceof Response && $responses[$i]->successful()) {
+                    $working[$path] = $host.$path;
+                }
+            }
+        }
+
+        return $working;
     }
 
     public function getAll(string $endpoint): array

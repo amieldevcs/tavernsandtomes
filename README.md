@@ -12,7 +12,7 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ### What's being worked on
 
-The campaign's party and guild: a campaign can have a guild name and emblem, and the members list now carries each character's level, race, picture and hit points (counted per class for multiclassed characters). On the character sheet, players can enter the maximum hit points they rolled, up to the highest their hit dice and constitution allow.
+The item catalog: weapons, armor, accessories, magic items and other gear for both rulesets, imported from the D&D API with our own corrections on top. Magic types such as "Vicious Weapon" know which weapons they fit, so a Vicious Battleaxe is a battleaxe plus a magic type. Next are the bonuses items give, then the items a character owns.
 
 ## Technology Stack
 
@@ -52,6 +52,8 @@ Rules data that every campaign shares, kept apart from campaign data:
 | Spells (with each class's spell list) | `dnd:sync-rules` command |
 | Conditions | `dnd:sync-rules` command |
 | Damage types | `dnd:sync-rules` command |
+| Weapon properties and 2024 weapon masteries | `dnd:sync-rules` command |
+| Items (weapons, armor, magic items, gear) | `dnd:sync-rules` command + our `items.csv` |
 
 Every rules row has a `ruleset` (`2014` or `2024`), because the two Player's Handbooks define the same thing differently.
 
@@ -102,7 +104,7 @@ Every rules row has a `ruleset` (`2014` or `2024`), because the two Player's Han
    ./vendor/bin/sail artisan migrate:fresh --seed
    ```
 
-7. Pull spells, conditions and damage types (needs internet, takes about a minute):
+7. Pull spells, conditions, damage types and items (needs internet, takes about 5 minutes):
 
    ```bash
    ./vendor/bin/sail artisan dnd:sync-rules
@@ -114,7 +116,7 @@ Every rules row has a `ruleset` (`2014` or `2024`), because the two Player's Han
 
 - `FRONTEND_URL` and `SANCTUM_STATEFUL_DOMAINS` must point at the web app (default `localhost:5174`).
 - **Local auth bypass:** with `APP_ENV=local`, setting `DEV_AUTO_LOGIN_USER_ID` logs every API request in as that user, so you can test in Postman without logging in. The dev user seeder prints the id to use. It never applies outside `local`.
-- The `dnd5eapi.co` addresses can be changed with `DND_API_ROOT_URL` (used by `dnd:sync-rules`) and `DND_API_BASE_URL` (used by `dnd:sync-magic-items`).
+- The `dnd5eapi.co` address used by `dnd:sync-rules` can be changed with `DND_API_ROOT_URL`.
 
 ### Running the tests
 
@@ -134,7 +136,7 @@ Artisan commands that pull D&D data from [dnd5eapi.co](https://www.dnd5eapi.co).
 
 ### `dnd:sync-rules`
 
-Imports **spells**, **conditions** and **damage types** for the 2014 and 2024 rulesets, and links each spell to the classes that have it on their spell list.
+Imports **spells**, **conditions**, **damage types**, **weapon properties** and **items** for the 2014 and 2024 rulesets, and links each spell to the classes that have it on their spell list.
 
 ```bash
 # Everything, both rulesets
@@ -150,20 +152,35 @@ Imports **spells**, **conditions** and **damage types** for the 2014 and 2024 ru
 | Option | Values | Default |
 |---|---|---|
 | `--ruleset` | `2014`, `2024` | both |
-| `--only` | `damage-types`, `conditions`, `spells` | all three |
+| `--only` | `damage-types`, `conditions`, `spells`, `weapon-properties`, `items` | all |
 
 - Safe to run again: rows are matched on ruleset + slug (the API's `index`, e.g. `fireball`) and updated, never duplicated.
 - Run it **after** `migrate:fresh --seed`: spells link to the classes the seeders create. Damage types are imported before spells, so each spell can link to its damage type.
 - The two rulesets come back from the API in different shapes (2014: lists of paragraphs; 2024: one text). The importers convert both into the same columns.
 - Details are fetched 10 at a time; a request that fails is retried on its own.
 
-Current counts: 319 spells (2014) and 339 spells (2024), 15 conditions and 13 damage types per ruleset.
+Current counts: 319 spells (2014) and 339 spells (2024), 522 items (2014) and 434 items (2024), 15 conditions and 13 damage types per ruleset.
 
-### `dnd:sync-magic-items`
+#### Items
 
-Imports equipment categories and magic items (2014).
+`--only=items` fills the `dnd_items` tables. Run `damage-types` and `weapon-properties` first (the full command does).
 
-> ⚠️ Not working right now: its tables (items, equipment categories) are only in `database/migration_backup` and are not part of the active migrations.
+- **Magic types** ("Vicious Weapon", "Flame Tongue") are not items on their own: `dnd_item_bases` lists the weapons or armor each one fits.
+- Left out: the "+1 / +2 / +3" rows (the plus will be a number on the item a character owns), headings that only group variants, vehicles, mounts and packs.
+- A picture is only saved when it really loads. Most items have none.
+
+**`database/data/rules/items.csv`** holds our own item data. It's applied at the end of every import, so importing again keeps it.
+
+| Column | Meaning |
+|---|---|
+| `ruleset` | `2014`, `2024`, or empty for both |
+| `slug` | The item, e.g. `vicious-weapon`. An unknown slug gives a warning |
+| `kind` | `weapon`, `armor`, `accessory` or `other` |
+| `name_pattern` | How a magic type names the finished item: `Vicious {item}` |
+| `description`, `source` | Replace the API's text |
+| `bonuses` | JSON list, e.g. `[{"target":"ac","type":"add","value":1}]` |
+
+An empty cell keeps the current value and `NULL` clears it, as in the other CSV files.
 
 ## Rules data: seeders and CSV files
 
@@ -234,6 +251,7 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - [ ] 👥 **Party Character Sheet Reference** – Easily view party members’ stats and abilities.
 - [ ] 🧬 **Subrace traits and feature options** – Seed subrace traits (Hill Dwarf...) and choice options (Fighting Style...).
 - [ ] 🔗 **Subclass spell lists** – Link domain/oath spells to subclasses.
+- [ ] ⚔️ **Item bonuses** – Fill in what items add to AC, saving throws and ability scores, and show it on the character sheet.
 - [ ] 📚 **More 2024 subclasses** – The 2024 ruleset only has the one SRD subclass per class so far.
 - [ ] ❤️ **Hit point tracking** – Record damage and healing on a character. *(The column and the maximum exist; nothing edits them yet.)*
 

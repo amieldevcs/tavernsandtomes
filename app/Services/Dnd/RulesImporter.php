@@ -17,6 +17,9 @@ abstract class RulesImporter
     // Same source labels as the SRD seeder, so all rules rows say where they came from.
     protected const SOURCES = ['2014' => 'SRD 5.1', '2024' => 'SRD 5.2'];
 
+    /** @var list<string> Things worth a look after the last import; the command prints them. */
+    public array $warnings = [];
+
     public function __construct(protected DndApiClient $api)
     {
     }
