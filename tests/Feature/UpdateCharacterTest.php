@@ -224,4 +224,47 @@ class UpdateCharacterTest extends TestCase
             ->assertOk()->assertJsonPath('data.proficiency_bonus', 2);
         $this->assertSame($this->player->id, $this->character->fresh()->user_id);
     }
+
+    public function test_the_player_enters_the_rolled_maximum_up_to_the_highest_possible(): void
+    {
+        // Paladin 3 / Wizard 2, constitution +2. Standard: 12 + 8 + 8, then 6 + 6 = 40.
+        // Highest: three times 10 + 2, then twice 6 + 2 = 52.
+        $this->patchSheet(['level' => 5, 'constitution' => 14, 'multiclasses' => [['class_id' => $this->wizard->class_id, 'level' => 2]]])
+            ->assertOk()
+            ->assertJsonPath('data.max_hit_points', 40)
+            ->assertJsonPath('data.highest_hit_points', 52);
+
+        $this->patchSheet(['max_hit_points' => 52])->assertOk()->assertJsonPath('data.max_hit_points', 52);
+        foreach ([53, 0, -5, 'many', 20.5] as $wrong) {
+            $this->patchSheet(['max_hit_points' => $wrong])->assertUnprocessable()->assertJsonValidationErrors('max_hit_points');
+        }
+
+        // Cleared: back to the standard average.
+        $this->patchSheet(['max_hit_points' => null])->assertOk()->assertJsonPath('data.max_hit_points', 40);
+    }
+
+    public function test_the_rolled_maximum_stays_when_levelling_and_is_capped_when_the_limit_drops(): void
+    {
+        $this->patchSheet(['level' => 3])->assertOk();
+        $this->patchSheet(['max_hit_points' => 27])->assertOk();
+
+        $this->patchSheet(['level' => 4])->assertOk()
+            ->assertJsonPath('data.max_hit_points', 27)->assertJsonPath('data.highest_hit_points', 40);
+        $this->patchSheet(['level' => 2])->assertOk()->assertJsonPath('data.max_hit_points', 20);
+        $this->patchSheet(['level' => 3])->assertOk()->assertJsonPath('data.max_hit_points', 27);
+    }
+
+    public function test_a_level_gives_at_least_one_hit_point_even_with_the_worst_constitution(): void
+    {
+        // Constitution 1 is -5: a wizard's best d6 gives 1, the average of 4 would give -1.
+        $this->patchSheet(['class_id' => $this->wizard->class_id, 'level' => 3, 'constitution' => 1])->assertOk()
+            ->assertJsonPath('data.max_hit_points', 3)
+            ->assertJsonPath('data.highest_hit_points', 3);
+    }
+
+    public function test_only_the_player_enters_the_maximum(): void
+    {
+        Sanctum::actingAs($this->partyMember);
+        $this->patchSheet(['max_hit_points' => 5])->assertForbidden();
+    }
 }

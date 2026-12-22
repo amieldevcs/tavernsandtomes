@@ -12,7 +12,7 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ### What's being worked on
 
-The campaign's party and guild: a campaign can have a guild name and emblem, and the members list now carries each character's level, race, picture and hit points (counted per class for multiclassed characters).
+The campaign's party and guild: a campaign can have a guild name and emblem, and the members list now carries each character's level, race, picture and hit points (counted per class for multiclassed characters). On the character sheet, players can enter the maximum hit points they rolled, up to the highest their hit dice and constitution allow.
 
 ## Technology Stack
 
@@ -227,6 +227,7 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 
 ## ✅ To-Do List
 - [ ] 📜 **Character Sheet** – Track stats, abilities, and backstory. *(Character creation done; the sheet page is next.)*
+- [ ] ❤️ **Bonus Hit Points** – Count traits and feats that add hit points (Hill Dwarf, Tough) in the maximum.
 - [ ] ✨ **Spell References** – Quick lookup for spells, including descriptions and effects. *(Spell data imported; lookup endpoints and UI to do.)*
 - [ ] 📖 **Campaign & Party Progress** – Log quests, sessions, and key moments. *(Sessions and session log done; quests to do.)*
 - [ ] 🎒 **Party Inventory** – Manage shared loot, gold, and magical items. *(Loot and gold are tracked per session.)*

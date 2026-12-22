@@ -30,7 +30,7 @@ class CampaignMemberController extends Controller
             ])
             ->get([
                 'id', 'user_id', 'character_name', 'class_id', 'race_id', 'level', 'constitution',
-                'current_hit_points', 'character_image_path', 'profile_picture_path',
+                'current_hit_points', 'max_hit_points', 'character_image_path', 'profile_picture_path',
             ])
             ->keyBy('user_id');
 

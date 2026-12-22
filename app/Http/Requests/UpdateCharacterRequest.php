@@ -66,6 +66,10 @@ class UpdateCharacterRequest extends FormRequest
             // The TOTAL level. How it's divided over the classes is checked in after().
             'level' => ['sometimes', 'required', 'integer', 'min:1', 'max:20'],
 
+            // What the player rolled; null = back to the standard average. The limit uses the
+            // SAVED level, classes and constitution: the sheet never sends those together with this.
+            'max_hit_points' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:'.($character->highestHitPoints() ?? 0)],
+
             // Every extra class, as one complete list ([] = back to a single class).
             'multiclasses' => ['sometimes', 'array', 'max:11'],
             'multiclasses.*.class_id' => ['required', 'integer', 'distinct', Rule::exists('dnd_classes', 'class_id')
@@ -94,6 +98,16 @@ class UpdateCharacterRequest extends FormRequest
             'skill_proficiencies.*' => ['distinct', Rule::enum(Skill::class)],
             'skill_expertise' => ['present_with:skill_proficiencies', 'array'],
             'skill_expertise.*' => ['distinct', Rule::enum(Skill::class), 'in_array:skill_proficiencies.*'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'max_hit_points.max' => 'The highest possible is :max: every hit die at its best roll plus constitution.',
         ];
     }
 
