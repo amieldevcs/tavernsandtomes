@@ -251,11 +251,12 @@ class SyncItemsCommandTest extends TestCase
     public function test_our_csv_wins_from_the_api_and_survives_a_second_import(): void
     {
         $this->csv(<<<'CSV'
-            ruleset,slug,kind,name_pattern,description,bonuses
-            ,vicious-weapon,,Vicious {item},,
-            2014,vicious-weapon,,,Adds 7 damage.,
-            ,dwarven-plate,,Dwarven {item},,"[{""target"":""ac"",""type"":""add"",""value"":2}]"
-            2014,bag-of-holding,accessory,,,
+            ruleset,slug,kind,category,name_pattern,description,bonuses
+            ,vicious-weapon,,,Vicious {item},,
+            2014,vicious-weapon,,,,Adds 7 damage.,
+            2014,hide-armor,,light-armor,,,
+            ,dwarven-plate,,,Dwarven {item},,"[{""target"":""ac"",""type"":""add"",""value"":2}]"
+            2014,bag-of-holding,accessory,,,,
             CSV);
 
         $this->sync();
@@ -272,6 +273,7 @@ class SyncItemsCommandTest extends TestCase
         $this->assertNull($this->item('dwarven-plate')->name_pattern);
         $this->assertSame('Dwarven {item}', $this->item('dwarven-plate', '2024')->name_pattern);
         $this->assertSame(ItemKind::Accessory, $this->item('bag-of-holding')->kind);
+        $this->assertSame(ItemCategory::LightArmor, $this->item('hide-armor')->category);
     }
 
     public function test_an_unknown_slug_warns_and_a_bad_row_stops(): void

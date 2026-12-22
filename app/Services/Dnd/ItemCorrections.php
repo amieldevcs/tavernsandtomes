@@ -3,6 +3,7 @@
 namespace App\Services\Dnd;
 
 use App\Enums\ItemBonusTarget;
+use App\Enums\ItemCategory;
 use App\Enums\ItemKind;
 use App\Models\Rules\DndItem;
 use Illuminate\Support\Facades\DB;
@@ -152,6 +153,7 @@ class ItemCorrections
             'item_name' => ['required_with:split_from', 'string', 'max:150'],
             'rarity' => ['required_with:split_from', Rule::in(ItemImporter::RARITIES)],
             'kind' => ['sometimes', Rule::enum(ItemKind::class)],
+            'category' => ['sometimes', Rule::enum(ItemCategory::class)],
             // {item} is where the base item's name goes; without it the name would be wrong.
             'name_pattern' => ['sometimes', 'nullable', 'string', 'max:150', 'regex:/\{item\}/'],
             'description' => ['sometimes', 'nullable', 'string'],

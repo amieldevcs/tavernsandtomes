@@ -178,8 +178,9 @@ Current counts: 319 spells (2014) and 339 spells (2024), 522 items (2014) and 45
 | `split_from` | Makes a new item out of a combined one. 2024 has a single "Ioun Stone" for all fourteen: each stone gets its own row here and the combined item is removed. Needs `item_name` and `rarity` |
 | `item_name`, `rarity` | Replace the API's |
 | `kind` | `weapon`, `armor`, `accessory` or `other` |
+| `category` | Where the API has it wrong, e.g. `medium-armor` for the 2024 Hide Armor |
 | `name_pattern` | How a magic type names the finished item: `Vicious {item}` |
-| `description`, `source` | Replace the API's text |
+| `description`, `source` | Replace the API's text. Normal weapons and armor have none in the API, so theirs are all here, in our own words |
 | `bonuses` | JSON list, e.g. `[{"target":"ac","type":"add","value":1}]`, see below |
 
 An empty cell keeps the current value and `NULL` clears it, as in the other CSV files.
