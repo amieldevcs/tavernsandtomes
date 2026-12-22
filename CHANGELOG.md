@@ -8,9 +8,33 @@ Taverns & Tomes uses [Semantic Versioning](https://semver.org/). The API (`taver
 
 Versions before 0.4.0 were never tagged at the time. They were worked out afterwards from the git history.
 
-## [Unreleased]: 0.5.0 (in progress)
+## [Unreleased]: 0.6.0 (in progress)
+**Item catalog** (from Dec 22)
+- Weapons, armor, accessories, magic items and other gear for both rulesets, with the bonuses they give.
+
+## [0.5.0]: 2026-12-23
 **Characters** (from Dec 21)
-- Character creation API and the step form in the web app (started).
+- Character creation API and the step form in the web app.
+- Character sheet with information, abilities, features and diary pages.
+- Diary notes with colored ribbons.
+- Editing on the sheet: race, class, level, alignment, languages, ability scores, saving throws, skills and pictures.
+- Multiclassing: extra classes with their own level and subclass.
+- Maximum hit points can be entered, limited by hit dice and Constitution.
+- Class banners in the sheet sidebar.
+- Saving throws no longer offer expertise.
+
+**Campaign party and guild** (Dec 22)
+- Party cards showing each member's character.
+- Guild name and emblem.
+- Party members' character sheets can be opened, read-only.
+- Restyled actions panel; the last session summary was removed.
+
+**Rules data and session page** (Dec 21 – Dec 22)
+- Paladin subclasses use their full "Oath of..." names.
+- The session page uses the real party: character names and classes under Characters Present, and real characters in the quick logs and Roll Initiative.
+- Session log lines show the character's profile picture.
+- Quick log improvements, and the quick logger stays fixed to the bottom of the session page.
+- Development seeder with a test character and game session.
 
 ## [0.4.0]: 2026-12-20
 **Game sessions** (Dec 16 – Dec 20)

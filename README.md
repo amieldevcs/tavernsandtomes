@@ -8,7 +8,7 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.4.0** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.5.0** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 
@@ -39,7 +39,10 @@ The item catalog: weapons, armor, accessories, magic items and other gear for bo
 ### Characters
 - One character per player per campaign, created through a step form in the web app.
 - Race, class and subclass are picked from the rules data (see below), checked against the campaign's ruleset, and the subclass must belong to the chosen class.
-- Ability scores, proficiency bonus, saving throw and skill proficiencies, and expertise.
+- Ability scores, proficiency bonus, saving throw and skill proficiencies, and skill expertise.
+- A character sheet the player can edit, including pictures, multiclassing and maximum hit points (limited by hit dice and Constitution). Other party members can read it.
+- Diary notes, private to the character's player.
+- The campaign's member list includes each member's character (name, class, picture), which the session page uses for its logs.
 
 ### Global rules data ("dnd_" tables)
 Rules data that every campaign shares, kept apart from campaign data:
@@ -243,7 +246,8 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 | Guild | `POST /campaigns/{campaign}/guild` |
 | Invitations | `GET/POST /campaigns/{campaign}/invitations`, `DELETE /campaigns/{campaign}/invitations/{invitation}`, `GET /invitations/{token}`, `POST /invitations/{token}/accept`, `POST /invitations/{token}/decline` |
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all` |
-| Characters | `POST /campaigns/{campaign}/characters` |
+| Characters | `POST /campaigns/{campaign}/characters`, `GET/PATCH /characters/{character}`, `POST /characters/{character}/pictures` |
+| Diary | `GET/POST /characters/{character}/notes`, `PATCH/DELETE /characters/{character}/notes/{note}` |
 | Game sessions | `GET/POST /campaigns/{campaign}/game-sessions`, `GET/PATCH/DELETE /game-sessions/{game_session}`, `POST /game-sessions/{game_session}/finish` |
 | Session log | `GET/POST /game-sessions/{game_session}/events`, `PATCH/DELETE /game-sessions/{game_session}/events/{event}`, `PUT /game-sessions/{game_session}/events/order` |
 | NPCs and locations | `GET/POST /game-sessions/{game_session}/npcs`, `DELETE .../npcs/{npc}`, `GET/POST /game-sessions/{game_session}/locations`, `DELETE .../locations/{location}` |
@@ -259,12 +263,12 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - AI-powered session summaries
 
 ## ✅ To-Do List
-- [ ] 📜 **Character Sheet** – Track stats, abilities, and backstory. *(Character creation done; the sheet page is next.)*
+- [ ] 📜 **Character Sheet** – Track stats, abilities, and backstory. *(Creation and the sheet are done; equipment and tools are next.)*
 - [ ] ❤️ **Bonus Hit Points** – Count traits and feats that add hit points (Hill Dwarf, Tough) in the maximum.
 - [ ] ✨ **Spell References** – Quick lookup for spells, including descriptions and effects. *(Spell data imported; lookup endpoints and UI to do.)*
 - [ ] 📖 **Campaign & Party Progress** – Log quests, sessions, and key moments. *(Sessions and session log done; quests to do.)*
 - [ ] 🎒 **Party Inventory** – Manage shared loot, gold, and magical items. *(Loot and gold are tracked per session.)*
-- [ ] 👥 **Party Character Sheet Reference** – Easily view party members’ stats and abilities.
+- [x] 👥 **Party Character Sheet Reference** – Easily view party members’ stats and abilities.
 - [ ] 🧬 **Subrace traits and feature options** – Seed subrace traits (Hill Dwarf...) and choice options (Fighting Style...).
 - [ ] 🔗 **Subclass spell lists** – Link domain/oath spells to subclasses.
 - [ ] ⚔️ **Item bonuses** – Show on the character sheet what items add to AC, saving throws and ability scores. *(Bonus data done.)*
