@@ -83,7 +83,6 @@ class StoreCharacterRequest extends FormRequest
             'intelligence' => $score,
             'wisdom' => $score,
             'charisma' => $score,
-            'proficiency_bonus' => ['required', 'integer', 'min:2', 'max:6'], // +2 at level 1, +6 at 17-20
 
             // "present" (not "required") so an empty list [] is accepted: a character may
             // have no proficiencies picked yet. distinct stops ["str", "str"].

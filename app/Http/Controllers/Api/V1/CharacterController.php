@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CharacterPicturesRequest;
 use App\Http\Requests\StoreCharacterRequest;
+use App\Http\Requests\UpdateCharacterRequest;
 use App\Http\Resources\CharacterResource;
 use App\Http\Resources\CharacterSheetResource;
 use App\Models\Campaign;
@@ -17,8 +19,8 @@ use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * Characters inside a campaign. Created by the step form (store) and read by
- * the character sheet (show); editing a sheet comes later.
+ * Characters inside a campaign. Created by the step form (store), read by
+ * the character sheet (show) and changed from it (update).
  */
 class CharacterController extends Controller
 {
@@ -62,6 +64,61 @@ class CharacterController extends Controller
     {
         Gate::authorize('view', $character);
 
+        return $this->sheet($character);
+    }
+
+    // PATCH /characters/{character} - change part of the sheet; only the fields sent are touched.
+    // Answers with the whole sheet, because one change moves others: a new race brings other
+    // traits and speed, a new level brings more features and a higher proficiency bonus.
+    //
+    // TODO (future): milestones. A "Milestone" button per character will push what happened in
+    // the story into character_biography. Nothing writes to the biography from here until then.
+    public function update(UpdateCharacterRequest $request, Character $character): CharacterSheetResource
+    {
+        // One transaction: the total level and the extra classes only make sense together.
+        DB::transaction(function () use ($request, $character): void {
+            $character->update($request->safe()->except('multiclasses'));
+
+            // The request carries the complete list, so replacing it covers adding, removing and
+            // levelling in one go. Nothing else points at these rows, so new ids don't matter.
+            if ($request->has('multiclasses')) {
+                $character->multiclasses()->delete();
+                $character->multiclasses()->createMany($request->validated('multiclasses'));
+            }
+        });
+
+        return $this->sheet($character);
+    }
+
+    // POST /characters/{character}/pictures (multipart/form-data) - replace one or both pictures.
+    public function updatePictures(CharacterPicturesRequest $request, Character $character): CharacterSheetResource
+    {
+        $stored = [];
+        $replaced = [];
+
+        try {
+            foreach (['character_image', 'profile_picture'] as $field) {
+                $path = $this->storeImage($request->file($field), $character, $stored);
+                if ($path !== null) {
+                    $replaced[] = $character->{"{$field}_path"};
+                    $character->{"{$field}_path"} = $path;
+                }
+            }
+            $character->save();
+        } catch (Throwable $e) {
+            Storage::disk('public')->delete($stored);
+            throw $e;
+        }
+
+        // Only now that the row points at the new files are the old ones really unused.
+        // array_filter: there is no old file when the character had no picture yet.
+        Storage::disk('public')->delete(array_filter($replaced));
+
+        return $this->sheet($character);
+    }
+
+    private function sheet(Character $character): CharacterSheetResource
+    {
         // Load everything the sheet reads up front, so Character::raceTraits() and friends
         // don't trigger one query per relation. Ordered by id = the rules book's order.
         $character->load([
@@ -69,6 +126,8 @@ class CharacterController extends Controller
             'race.parent.features' => fn ($q) => $q->orderBy('race_feature_id'),
             'dndClass.features' => fn ($q) => $q->orderBy('class_feature_id'),
             'subclass.features' => fn ($q) => $q->orderBy('subclass_feature_id'),
+            'multiclasses.dndClass.features' => fn ($q) => $q->orderBy('class_feature_id'),
+            'multiclasses.subclass.features' => fn ($q) => $q->orderBy('subclass_feature_id'),
         ]);
 
         return new CharacterSheetResource($character);

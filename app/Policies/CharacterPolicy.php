@@ -16,6 +16,12 @@ class CharacterPolicy
             || ($character->campaign?->isMember($user) ?? false);
     }
 
+    // Everyone at the table may look, but only the player changes their own character.
+    public function update(User $user, Character $character): bool
+    {
+        return $this->owns($user, $character);
+    }
+
     // The diary is private: only the player reads or writes it, not even the DM or an admin.
     public function manageNotes(User $user, Character $character): bool
     {

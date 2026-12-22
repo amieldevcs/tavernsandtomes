@@ -23,6 +23,8 @@ class Character extends Model
         'character_name',
         'race_id',
         'alignment',
+        'languages',
+        'level',
         'character_biography',
         'class_id',
         'subclass_id',
@@ -32,7 +34,6 @@ class Character extends Model
         'intelligence',
         'wisdom',
         'charisma',
-        'proficiency_bonus',
         'saving_throw_proficiencies',
         'skill_proficiencies',
         'skill_expertise',
@@ -52,6 +53,7 @@ class Character extends Model
     {
         return [
             // JSON column <-> PHP array, both ways.
+            'languages' => 'array',
             'saving_throw_proficiencies' => 'array',
             'skill_proficiencies' => 'array',
             'skill_expertise' => 'array',
@@ -81,6 +83,12 @@ class Character extends Model
         return $this->belongsTo(DndSubclass::class, 'subclass_id', 'subclass_id');
     }
 
+    // Extra classes, in the order they were taken. Empty for a single-class character.
+    public function multiclasses(): HasMany
+    {
+        return $this->hasMany(CharacterMulticlass::class, 'character_id')->orderBy('id');
+    }
+
     public function campaign(): BelongsTo
     {
         return $this->belongsTo(Campaign::class, 'campaign_id', 'campaign_id');
@@ -90,6 +98,16 @@ class Character extends Model
     public function notes(): HasMany
     {
         return $this->hasMany(CharacterNote::class, 'character_id');
+    }
+
+    /**
+     * 5e rule: +2 at levels 1-4, +3 at 5-8 ... +6 at 17-20. Always worked out from the level,
+     * so it's right again the moment the level changes.
+     */
+    public function proficiencyBonus(): int
+    {
+        // "?? 1": a character that was only just created hasn't read the column default back.
+        return 2 + intdiv(($this->level ?? 1) - 1, 4);
     }
 
     // ---- For the character sheet -------------------------------------------------------------
@@ -114,24 +132,44 @@ class Character extends Model
     }
 
     /**
-     * Class and subclass features gained so far, on one timeline: everything up to the
-     * character's level, lowest level first.
+     * Every class with its own level, the starting class first.
      *
-     * @return Collection<int, DndClassFeature|DndSubclassFeature>
+     * @return Collection<int, array{class: ?DndClass, subclass: ?DndSubclass, level: int}>
+     */
+    public function classLevels(): Collection
+    {
+        $extra = $this->multiclasses->map(fn (CharacterMulticlass $m) => [
+            'class' => $m->dndClass, 'subclass' => $m->subclass, 'level' => $m->level,
+        ]);
+
+        // characters.level is the total, so the starting class has what the others leave.
+        return collect([[
+            'class' => $this->dndClass,
+            'subclass' => $this->subclass,
+            'level' => ($this->level ?? 1) - $extra->sum('level'),
+        ]])->concat($extra);
+    }
+
+    /**
+     * Class and subclass features gained so far, class by class, lowest level first. Each class
+     * only counts its OWN level: a Paladin 3 / Wizard 2 has no level 5 features.
+     *
+     * @return Collection<int, array{class: string, feature: DndClassFeature|DndSubclassFeature}>
      */
     public function featuresGained(): Collection
     {
-        $level = $this->level ?? 1;
+        return $this->classLevels()->flatMap(function (array $entry): Collection {
+            $class = collect($entry['class']?->features)
+                ->filter(fn (DndClassFeature $f) => $f->class_level <= $entry['level']);
+            $subclass = collect($entry['subclass']?->features)
+                ->filter(fn (DndSubclassFeature $f) => $f->subclass_level <= $entry['level']);
 
-        $class = collect($this->dndClass?->features)
-            ->filter(fn (DndClassFeature $f) => $f->class_level <= $level);
-        $subclass = collect($this->subclass?->features)
-            ->filter(fn (DndSubclassFeature $f) => $f->subclass_level <= $level);
-
-        // The two tables name the level column differently, hence the "??".
-        return $class->concat($subclass)
-            ->sortBy(fn ($f) => $f->class_level ?? $f->subclass_level)
-            ->values();
+            // The two tables name the level column differently, hence the "??".
+            return $class->concat($subclass)
+                ->sortBy(fn ($f) => $f->class_level ?? $f->subclass_level)
+                ->map(fn ($f) => ['class' => $entry['class']->class_name, 'feature' => $f])
+                ->values();
+        })->values();
     }
 
     /**
