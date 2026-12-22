@@ -47,10 +47,21 @@ class CampaignMemberResource extends JsonResource
             'class_name' => collect([$character->dndClass])
                 ->concat($character->multiclasses->map->dndClass)
                 ->filter()->pluck('class_name')->implode(' / ') ?: null,
-            // Full URL for <img src>; null = no picture uploaded.
-            'profile_picture_url' => $character->profile_picture_path
-                ? Storage::disk('public')->url($character->profile_picture_path)
-                : null,
+            // For the party cards on the campaign page. The slug finds the class banner, which
+            // stands in when the player uploaded no character image.
+            'class_slug' => $character->dndClass?->slug,
+            'race_name' => $character->race?->race_name,
+            'level' => $character->level,
+            'current_hit_points' => $character->currentHitPoints(),
+            'max_hit_points' => $character->maxHitPoints(),
+            // Full URLs for <img src>; null = no picture uploaded.
+            'character_image_url' => $this->imageUrl($character->character_image_path),
+            'profile_picture_url' => $this->imageUrl($character->profile_picture_path),
         ];
+    }
+
+    private function imageUrl(?string $path): ?string
+    {
+        return $path ? Storage::disk('public')->url($path) : null;
     }
 }

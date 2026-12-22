@@ -12,7 +12,7 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ### What's being worked on
 
-The D&D compendium: the shared rules data behind characters. Classes and subclasses now have short descriptions, and the paladin subclasses use their full names ("Oath of Redemption" instead of "Redemption").
+The campaign's party and guild: a campaign can have a guild name and emblem, and the members list now carries each character's level, race, picture and hit points (counted per class for multiclassed characters).
 
 ## Technology Stack
 
@@ -207,6 +207,7 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 | User | `GET /user` |
 | Campaigns | `GET/POST /campaigns`, `GET/PATCH/DELETE /campaigns/{campaign}`, `GET/PUT /campaigns/current`, `POST /campaigns/{campaign}/start` |
 | Members | `GET /campaigns/{campaign}/members` |
+| Guild | `POST /campaigns/{campaign}/guild` |
 | Invitations | `GET/POST /campaigns/{campaign}/invitations`, `DELETE /campaigns/{campaign}/invitations/{invitation}`, `GET /invitations/{token}`, `POST /invitations/{token}/accept`, `POST /invitations/{token}/decline` |
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all` |
 | Characters | `POST /campaigns/{campaign}/characters` |
@@ -233,6 +234,7 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - [ ] 🧬 **Subrace traits and feature options** – Seed subrace traits (Hill Dwarf...) and choice options (Fighting Style...).
 - [ ] 🔗 **Subclass spell lists** – Link domain/oath spells to subclasses.
 - [ ] 📚 **More 2024 subclasses** – The 2024 ruleset only has the one SRD subclass per class so far.
+- [ ] ❤️ **Hit point tracking** – Record damage and healing on a character. *(The column and the maximum exist; nothing edits them yet.)*
 
 ### 🔮 Future
 - [ ] 📏 **Custom Rules** – Add your own rules to the rule list or compendium.

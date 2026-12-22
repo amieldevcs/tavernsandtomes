@@ -27,6 +27,12 @@ return new class extends Migration
                 ->constrained('users')
                 ->nullOnDelete();
 
+            // The party's guild: one per campaign, so two columns instead of a guilds table.
+            // Both optional. The emblem is stored as a PATH on the "public" disk (not a URL),
+            // like the character images; CampaignResource builds the URL.
+            $table->string('guild_name', 100)->nullable();
+            $table->string('guild_emblem_path')->nullable();
+
             $table->dateTime('campaign_start_date')->nullable();
             $table->dateTime('campaign_end_date')->nullable();
 
@@ -117,6 +123,11 @@ return new class extends Migration
             // proficiency bonus has no column: it follows from the level, so storing it too
             // could only make the two disagree (see Character::proficiencyBonus()).
             $table->unsignedTinyInteger('level')->default(1);
+
+            // Hit points left. NULL = no damage recorded, so the character is at full health.
+            // The maximum has no column: it follows from class, level and constitution, and a
+            // stored copy could disagree with them (see Character::maxHitPoints()).
+            $table->unsignedSmallInteger('current_hit_points')->nullable();
 
             // Lists of keys the character is proficient in, e.g. ["str", "con"] and
             // ["athletics", "perception"]. JSON because they are short, variable-length

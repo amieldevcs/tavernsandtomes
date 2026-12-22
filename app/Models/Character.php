@@ -173,6 +173,44 @@ class Character extends Model
     }
 
     /**
+     * Maximum hit points by the standard 5e rule: the full hit die at level 1, then the die's
+     * fixed average (d10 -> 6) for every later level, plus the constitution modifier each level.
+     * A level always gives at least 1, however bad the constitution.
+     *
+     * Multiclassed: every class adds its own die for its own levels. Only the very first level of
+     * the starting class gives the full die.
+     * Null when a class has no hit die in the rules data.
+     */
+    public function maxHitPoints(): ?int
+    {
+        $classes = $this->classLevels();
+        if ($classes->contains(fn (array $entry) => $entry['class']?->hit_die === null)) {
+            return null;
+        }
+
+        // floor, not intdiv: a score of 9 is -1, and intdiv would round that to 0.
+        $con = (int) floor((($this->constitution ?? 10) - 10) / 2);
+        $average = fn (int $die) => max(1, intdiv($die, 2) + 1 + $con);
+
+        // Count every level at the average, then swap the first one for the full die.
+        $startingDie = $this->dndClass->hit_die;
+
+        return $classes->sum(fn (array $entry) => $entry['level'] * $average($entry['class']->hit_die))
+            - $average($startingDie) + max(1, $startingDie + $con);
+    }
+
+    /**
+     * Hit points left. Never above the maximum, which can drop after the damage was recorded
+     * (e.g. a lower constitution).
+     */
+    public function currentHitPoints(): ?int
+    {
+        $max = $this->maxHitPoints();
+
+        return $max === null ? null : min($this->current_hit_points ?? $max, $max);
+    }
+
+    /**
      * Walking speed in feet, or null when the rules data doesn't say.
      *
      * The rules tables have no speed column; it's only written as text, either in a "Speed"

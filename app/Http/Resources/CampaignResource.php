@@ -30,6 +30,12 @@ class CampaignResource extends JsonResource
             'description' => $this->description,
             'ruleset' => $this->ruleset,
 
+            // The party's guild; both null until an admin or the DM adds one.
+            'guild_name' => $this->guild_name,
+            'guild_emblem_url' => $this->guild_emblem_path
+                ? Storage::disk('public')->url($this->guild_emblem_path)
+                : null,
+
             // who created the campaign and if that person is the creator
             'created_by' => $this->created_by,
             'is_creator' => (int) $this->created_by === (int) $user->id,
