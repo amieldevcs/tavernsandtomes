@@ -10,6 +10,10 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 🚧 Under active development. **Current version: v0.4.0** (see [CHANGELOG.md](CHANGELOG.md)).
 
+### What's being worked on
+
+The D&D compendium: the shared rules data behind characters. Classes and subclasses now have short descriptions, and the paladin subclasses use their full names ("Oath of Redemption" instead of "Redemption").
+
 ## Technology Stack
 
 - Laravel 13 (PHP 8.3+)
@@ -228,6 +232,7 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - [ ] 👥 **Party Character Sheet Reference** – Easily view party members’ stats and abilities.
 - [ ] 🧬 **Subrace traits and feature options** – Seed subrace traits (Hill Dwarf...) and choice options (Fighting Style...).
 - [ ] 🔗 **Subclass spell lists** – Link domain/oath spells to subclasses.
+- [ ] 📚 **More 2024 subclasses** – The 2024 ruleset only has the one SRD subclass per class so far.
 
 ### 🔮 Future
 - [ ] 📏 **Custom Rules** – Add your own rules to the rule list or compendium.

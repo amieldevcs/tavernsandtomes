@@ -55,8 +55,10 @@ class DevCharacterSeeder extends Seeder
         // Looked up by name, not id: the ids depend on the order the rules data was seeded in.
         $race = DndRace::where('ruleset', $campaign->ruleset)->where('race_name', 'Orc')->firstOrFail();
         $class = DndClass::where('ruleset', $campaign->ruleset)->where('class_name', 'Paladin')->firstOrFail();
+        // By slug, not name: display names can be reworded in the rules CSVs ("Redemption" became
+        // "Oath of Redemption"), but the slug is the key the seeders match on, so it stays the same.
         $subclass = DndSubclass::where('class_id', $class->class_id)
-            ->where('subclass_name', 'Redemption')
+            ->where('slug', 'redemption')
             ->firstOrFail();
 
         // forceFill because the owner, campaign and image paths are not fillable (on purpose).
