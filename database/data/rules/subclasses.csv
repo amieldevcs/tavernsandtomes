@@ -64,13 +64,13 @@ ruleset,class_slug,slug,subclass_name,caster_type,spellcasting_ability,spell_pre
 2014,monk,shadow,Shadow,,,,A ninja who uses inner energy to cast darkness and silence and teleports from shadow to shadow.,Player's Handbook
 2014,monk,sun-soul,Sun Soul,,,,Hurls bolts of radiant light and sears enemies with bursts of their soul's inner fire.,"Xanathar's Guide to Everything, Sword Coast Adventurer's Guide"
 2014,monk,tranquility,Tranquility,,,,"A peacekeeper who protects themselves with sanctuary, heals with a touch and calms violence with diplomacy.",Unearthed Arcana
-2014,paladin,ancients,Ancients,,,,"Sworn to protect light and life, uses nature magic, resists spells and becomes a near-unkillable sentinel.",Player's Handbook
-2014,paladin,conquest,Conquest,,,,"A tyrannical knight who rules through fear, frightening foes and locking them in place with an aura of conquest.",Xanathar's Guide to Everything
-2014,paladin,crown,Crown,,,,"Sworn to law and society, draws enemies' attention, shields allies from harm and stands firm for the realm.",Sword Coast Adventurer's Guide
-2014,paladin,devotion,Devotion,,,,,
-2014,paladin,redemption,Redemption,,,,"Tries peace before violence, using persuasion and protective magic and turning attackers' damage back on them.",Xanathar's Guide to Everything
-2014,paladin,treachery,Treachery,,,,"A selfish blackguard loyal only to themselves, using deception, misdirection and dirty tricks to survive.",Unearthed Arcana
-2014,paladin,vengeance,Vengeance,,,,"Hunts down great evils, vowing enmity against a chosen foe and chasing it relentlessly.",Player's Handbook
+2014,paladin,ancients,Oath of the Ancients,,,,"Sworn to protect light and life, uses nature magic, resists spells and becomes a near-unkillable sentinel.",Player's Handbook
+2014,paladin,conquest,Oath of Conquest,,,,"A tyrannical knight who rules through fear, frightening foes and locking them in place with an aura of conquest.",Xanathar's Guide to Everything
+2014,paladin,crown,Oath of the Crown,,,,"Sworn to law and society, draws enemies' attention, shields allies from harm and stands firm for the realm.",Sword Coast Adventurer's Guide
+2014,paladin,devotion,Oath of Devotion,,,,,
+2014,paladin,redemption,Oath of Redemption,,,,"Tries peace before violence, using persuasion and protective magic and turning attackers' damage back on them.",Xanathar's Guide to Everything
+2014,paladin,treachery,Oath of Treachery,,,,"A selfish blackguard loyal only to themselves, using deception, misdirection and dirty tricks to survive.",Unearthed Arcana
+2014,paladin,vengeance,Oath of Vengeance,,,,"Hunts down great evils, vowing enmity against a chosen foe and chasing it relentlessly.",Player's Handbook
 2014,paladin,oathbreaker,Oathbreaker,,,,A fallen paladin who commands undead and radiates an aura of hate that strengthens fiends and undead nearby.,Dungeon Master's Guide
 2014,ranger,beast-master,Beast Master,,,,Fights alongside a trained animal companion that grows stronger as the ranger does.,Player's Handbook
 2014,ranger,gloom-stalker,Gloom Stalker,,,,"Ambushes enemies from the dark, invisible to darkvision, and strikes hard in the first round of combat.",Xanathar's Guide to Everything
