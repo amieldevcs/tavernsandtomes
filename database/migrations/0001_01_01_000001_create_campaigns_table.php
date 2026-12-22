@@ -125,9 +125,10 @@ return new class extends Migration
             $table->unsignedTinyInteger('level')->default(1);
 
             // Hit points left. NULL = no damage recorded, so the character is at full health.
-            // The maximum has no column: it follows from class, level and constitution, and a
-            // stored copy could disagree with them (see Character::maxHitPoints()).
             $table->unsignedSmallInteger('current_hit_points')->nullable();
+            // The maximum the player rolled. NULL = not entered, so the standard average for the
+            // class, level and constitution counts. Read it through Character::maxHitPoints().
+            $table->unsignedSmallInteger('max_hit_points')->nullable();
 
             // Lists of keys the character is proficient in, e.g. ["str", "con"] and
             // ["athletics", "perception"]. JSON because they are short, variable-length

@@ -25,6 +25,7 @@ class Character extends Model
         'alignment',
         'languages',
         'level',
+        'max_hit_points',
         'character_biography',
         'class_id',
         'subclass_id',
@@ -173,30 +174,69 @@ class Character extends Model
     }
 
     /**
-     * Maximum hit points by the standard 5e rule: the full hit die at level 1, then the die's
-     * fixed average (d10 -> 6) for every later level, plus the constitution modifier each level.
-     * A level always gives at least 1, however bad the constitution.
+     * Maximum hit points: the number the player entered, or the standard average until then.
      *
-     * Multiclassed: every class adds its own die for its own levels. Only the very first level of
-     * the starting class gives the full die.
+     * Never above the highest possible, which can drop below the entered number later (a lower
+     * level or constitution). The stored number stays, so it's back once the limit allows it.
      * Null when a class has no hit die in the rules data.
      */
     public function maxHitPoints(): ?int
+    {
+        $highest = $this->highestHitPoints();
+        if ($highest === null) {
+            return null;
+        }
+
+        return min($this->max_hit_points ?? $this->standardHitPoints(), $highest);
+    }
+
+    /**
+     * The most hit points these classes can give: every hit die at its highest roll, plus the
+     * constitution modifier each level. Traits and feats that add hit points aren't counted.
+     */
+    public function highestHitPoints(): ?int
+    {
+        return $this->sumHitPoints(fn (int $die) => $die);
+    }
+
+    /**
+     * The standard 5e rule for when nobody rolls: the full hit die at level 1, then the die's
+     * fixed average (d10 -> 6) for every later level, plus the constitution modifier each level.
+     */
+    public function standardHitPoints(): ?int
+    {
+        $sum = $this->sumHitPoints(fn (int $die) => intdiv($die, 2) + 1);
+        if ($sum === null) {
+            return null;
+        }
+
+        // Every level was counted at the average; swap the starting class's first for the full die.
+        $die = $this->dndClass->hit_die;
+
+        return $sum - $this->hitPointsPerLevel(intdiv($die, 2) + 1) + $this->hitPointsPerLevel($die);
+    }
+
+    /**
+     * Adds up every level of every class, each class with its own die. $roll says what a die
+     * gives. Null when a class has no hit die in the rules data.
+     *
+     * @param  \Closure(int): int  $roll
+     */
+    private function sumHitPoints(\Closure $roll): ?int
     {
         $classes = $this->classLevels();
         if ($classes->contains(fn (array $entry) => $entry['class']?->hit_die === null)) {
             return null;
         }
 
+        return $classes->sum(fn (array $entry) => $entry['level'] * $this->hitPointsPerLevel($roll($entry['class']->hit_die)));
+    }
+
+    // One level: the die plus the constitution modifier. Always at least 1, however bad that is.
+    private function hitPointsPerLevel(int $roll): int
+    {
         // floor, not intdiv: a score of 9 is -1, and intdiv would round that to 0.
-        $con = (int) floor((($this->constitution ?? 10) - 10) / 2);
-        $average = fn (int $die) => max(1, intdiv($die, 2) + 1 + $con);
-
-        // Count every level at the average, then swap the first one for the full die.
-        $startingDie = $this->dndClass->hit_die;
-
-        return $classes->sum(fn (array $entry) => $entry['level'] * $average($entry['class']->hit_die))
-            - $average($startingDie) + max(1, $startingDie + $con);
+        return max(1, $roll + (int) floor((($this->constitution ?? 10) - 10) / 2));
     }
 
     /**

@@ -150,6 +150,16 @@ class CampaignPartyTest extends TestCase
         $this->assertSame(40, $card['max_hit_points']);
     }
 
+    public function test_the_party_card_shows_the_maximum_the_player_entered(): void
+    {
+        $this->heroOf($this->player, ['level' => 3, 'constitution' => 14, 'max_hit_points' => 33]);
+
+        $card = collect($this->getJson($this->url('members'))->assertOk()->json('data'))
+            ->firstWhere('id', $this->player->id)['character'];
+
+        $this->assertSame([33, 33], [$card['current_hit_points'], $card['max_hit_points']]);
+    }
+
     /** @return array<string, array{int, int, ?int, int, int}> level, constitution, recorded, current, max */
     public static function hitPoints(): array
     {

@@ -23,6 +23,11 @@ class CharacterSheetResource extends CharacterResource
             // null when the rules data has no value; the sheet then shows a dash.
             'speed' => $this->resource->walkingSpeed(),
 
+            // The player's own maximum, or the standard average until they enter one. "highest" is
+            // the limit for entering it. Both null when the rules data has no hit die.
+            'max_hit_points' => $this->resource->maxHitPoints(),
+            'highest_hit_points' => $this->resource->highestHitPoints(),
+
             // All classes, the starting one first. "level" is the level in that class; the
             // character's own "level" (above) is the total.
             'classes' => $this->resource->classLevels()->map(fn (array $entry) => [
