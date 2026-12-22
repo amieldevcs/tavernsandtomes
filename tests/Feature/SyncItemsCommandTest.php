@@ -286,4 +286,44 @@ class SyncItemsCommandTest extends TestCase
         $this->expectExceptionMessage('items.csv line 2');
         $this->corrections->apply('2014');
     }
+
+    public function test_a_combined_item_is_split_into_its_own_items(): void
+    {
+        $this->csv(<<<'CSV'
+            ruleset,slug,split_from,item_name,rarity,description,bonuses
+            2014,cloak-of-ac,cloak-of-protection,Cloak of AC,rare,Only AC.,"[{""target"":""ac"",""type"":""add"",""value"":1}]"
+            2014,cloak-of-saves,cloak-of-protection,Cloak of Saves,legendary,Only saves.,
+            CSV);
+
+        $this->sync();
+        $id = $this->item('cloak-of-ac')->item_id;
+        $this->sync();
+
+        $cloak = $this->item('cloak-of-ac');
+        $this->assertSame($id, $cloak->item_id); // updated, so whoever owns one keeps it
+        $this->assertSame(['Cloak of AC', 'rare', 'Only AC.'], array_values($cloak->only(['item_name', 'rarity', 'description'])));
+        // Taken over from the combined item.
+        $this->assertSame(ItemKind::Accessory, $cloak->kind);
+        $this->assertTrue($cloak->is_magical && $cloak->requires_attunement);
+        $this->assertDatabaseHas('dnd_items', ['slug' => 'cloak-of-saves']);
+        $this->assertDatabaseMissing('dnd_items', ['slug' => 'cloak-of-protection']);
+    }
+
+    public function test_a_misspelled_bonus_stops_the_import(): void
+    {
+        foreach ([
+            '{""target"":""saves"",""type"":""add"",""value"":1}',
+            '{""target"":""ac"",""type"":""plus"",""value"":1}',
+            '{""target"":""ac"",""type"":""add"",""value"":1,""when"":[""no_armour""]}',
+            '{""target"":""ac"",""type"":""add"",""value"":1,""maximum"":20}',
+        ] as $bonus) {
+            $this->csv("slug,bonuses\nvicious-weapon,\"[{$bonus}]\"\n");
+            try {
+                $this->corrections->apply('2014');
+                $this->fail("Accepted {$bonus}");
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('items.csv line 2', $e->getMessage());
+            }
+        }
+    }
 }

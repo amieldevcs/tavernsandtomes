@@ -12,7 +12,7 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ### What's being worked on
 
-The item catalog: weapons, armor, accessories, magic items and other gear for both rulesets, imported from the D&D API with our own corrections on top. Magic types such as "Vicious Weapon" know which weapons they fit, so a Vicious Battleaxe is a battleaxe plus a magic type. Next are the bonuses items give, then the items a character owns.
+The item catalog: weapons, armor, accessories, magic items and other gear for both rulesets, imported from the D&D API with our own corrections on top. Magic types such as "Vicious Weapon" know which weapons they fit, so a Vicious Battleaxe is a battleaxe plus a magic type. What an item adds to AC, saving throws, ability scores and attacks is stored too, ready for the character sheet. Next are the items a character owns.
 
 ## Technology Stack
 
@@ -159,7 +159,7 @@ Imports **spells**, **conditions**, **damage types**, **weapon properties** and 
 - The two rulesets come back from the API in different shapes (2014: lists of paragraphs; 2024: one text). The importers convert both into the same columns.
 - Details are fetched 10 at a time; a request that fails is retried on its own.
 
-Current counts: 319 spells (2014) and 339 spells (2024), 522 items (2014) and 434 items (2024), 15 conditions and 13 damage types per ruleset.
+Current counts: 319 spells (2014) and 339 spells (2024), 522 items (2014) and 452 items (2024), 15 conditions and 13 damage types per ruleset.
 
 #### Items
 
@@ -175,12 +175,27 @@ Current counts: 319 spells (2014) and 339 spells (2024), 522 items (2014) and 43
 |---|---|
 | `ruleset` | `2014`, `2024`, or empty for both |
 | `slug` | The item, e.g. `vicious-weapon`. An unknown slug gives a warning |
+| `split_from` | Makes a new item out of a combined one. 2024 has a single "Ioun Stone" for all fourteen: each stone gets its own row here and the combined item is removed. Needs `item_name` and `rarity` |
+| `item_name`, `rarity` | Replace the API's |
 | `kind` | `weapon`, `armor`, `accessory` or `other` |
 | `name_pattern` | How a magic type names the finished item: `Vicious {item}` |
 | `description`, `source` | Replace the API's text |
-| `bonuses` | JSON list, e.g. `[{"target":"ac","type":"add","value":1}]` |
+| `bonuses` | JSON list, e.g. `[{"target":"ac","type":"add","value":1}]`, see below |
 
 An empty cell keeps the current value and `NULL` clears it, as in the other CSV files.
+
+Each bonus has:
+
+| Key | Meaning |
+|---|---|
+| `target` | What it changes: `ac`, `saving_throws`, `attack`... (`app/Enums/ItemBonusTarget.php`), an ability (`str`) or a skill (`stealth`) |
+| `type` | `add` (+1), `set` (becomes), or `at_least` (becomes, unless it's already higher) |
+| `value` | The number |
+| `max` | Optional: `add` never goes above this |
+| `when` | Optional: all of these must be true: `no_armor`, `no_shield`, `good_alignment`, `evil_alignment`, `cleric_or_paladin` |
+| `weapons` | Optional: only counts for these weapons, by slug |
+
+A mistake in a bonus stops the import and names the line. Situational effects ("against ranged attacks") stay in the description. Nothing uses the bonuses yet.
 
 ## Rules data: seeders and CSV files
 
@@ -251,7 +266,8 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - [ ] 👥 **Party Character Sheet Reference** – Easily view party members’ stats and abilities.
 - [ ] 🧬 **Subrace traits and feature options** – Seed subrace traits (Hill Dwarf...) and choice options (Fighting Style...).
 - [ ] 🔗 **Subclass spell lists** – Link domain/oath spells to subclasses.
-- [ ] ⚔️ **Item bonuses** – Fill in what items add to AC, saving throws and ability scores, and show it on the character sheet.
+- [ ] ⚔️ **Item bonuses** – Show on the character sheet what items add to AC, saving throws and ability scores. *(Bonus data done.)*
+- [ ] 🔥 **Item resistances and advantage** – Store the resistances, advantage and darkvision items give, like the bonuses.
 - [ ] 📚 **More 2024 subclasses** – The 2024 ruleset only has the one SRD subclass per class so far.
 - [ ] ❤️ **Hit point tracking** – Record damage and healing on a character. *(The column and the maximum exist; nothing edits them yet.)*
 

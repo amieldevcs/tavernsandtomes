@@ -47,7 +47,7 @@ class ItemImporter extends RulesImporter
         'periapt', 'robe', 'scarab', 'slippers', 'talisman', 'winged', 'wings',
     ];
 
-    private const RARITIES = ['common', 'uncommon', 'rare', 'very_rare', 'legendary', 'artifact'];
+    public const RARITIES = ['common', 'uncommon', 'rare', 'very_rare', 'legendary', 'artifact'];
 
     private const COPPER_PER_COIN = ['cp' => 1, 'sp' => 10, 'ep' => 50, 'gp' => 100, 'pp' => 1000];
 

@@ -2,8 +2,10 @@
 
 namespace App\Services\Dnd;
 
+use App\Enums\ItemBonusTarget;
 use App\Enums\ItemKind;
 use App\Models\Rules\DndItem;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use RuntimeException;
@@ -16,9 +18,24 @@ use SplFileObject;
  *
  * Same cell rules as the other rules CSVs: empty = keep what's there, NULL = clear it.
  * One difference: an empty `ruleset` means the row counts for both.
+ *
+ * `split_from` makes a new item out of a combined one: 2024 has a single "Ioun Stone" for all
+ * fourteen, which can't have one bonus. Each stone gets its own row, and the combined item goes.
  */
 class ItemCorrections
 {
+    // add: +value (never above `max`). set: becomes value. at_least: becomes value unless it's
+    // already higher ("your Strength is 19, no effect if it's 19 or higher").
+    private const BONUS_TYPES = ['add', 'set', 'at_least'];
+
+    // Every one listed has to be true for the bonus to count.
+    private const BONUS_CONDITIONS = ['no_armor', 'no_shield', 'good_alignment', 'evil_alignment', 'cleric_or_paladin'];
+
+    // What a split item takes over from the combined one. The rest comes from its CSV row.
+    private const SPLIT_COPIES = [
+        'kind', 'category', 'is_magical', 'requires_attunement', 'attunement_by', 'image_url', 'cost_cp', 'weight', 'source',
+    ];
+
     // A property (not a constant) so tests can point it at their own file.
     public string $path;
 
@@ -35,29 +52,54 @@ class ItemCorrections
      */
     public function apply(string $ruleset): array
     {
+        $rows = $this->rows();
+
+        // All or nothing: a combined item must not disappear while its parts aren't there yet.
+        return DB::transaction(fn () => $this->applyRows($ruleset, $rows));
+    }
+
+    private function applyRows(string $ruleset, array $rows): array
+    {
         $missing = [];
-        foreach ($this->rows() as $line => $row) {
+        $splitSlugs = [];
+        foreach ($rows as $line => $row) {
             if (! in_array($row['ruleset'] ?? $ruleset, [$ruleset], true)) {
                 continue;
             }
 
-            $item = DndItem::where('ruleset', $ruleset)->where('slug', $row['slug'])->first();
+            $item = $this->find($ruleset, $row['slug']);
+            if (isset($row['split_from'])) {
+                $splitSlugs[] = $row['split_from'];
+                $combined = $this->find($ruleset, $row['split_from']);
+                if ($combined) {
+                    $item ??= new DndItem(['ruleset' => $ruleset, 'slug' => $row['slug']]);
+                    $item->fill($combined->only(self::SPLIT_COPIES));
+                }
+            }
             if (! $item) {
                 $missing[] = "items.csv line {$line}: no {$ruleset} item \"{$row['slug']}\".";
 
                 continue;
             }
 
-            $values = array_diff_key($row, ['ruleset' => true, 'slug' => true]);
+            $values = array_diff_key($row, ['ruleset' => true, 'slug' => true, 'split_from' => true]);
             // One possible base: the item's own name is already right ("Dwarven Plate", not
             // "Dwarven Plate Armor"). 2014 and 2024 differ here, so the CSV can't know.
             if (isset($values['name_pattern']) && $item->baseItems()->count() < 2) {
                 unset($values['name_pattern']);
             }
-            $item->update($values);
+            $item->fill($values)->save();
         }
 
+        // Every import brings the combined items back, so they are removed again every time.
+        DndItem::where('ruleset', $ruleset)->whereIn('slug', array_unique($splitSlugs))->delete();
+
         return $missing;
+    }
+
+    private function find(string $ruleset, string $slug): ?DndItem
+    {
+        return DndItem::where('ruleset', $ruleset)->where('slug', $slug)->first();
     }
 
     // Every row, validated and with its empty cells left out, by its line number in the file.
@@ -105,6 +147,10 @@ class ItemCorrections
         $validator = Validator::make($row, [
             'ruleset' => ['sometimes', Rule::in(RulesImporter::RULESETS)],
             'slug' => ['required', 'alpha_dash'],
+            'split_from' => ['sometimes', 'alpha_dash', 'different:slug'],
+            // A new item has nothing to fall back on for these.
+            'item_name' => ['required_with:split_from', 'string', 'max:150'],
+            'rarity' => ['required_with:split_from', Rule::in(ItemImporter::RARITIES)],
             'kind' => ['sometimes', Rule::enum(ItemKind::class)],
             // {item} is where the base item's name goes; without it the name would be wrong.
             'name_pattern' => ['sometimes', 'nullable', 'string', 'max:150', 'regex:/\{item\}/'],
@@ -120,9 +166,33 @@ class ItemCorrections
         $values = $validator->validated();
         if (isset($values['bonuses'])) {
             // The model turns the array back into JSON when saving.
-            $values['bonuses'] = json_decode($values['bonuses'], true);
+            $values['bonuses'] = $this->validBonuses(json_decode($values['bonuses'], true), $line);
         }
 
         return $values;
+    }
+
+    // The character sheet will calculate with these, so a typo ("saves") has to stop here: later
+    // it would only show up as a bonus that quietly does nothing.
+    private function validBonuses(mixed $bonuses, int $line): array
+    {
+        $validator = Validator::make(['bonuses' => $bonuses], [
+            'bonuses' => ['required', 'list'],
+            'bonuses.*' => ['array:target,type,value,max,when,weapons'],
+            'bonuses.*.target' => ['required', Rule::in(ItemBonusTarget::allowed())],
+            'bonuses.*.type' => ['required', Rule::in(self::BONUS_TYPES)],
+            'bonuses.*.value' => ['required', 'integer'],
+            'bonuses.*.max' => ['sometimes', 'integer'],
+            'bonuses.*.when' => ['sometimes', 'list'],
+            'bonuses.*.when.*' => [Rule::in(self::BONUS_CONDITIONS)],
+            // Slugs of the weapons it counts for (Bracers of Archery).
+            'bonuses.*.weapons' => ['sometimes', 'list'],
+            'bonuses.*.weapons.*' => ['alpha_dash'],
+        ]);
+        if ($validator->fails()) {
+            throw new RuntimeException("items.csv line {$line}: ".implode(' ', $validator->errors()->all()));
+        }
+
+        return $bonuses;
     }
 }

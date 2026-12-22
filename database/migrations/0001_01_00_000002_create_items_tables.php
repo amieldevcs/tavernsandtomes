@@ -75,6 +75,7 @@ return new class extends Migration
             $table->string('image_url', 255)->nullable();
 
             // What it changes while equipped: [{"target": "ac", "type": "add", "value": 1}, ...].
+            // The full format is checked in ItemCorrections and explained in the README.
             // JSON because it's a short list that is always read together with its item. NULL =
             // none known: the API only has bonuses as sentences, so we fill these in ourselves.
             $table->json('bonuses')->nullable();
