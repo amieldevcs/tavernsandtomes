@@ -4,8 +4,10 @@ namespace App\Console\Commands;
 
 use App\Services\Dnd\ConditionImporter;
 use App\Services\Dnd\DamageTypeImporter;
+use App\Services\Dnd\ItemImporter;
 use App\Services\Dnd\RulesImporter;
 use App\Services\Dnd\SpellImporter;
+use App\Services\Dnd\WeaponPropertyImporter;
 use Illuminate\Console\Command;
 
 /**
@@ -22,15 +24,17 @@ class SyncRules extends Command
 {
     protected $signature = 'dnd:sync-rules
         {--ruleset=* : 2014 and/or 2024 (default: both)}
-        {--only=* : damage-types, conditions and/or spells (default: all)}';
+        {--only=* : damage-types, conditions, spells, weapon-properties and/or items (default: all)}';
 
-    protected $description = 'Import spells, conditions and damage types (2014 and 2024) from dnd5eapi.co';
+    protected $description = 'Import spells, conditions, damage types and items (2014 and 2024) from dnd5eapi.co';
 
-    // In run order: spells link to damage types, so damage types go first.
+    // In run order: spells and items link to damage types, and items to weapon properties.
     private const DATASETS = [
         'damage-types' => DamageTypeImporter::class,
         'conditions' => ConditionImporter::class,
         'spells' => SpellImporter::class,
+        'weapon-properties' => WeaponPropertyImporter::class,
+        'items' => ItemImporter::class,
     ];
 
     public function handle(): int
@@ -65,6 +69,9 @@ class SyncRules extends Command
                 $bar->finish();
                 $this->newLine();
                 $this->line("  {$count} imported.");
+                foreach ($importer->warnings as $warning) {
+                    $this->warn("  {$warning}");
+                }
             }
         }
 

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Rules\DndClass;
 use App\Models\Rules\DndSpell;
+use App\Services\Dnd\ItemCorrections;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -29,6 +30,22 @@ class SyncRulesCommandTest extends TestCase
 
         // One of each, in each ruleset's real shape: 2014 uses lists ("desc": [...], "damage": [...]),
         // 2024 uses strings and a single damage object.
+        // Items have their own test (SyncItemsCommandTest); here the API simply has none.
+        $none = fn () => Http::response(['count' => 0, 'results' => []]);
+        Http::fake([
+            self::API.'/*/weapon-properties' => $none,
+            self::API.'/*/weapon-mastery-properties' => $none,
+            self::API.'/*/equipment' => $none,
+            self::API.'/*/magic-items' => $none,
+        ]);
+        // items.csv is about items this fake API doesn't have, so point it at nothing.
+        $corrections = new ItemCorrections;
+        $corrections->path = '';
+        $this->app->instance(ItemCorrections::class, $corrections);
+
+        // Anything we forgot to fake fails, instead of quietly calling the real API.
+        Http::preventStrayRequests();
+
         $list = fn (string $index, string $name) => ['count' => 1, 'results' => [['index' => $index, 'name' => $name]]];
         Http::fake([
             self::API.'/2014/damage-types' => Http::response($list('fire', 'Fire')),
