@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ToolGroup;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -37,6 +38,8 @@ use SplFileObject;
  *                        (a parent must be on an earlier line, or come from the SRD)
  *  race_features.csv     ruleset, race_slug, feature_name, description
  *  backgrounds.csv       ruleset, slug, background_name, background_description, source
+ *  tool_proficiencies.csv ruleset, slug, class_slug OR race_slug, applies_to, choose, tools
+ *                        (tools: item slugs and/or groups with spaces between; choose 0 = all of them)
  *
  * Every row is validated. A bad row stops the whole seed with "<file> line <n>: <problem>",
  * and nothing from that run is saved (one transaction), so a typo never half-loads the data.
@@ -70,6 +73,7 @@ class RulesCsvSeeder extends Seeder
             $this->import('races.csv', fn (array $row) => $this->saveRace($row));
             $this->import('race_features.csv', fn (array $row) => $this->saveRaceFeature($row));
             $this->import('backgrounds.csv', fn (array $row) => $this->saveBackground($row));
+            $this->import('tool_proficiencies.csv', fn (array $row) => $this->saveToolGrant($row));
         });
     }
 
@@ -192,16 +196,7 @@ class RulesCsvSeeder extends Seeder
 
     private function saveRaceFeature(array $row): void
     {
-        $parent = $this->validate($row, [
-            'ruleset' => ['required', Rule::in(self::RULESETS)],
-            'race_slug' => ['required', 'alpha_dash'],
-        ]);
-        $raceId = DB::table('dnd_races')
-            ->where(['ruleset' => $parent['ruleset'], 'slug' => $parent['race_slug']])
-            ->value('race_id')
-            ?? $this->fail("unknown race \"{$parent['race_slug']}\" in ruleset {$parent['ruleset']} (add it to races.csv first)");
-
-        $key = ['race_id' => $raceId] + $this->validate($row, [
+        $key = ['race_id' => $this->raceId($row)] + $this->validate($row, [
             'feature_name' => ['required', 'string', 'max:150'],
         ]);
         $isNew = ! DB::table('dnd_race_features')->where($key)->exists();
@@ -228,6 +223,40 @@ class RulesCsvSeeder extends Seeder
         ]);
 
         $this->save('dnd_backgrounds', $key, $data);
+    }
+
+    private function saveToolGrant(array $row): void
+    {
+        $key = $this->validate($row, [
+            'ruleset' => ['required', Rule::in(self::RULESETS)],
+            'slug' => ['required', 'alpha_dash', 'max:100'],
+        ]);
+        $isNew = ! DB::table('dnd_tool_grants')->where($key)->exists();
+
+        $data = $this->validate($row, [
+            'applies_to' => ['sometimes', Rule::in(['always', 'starting', 'multiclass'])],
+            'choose' => ['sometimes', 'integer', 'between:0,20'],
+            'tools' => [$this->requiredIf($isNew), 'string'],
+        ]);
+
+        if (isset($row['class_slug']) === isset($row['race_slug'])) {
+            $this->fail('fill in class_slug or race_slug, one of the two');
+        }
+        // Both are written, so a row that moves from a class to a race doesn't keep the old one.
+        $data['class_id'] = isset($row['class_slug']) ? $this->classId($row) : null;
+        $data['race_id'] = isset($row['race_slug']) ? $this->raceId($row) : null;
+
+        if (isset($data['tools'])) {
+            $tools = preg_split('/\s+/', $data['tools']);
+            // Checked against our own list: the item catalog may not be synced yet.
+            $known = [...array_column(ToolGroup::cases(), 'value'), ...ToolGroup::Any->slugs()];
+            if ($unknown = array_diff($tools, $known)) {
+                $this->fail('unknown tool "'.implode('", "', $unknown).'" (see App\Enums\ToolGroup)');
+            }
+            $data['tools'] = json_encode($tools);
+        }
+
+        $this->save('dnd_tool_grants', $key, $data);
     }
 
     // ---------------------------------------------------------------- shared helpers
@@ -305,7 +334,7 @@ class RulesCsvSeeder extends Seeder
     // CSV cells are always text; these columns are integers in the database.
     // (Only these: "ruleset" looks like a number but is a text column, and Postgres refuses
     // to compare text with an integer.)
-    private const INTEGER_COLUMNS = ['hit_die', 'subclass_level', 'class_level'];
+    private const INTEGER_COLUMNS = ['hit_die', 'subclass_level', 'class_level', 'choose'];
 
     /**
      * Validates only the listed columns and returns them. Any other column in the row is
@@ -342,6 +371,20 @@ class RulesCsvSeeder extends Seeder
             ->where(['ruleset' => $parent['ruleset'], 'slug' => $parent['class_slug']])
             ->value('class_id')
             ?? $this->fail("unknown class \"{$parent['class_slug']}\" in ruleset {$parent['ruleset']} (add it to classes.csv first)");
+    }
+
+    // The same for races, via "ruleset" + "race_slug".
+    private function raceId(array $row): int
+    {
+        $parent = $this->validate($row, [
+            'ruleset' => ['required', Rule::in(self::RULESETS)],
+            'race_slug' => ['required', 'alpha_dash'],
+        ]);
+
+        return DB::table('dnd_races')
+            ->where(['ruleset' => $parent['ruleset'], 'slug' => $parent['race_slug']])
+            ->value('race_id')
+            ?? $this->fail("unknown race \"{$parent['race_slug']}\" in ruleset {$parent['ruleset']} (add it to races.csv first)");
     }
 
     /**

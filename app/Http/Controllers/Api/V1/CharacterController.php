@@ -77,13 +77,22 @@ class CharacterController extends Controller
     {
         // One transaction: the total level and the extra classes only make sense together.
         DB::transaction(function () use ($request, $character): void {
-            $character->update($request->safe()->except('multiclasses'));
+            $character->update($request->safe()->except(['multiclasses', 'tool_choices']));
 
             // The request carries the complete list, so replacing it covers adding, removing and
             // levelling in one go. Nothing else points at these rows, so new ids don't matter.
             if ($request->has('multiclasses')) {
                 $character->multiclasses()->delete();
                 $character->multiclasses()->createMany($request->validated('multiclasses'));
+            }
+
+            // Each grant sent has its complete list of picks; grants not sent keep theirs.
+            foreach ($request->validated('tool_choices', []) as $choice) {
+                $character->toolChoices()->where('tool_grant_id', $choice['grant_id'])->delete();
+                $character->toolChoices()->createMany(array_map(
+                    fn (int $itemId) => ['tool_grant_id' => $choice['grant_id'], 'item_id' => $itemId],
+                    $choice['item_ids'],
+                ));
             }
         });
 
@@ -128,6 +137,11 @@ class CharacterController extends Controller
             'subclass.features' => fn ($q) => $q->orderBy('subclass_feature_id'),
             'multiclasses.dndClass.features' => fn ($q) => $q->orderBy('class_feature_id'),
             'multiclasses.subclass.features' => fn ($q) => $q->orderBy('subclass_feature_id'),
+            'race.toolGrants',
+            'race.parent.toolGrants',
+            'dndClass.toolGrants',
+            'multiclasses.dndClass.toolGrants',
+            'toolChoices',
         ]);
 
         return new CharacterSheetResource($character);

@@ -173,4 +173,33 @@ class RulesCsvSeederTest extends TestCase
         // The transaction rolled back line 2 as well.
         $this->assertDatabaseMissing('dnd_backgrounds', ['slug' => 'sailor']);
     }
+
+    public function test_tool_rows_name_a_class_or_a_race_and_only_known_tools(): void
+    {
+        $header = "ruleset,slug,class_slug,race_slug,applies_to,choose,tools\n";
+        foreach ([
+            '2014,x,bard,dwarf,always,1,instruments' => 'one of the two',
+            '2014,x,,,always,1,instruments' => 'one of the two',
+            '2014,x,bard,,always,1,kazoo' => 'unknown tool "kazoo"',
+            '2014,x,bard,,sometimes,1,lute' => 'applies to',
+            '2014,x,,ent,always,1,lute' => 'unknown race "ent"',
+        ] as $row => $problem) {
+            $this->csv('tool_proficiencies.csv', $header.$row);
+            try {
+                $this->runSeeder();
+                $this->fail("Accepted: {$row}");
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('tool_proficiencies.csv line 2', $e->getMessage());
+                $this->assertStringContainsString($problem, $e->getMessage());
+            }
+        }
+
+        // Running twice updates the row instead of adding another.
+        foreach ([1, 2] as $choose) {
+            $this->csv('tool_proficiencies.csv', $header."2014,x,bard,,always,{$choose},lute drum");
+            $this->runSeeder();
+        }
+        $row = DB::table('dnd_tool_grants')->sole();
+        $this->assertSame([2, ['lute', 'drum']], [$row->choose, json_decode($row->tools)]);
+    }
 }

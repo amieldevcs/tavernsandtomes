@@ -4,14 +4,17 @@ namespace App\Models;
 
 use App\Models\Rules\DndClass;
 use App\Models\Rules\DndClassFeature;
+use App\Models\Rules\DndItem;
 use App\Models\Rules\DndRace;
 use App\Models\Rules\DndRaceFeature;
 use App\Models\Rules\DndSubclass;
 use App\Models\Rules\DndSubclassFeature;
+use App\Models\Rules\DndToolGrant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 // A player's hero in one campaign. Created through the step form in the web app
 // (character, skills; starting items and abilities come later).
@@ -99,6 +102,13 @@ class Character extends Model
     public function notes(): HasMany
     {
         return $this->hasMany(CharacterNote::class, 'character_id');
+    }
+
+    // Tools picked where the race or class gives a choice. Read them through toolProficiencies(),
+    // which leaves out picks of a class or race the character no longer has.
+    public function toolChoices(): HasMany
+    {
+        return $this->hasMany(CharacterToolChoice::class, 'character_id');
     }
 
     /**
@@ -248,6 +258,56 @@ class Character extends Model
         $max = $this->maxHitPoints();
 
         return $max === null ? null : min($this->current_hit_points ?? $max, $max);
+    }
+
+    /**
+     * Where the character's tool proficiencies come from: race first, then class by class.
+     *
+     * "tools" is what they have: everything on a fixed grant, or the picks made so far when there
+     * is something to choose. "options" is what a choice can be made from (empty when fixed).
+     *
+     * @return Collection<int, array{grant: DndToolGrant, source: string, tools: Collection, options: Collection}>
+     */
+    public function toolProficiencies(): Collection
+    {
+        $race = collect([$this->race?->parent, $this->race])->filter()
+            ->flatMap(fn (DndRace $r) => $r->toolGrants->map(fn (DndToolGrant $g) => ['grant' => $g, 'source' => $r->race_name]));
+
+        // Position 0 is the starting class; an extra class gives fewer tools.
+        $classes = $this->classLevels()->pluck('class')->filter()->values()
+            ->flatMap(fn (DndClass $class, int $i) => $class->toolGrants
+                ->whereIn('applies_to', ['always', $i === 0 ? 'starting' : 'multiclass'])
+                ->map(fn (DndToolGrant $g) => ['grant' => $g, 'source' => $class->class_name]));
+
+        $entries = $race->concat($classes)->values();
+        if ($entries->isEmpty()) {
+            return $entries;
+        }
+
+        // One query for every tool on the page.
+        $items = DndItem::where('ruleset', $this->race->ruleset)
+            ->whereIn('slug', $entries->flatMap(fn (array $e) => $e['grant']->slugs())->unique())
+            ->orderBy('item_name')
+            ->get(['item_id', 'slug', 'item_name']);
+
+        return $entries->map(function (array $entry) use ($items): array {
+            $grant = $entry['grant'];
+            $listed = $items->whereIn('slug', $grant->slugs())->values()
+                ->map(fn (DndItem $item) => ['id' => $item->item_id, 'name' => $item->item_name]);
+
+            if ($grant->choose > 0) {
+                $picked = $this->toolChoices->where('tool_grant_id', $grant->tool_grant_id)->pluck('item_id');
+
+                return [...$entry, 'tools' => $listed->whereIn('id', $picked)->values(), 'options' => $listed];
+            }
+
+            // The catalog is synced separately (dnd:sync-rules). Until then a fixed tool is shown
+            // by its slug, because leaving it out would say the character doesn't have it.
+            $unknown = collect($grant->slugs())->diff($items->pluck('slug'))
+                ->map(fn (string $slug) => ['id' => null, 'name' => Str::headline($slug)]);
+
+            return [...$entry, 'tools' => $listed->concat($unknown)->values(), 'options' => collect()];
+        });
     }
 
     /**

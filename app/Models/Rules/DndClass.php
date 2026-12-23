@@ -33,6 +33,12 @@ class DndClass extends Model
         return $this->hasMany(DndClassFeature::class, 'class_id', 'class_id');
     }
 
+    // Tools the class gives (dnd_tool_grants).
+    public function toolGrants(): HasMany
+    {
+        return $this->hasMany(DndToolGrant::class, 'class_id', 'class_id')->orderBy('tool_grant_id');
+    }
+
     // The class's spell list (pivot table dnd_class_spells).
     public function spells(): BelongsToMany
     {
