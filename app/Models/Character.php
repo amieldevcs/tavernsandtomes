@@ -10,6 +10,7 @@ use App\Models\Rules\DndRaceFeature;
 use App\Models\Rules\DndSubclass;
 use App\Models\Rules\DndSubclassFeature;
 use App\Models\Rules\DndToolGrant;
+use App\Services\Dnd\StartingEquipment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -109,6 +110,30 @@ class Character extends Model
     public function toolChoices(): HasMany
     {
         return $this->hasMany(CharacterToolChoice::class, 'character_id');
+    }
+
+    // Everything they own.
+    public function items(): HasMany
+    {
+        return $this->hasMany(CharacterItem::class, 'character_id')->orderBy('id');
+    }
+
+    /**
+     * Gives the chosen starting items and gold. Call it inside a transaction.
+     *
+     * @param  list<array{choice: int|string, option: string, picks?: list<int|string>|null}>  $chosen
+     *
+     * @throws \Illuminate\Validation\ValidationException when a choice is missing or wrong
+     */
+    public function giveStartingEquipment(array $chosen): void
+    {
+        $given = (new StartingEquipment($this))->resolve($chosen);
+
+        foreach ($given['items'] as $itemId => $quantity) {
+            $this->items()->create(['item_id' => $itemId, 'quantity' => $quantity]);
+        }
+        // Not fillable, so a request can't give itself money.
+        $this->forceFill(['money_cp' => $given['gold'] * 100])->save();
     }
 
     /**

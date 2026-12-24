@@ -12,7 +12,7 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ### What's being worked on
 
-Character proficiencies: the armor, shields and weapons a character is trained with now come from their race, classes and subclasses, with separate rules for 2014, 2024 and extra classes. Next are the starting items each class gives.
+Character proficiencies: the armor, shields and weapons a character is trained with now come from their race, classes and subclasses, with separate rules for 2014, 2024 and extra classes. Each class also has its starting items, which a player chooses while creating a character or later on the sheet, and characters now own items and gold and can equip them.
 
 ## Technology Stack
 
@@ -223,6 +223,8 @@ One file per table, header row first. Each file is optional.
 | `race_features.csv` | ruleset, race_slug, feature_name, description |
 | `backgrounds.csv` | ruleset, slug, background_name, background_description, source |
 | `tool_proficiencies.csv` | ruleset, slug, class_slug or race_slug, applies_to (always / starting / multiclass), choose (0 = all), tools (item slugs or `artisan-tools`, `instruments`, `any-tool`, with spaces between) |
+| `equipment_packs.csv` | ruleset, slug, pack_name, items (item slugs with spaces between, `torch*10` = ten) |
+| `starting_equipment.csv` | ruleset, class_slug, choice (number), option (`a`, `b`...), if_proficient (1 = only with proficiency), gold, items (item slugs, packs, or `pick:martial` to let the player pick from a group; see `StartingItemGroup`) |
 | `equipment_proficiencies.csv` | ruleset, slug, class_slug (plus subclass_slug for a subclass) or race_slug, applies_to (always / starting / multiclass), armor (`light-armor`, `medium-armor`, `heavy-armor`, `shield`), weapons (`simple`, `martial`, `martial-light`, `martial-finesse-light` or item slugs, with spaces between) |
 
 - A row whose key already exists **updates** that row; otherwise it's **added**. The key is ruleset + slug (features: parent + name, plus level for class/subclass features).
@@ -249,11 +251,12 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 | Invitations | `GET/POST /campaigns/{campaign}/invitations`, `DELETE /campaigns/{campaign}/invitations/{invitation}`, `GET /invitations/{token}`, `POST /invitations/{token}/accept`, `POST /invitations/{token}/decline` |
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all` |
 | Characters | `POST /campaigns/{campaign}/characters`, `GET/PATCH /characters/{character}`, `POST /characters/{character}/pictures` |
+| Character items | `POST /characters/{character}/starting-equipment`, `PATCH /characters/{character}/items/{item}` |
 | Diary | `GET/POST /characters/{character}/notes`, `PATCH/DELETE /characters/{character}/notes/{note}` |
 | Game sessions | `GET/POST /campaigns/{campaign}/game-sessions`, `GET/PATCH/DELETE /game-sessions/{game_session}`, `POST /game-sessions/{game_session}/finish` |
 | Session log | `GET/POST /game-sessions/{game_session}/events`, `PATCH/DELETE /game-sessions/{game_session}/events/{event}`, `PUT /game-sessions/{game_session}/events/order` |
 | NPCs and locations | `GET/POST /game-sessions/{game_session}/npcs`, `DELETE .../npcs/{npc}`, `GET/POST /game-sessions/{game_session}/locations`, `DELETE .../locations/{location}` |
-| Rules | `GET /rules/races?ruleset=2014`, `GET /rules/classes?ruleset=2014` (subclasses included) |
+| Rules | `GET /rules/races?ruleset=2014`, `GET /rules/classes?ruleset=2014` (subclasses included), `GET /rules/starting-equipment?class_id=1&race_id=2&subclass_id=3` |
 
 ## Project Goals
 
@@ -265,8 +268,8 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - AI-powered session summaries
 
 ## ✅ To-Do List
-- [ ] 📜 **Character Sheet** – Track stats, abilities, and backstory. *(Creation and the sheet are done; equipment and tools are next.)*
-- [ ] 🧳 **Backgrounds** – Pick a background and get its skills, tools and languages.
+- [ ] 📜 **Character Sheet** – Track stats, abilities, and backstory. *(Creation, the sheet, tools and starting items are done; adding and removing items is next.)*
+- [ ] 🧳 **Backgrounds** – Pick a background and get its skills, tools, languages and starting items.
 - [ ] 🗡️ **Weapon choices** – Let players pick the weapons a Hobgoblin, Kensei or Bladesinger chooses, and the 2024 Cleric's Protector order.
 - [ ] ❤️ **Bonus Hit Points** – Count traits and feats that add hit points (Hill Dwarf, Tough) in the maximum.
 - [ ] ✨ **Spell References** – Quick lookup for spells, including descriptions and effects. *(Spell data imported; lookup endpoints and UI to do.)*

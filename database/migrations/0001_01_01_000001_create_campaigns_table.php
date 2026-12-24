@@ -130,6 +130,9 @@ return new class extends Migration
             // class, level and constitution counts. Read it through Character::maxHitPoints().
             $table->unsignedSmallInteger('max_hit_points')->nullable();
 
+            // The character's own money, in copper pieces like item prices (1 gp = 100 cp).
+            $table->unsignedInteger('money_cp')->default(0);
+
             // Lists of keys the character is proficient in, e.g. ["str", "con"] and
             // ["athletics", "perception"]. JSON because they are short, variable-length
             // lists that are always read together with the character.

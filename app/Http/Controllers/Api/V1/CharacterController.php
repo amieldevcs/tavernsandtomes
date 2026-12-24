@@ -33,12 +33,18 @@ class CharacterController extends Controller
         try {
             $character = DB::transaction(function () use ($request, $campaign, &$stored): Character {
                 // The files are not columns: fill everything else, then store them separately.
-                $character = new Character($request->safe()->except(['character_image', 'profile_picture']));
+                $character = new Character($request->safe()->except(['character_image', 'profile_picture', 'starting_equipment']));
 
                 // Ownership comes from the session and the URL, never from the body.
                 $character->user_id = $request->user()->id;
                 $character->campaign_id = $campaign->campaign_id;
                 $character->save(); // first save gives us the id for the folder name
+
+                // Optional: without it the player can still choose on the sheet. A wrong choice
+                // throws a 422 here, and the transaction takes the character back.
+                if ($chosen = $request->validated('starting_equipment')) {
+                    $character->giveStartingEquipment($chosen);
+                }
 
                 // characters/{id}/... keeps one character's files together (easy to clean up).
                 // store() picks a random file name, so users can't overwrite each other's files.
@@ -64,7 +70,7 @@ class CharacterController extends Controller
     {
         Gate::authorize('view', $character);
 
-        return $this->sheet($character);
+        return CharacterSheetResource::for($character);
     }
 
     // PATCH /characters/{character} - change part of the sheet; only the fields sent are touched.
@@ -96,7 +102,7 @@ class CharacterController extends Controller
             }
         });
 
-        return $this->sheet($character);
+        return CharacterSheetResource::for($character);
     }
 
     // POST /characters/{character}/pictures (multipart/form-data) - replace one or both pictures.
@@ -123,34 +129,7 @@ class CharacterController extends Controller
         // array_filter: there is no old file when the character had no picture yet.
         Storage::disk('public')->delete(array_filter($replaced));
 
-        return $this->sheet($character);
-    }
-
-    private function sheet(Character $character): CharacterSheetResource
-    {
-        // Load everything the sheet reads up front, so Character::raceTraits() and friends
-        // don't trigger one query per relation. Ordered by id = the rules book's order.
-        $character->load([
-            'race.features' => fn ($q) => $q->orderBy('race_feature_id'),
-            'race.parent.features' => fn ($q) => $q->orderBy('race_feature_id'),
-            'dndClass.features' => fn ($q) => $q->orderBy('class_feature_id'),
-            'subclass.features' => fn ($q) => $q->orderBy('subclass_feature_id'),
-            'multiclasses.dndClass.features' => fn ($q) => $q->orderBy('class_feature_id'),
-            'multiclasses.subclass.features' => fn ($q) => $q->orderBy('subclass_feature_id'),
-            'race.toolGrants',
-            'race.parent.toolGrants',
-            'dndClass.toolGrants',
-            'multiclasses.dndClass.toolGrants',
-            'toolChoices',
-            'race.equipmentGrants',
-            'race.parent.equipmentGrants',
-            'dndClass.equipmentGrants',
-            'subclass.equipmentGrants',
-            'multiclasses.dndClass.equipmentGrants',
-            'multiclasses.subclass.equipmentGrants',
-        ]);
-
-        return new CharacterSheetResource($character);
+        return CharacterSheetResource::for($character);
     }
 
     /** @param array<int, string> $stored */

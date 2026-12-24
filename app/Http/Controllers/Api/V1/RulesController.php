@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Rules\DndClassResource;
 use App\Http\Resources\Rules\DndRaceResource;
+use App\Models\Character;
 use App\Models\Rules\DndClass;
 use App\Models\Rules\DndRace;
+use App\Services\Dnd\StartingEquipment;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Validation\Rule;
@@ -55,6 +58,21 @@ class RulesController extends Controller
                 ->orderBy('class_name')
                 ->get()
         );
+    }
+
+    // GET /rules/starting-equipment?class_id=1&race_id=2&subclass_id=3 - what a class starts with.
+    // Race and subclass matter for "if proficient" options: a Dwarf Cleric may take a warhammer.
+    public function startingEquipment(Request $request): JsonResponse
+    {
+        $ids = $request->validate([
+            'class_id' => ['required', 'integer', Rule::exists('dnd_classes', 'class_id')],
+            'race_id' => ['nullable', 'integer', Rule::exists('dnd_races', 'race_id')],
+            'subclass_id' => ['nullable', 'integer', Rule::exists('dnd_subclasses', 'subclass_id')
+                ->where('class_id', (int) $request->input('class_id'))],
+        ]);
+
+        // Never saved: it only carries the three ids to the rules.
+        return response()->json(['data' => (new StartingEquipment(new Character($ids)))->choices()]);
     }
 
     // Same choices as campaigns.ruleset. A bad value is a 422, not an empty list, so a typo

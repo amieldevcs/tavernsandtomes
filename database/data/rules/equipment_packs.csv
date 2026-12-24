@@ -1,0 +1,14 @@
+ruleset,slug,pack_name,items
+2014,burglars-pack,Burglar's Pack,backpack ball-bearings-bag-of-1000 string-10-feet bell candle*5 crowbar hammer piton*10 lantern-hooded oil-flask*2 rations-1-day*5 tinderbox waterskin rope-hempen-50-feet
+2014,diplomats-pack,Diplomat's Pack,chest case-map-or-scroll*2 clothes-fine ink-1-ounce-bottle ink-pen lamp oil-flask*2 paper-one-sheet*5 perfume-vial sealing-wax soap
+2014,dungeoneers-pack,Dungeoneer's Pack,backpack crowbar hammer piton*10 torch*10 tinderbox rations-1-day*10 waterskin rope-hempen-50-feet
+2014,entertainers-pack,Entertainer's Pack,backpack bedroll clothes-costume*2 candle*5 rations-1-day*5 waterskin disguise-kit
+2014,explorers-pack,Explorer's Pack,backpack bedroll mess-kit tinderbox torch*10 rations-1-day*10 waterskin rope-hempen-50-feet
+2014,priests-pack,Priest's Pack,backpack blanket candle*10 tinderbox alms-box block-of-incense*2 censer vestments rations-1-day*2 waterskin
+2014,scholars-pack,Scholar's Pack,backpack book ink-1-ounce-bottle ink-pen parchment-one-sheet*10 little-bag-of-sand small-knife
+2024,burglars-pack,Burglar's Pack,backpack ball-bearings bell candle*10 crowbar lantern-hooded oil*7 rations*5 rope tinderbox waterskin
+2024,dungeoneers-pack,Dungeoneer's Pack,backpack caltrops crowbar oil*2 rations*10 rope tinderbox torch*10 waterskin
+2024,entertainers-pack,Entertainer's Pack,backpack bedroll bell lantern-bullseye costume*3 mirror oil*8 rations*9 tinderbox waterskin
+2024,explorers-pack,Explorer's Pack,backpack bedroll oil*2 rations*10 rope tinderbox torch*10 waterskin
+2024,priests-pack,Priest's Pack,backpack blanket holy-water lamp rations*7 robe tinderbox
+2024,scholars-pack,Scholar's Pack,backpack book ink ink-pen lamp oil*10 parchment*10 tinderbox

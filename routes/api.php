@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\CampaignController;
 use App\Http\Controllers\Api\V1\CharacterController;
+use App\Http\Controllers\Api\V1\CharacterItemController;
 use App\Http\Controllers\Api\V1\CharacterNoteController;
 use App\Http\Controllers\Api\V1\GameSessionController;
 use App\Http\Controllers\Api\V1\GameSessionEventController;
@@ -55,6 +56,7 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
         // Global rules data (races, classes + subclasses) for pickers. ?ruleset=2014|2024
         Route::get('rules/races', [RulesController::class, 'races']);
         Route::get('rules/classes', [RulesController::class, 'classes']);
+        Route::get('rules/starting-equipment', [RulesController::class, 'startingEquipment']);
 
         // Character creation (the step form). Nested under the campaign because a
         // character always plays in one campaign.
@@ -65,6 +67,11 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
         Route::patch('characters/{character}', [CharacterController::class, 'update']);
         // POST, not PATCH: PHP only reads uploaded files from a POST request.
         Route::post('characters/{character}/pictures', [CharacterController::class, 'updatePictures']);
+
+        // Items. scopeBindings(): {item} is looked up INSIDE this character only, otherwise 404.
+        Route::post('characters/{character}/starting-equipment', [CharacterItemController::class, 'storeStarting']);
+        Route::patch('characters/{character}/items/{item}', [CharacterItemController::class, 'update'])
+            ->scopeBindings();
 
         // Diary entries: private to the character's player.
         // scoped(): {note} is looked up INSIDE this character only, otherwise 404.
