@@ -1,0 +1,64 @@
+ruleset,slug,class_slug,subclass_slug,race_slug,applies_to,armor,weapons
+2014,artificer,artificer,,,starting,light-armor medium-armor shield,simple
+2014,artificer-multiclass,artificer,,,multiclass,light-armor medium-armor shield,
+2014,barbarian,barbarian,,,starting,light-armor medium-armor shield,simple martial
+2014,barbarian-multiclass,barbarian,,,multiclass,shield,simple martial
+2014,bard,bard,,,starting,light-armor,simple crossbow-hand longsword rapier shortsword
+2014,bard-multiclass,bard,,,multiclass,light-armor,
+2014,cleric,cleric,,,starting,light-armor medium-armor shield,simple
+2014,cleric-multiclass,cleric,,,multiclass,light-armor medium-armor shield,
+2014,druid,druid,,,starting,light-armor medium-armor shield,club dagger dart javelin mace quarterstaff scimitar sickle sling spear
+2014,druid-multiclass,druid,,,multiclass,light-armor medium-armor shield,
+2014,fighter,fighter,,,starting,light-armor medium-armor heavy-armor shield,simple martial
+2014,fighter-multiclass,fighter,,,multiclass,light-armor medium-armor shield,simple martial
+2014,monk,monk,,,always,,simple shortsword
+2014,paladin,paladin,,,starting,light-armor medium-armor heavy-armor shield,simple martial
+2014,paladin-multiclass,paladin,,,multiclass,light-armor medium-armor shield,simple martial
+2014,ranger,ranger,,,always,light-armor medium-armor shield,simple martial
+2014,rogue,rogue,,,starting,light-armor,simple crossbow-hand longsword rapier shortsword
+2014,rogue-multiclass,rogue,,,multiclass,light-armor,
+2014,sorcerer,sorcerer,,,starting,,dagger dart sling quarterstaff crossbow-light
+2014,warlock,warlock,,,always,light-armor,simple
+2014,wizard,wizard,,,starting,,dagger dart sling quarterstaff crossbow-light
+2014,artificer-armorer,artificer,armorer,,always,heavy-armor,
+2014,artificer-battle-smith,artificer,battle-smith,,always,,martial
+2014,bard-swords,bard,swords,,always,medium-armor,scimitar
+2014,bard-valor,bard,valor,,always,medium-armor shield,martial
+2014,cleric-death,cleric,death,,always,,martial
+2014,cleric-forge,cleric,forge,,always,heavy-armor,
+2014,cleric-life,cleric,life,,always,heavy-armor,
+2014,cleric-nature,cleric,nature,,always,heavy-armor,
+2014,cleric-order,cleric,order,,always,heavy-armor,
+2014,cleric-tempest,cleric,tempest,,always,heavy-armor,martial
+2014,cleric-war,cleric,war,,always,heavy-armor,martial
+2014,warlock-hexblade,warlock,hexblade,,always,medium-armor shield,martial
+2014,wizard-bladesinging,wizard,bladesinging,,always,light-armor,
+2014,dwarf,,,dwarf,always,,battleaxe handaxe light-hammer warhammer
+2014,dwarf-mountain,,,dwarf-mountain,always,light-armor medium-armor,
+2014,elf-drow,,,elf-drow,always,,rapier shortsword crossbow-hand
+2014,elf-high,,,elf-high,always,,longsword shortsword longbow shortbow
+2014,elf-sea,,,elf-sea,always,,spear trident crossbow-light net
+2014,elf-wood,,,elf-wood,always,,longsword shortsword longbow shortbow
+2014,gith-githyanki,,,gith-githyanki,always,light-armor medium-armor,shortsword longsword greatsword
+2014,hobgoblin,,,hobgoblin,always,light-armor,
+2024,barbarian,barbarian,,,starting,light-armor medium-armor shield,simple martial
+2024,barbarian-multiclass,barbarian,,,multiclass,shield,martial
+2024,bard,bard,,,starting,light-armor,simple
+2024,bard-multiclass,bard,,,multiclass,light-armor,
+2024,cleric,cleric,,,starting,light-armor medium-armor shield,simple
+2024,cleric-multiclass,cleric,,,multiclass,light-armor medium-armor shield,
+2024,druid,druid,,,starting,light-armor shield,simple
+2024,druid-multiclass,druid,,,multiclass,light-armor shield,
+2024,fighter,fighter,,,starting,light-armor medium-armor heavy-armor shield,simple martial
+2024,fighter-multiclass,fighter,,,multiclass,light-armor medium-armor shield,martial
+2024,monk,monk,,,starting,,simple martial-light
+2024,paladin,paladin,,,starting,light-armor medium-armor heavy-armor shield,simple martial
+2024,paladin-multiclass,paladin,,,multiclass,light-armor medium-armor shield,martial
+2024,ranger,ranger,,,starting,light-armor medium-armor shield,simple martial
+2024,ranger-multiclass,ranger,,,multiclass,light-armor medium-armor shield,martial
+2024,rogue,rogue,,,starting,light-armor,simple martial-finesse-light
+2024,rogue-multiclass,rogue,,,multiclass,light-armor,
+2024,sorcerer,sorcerer,,,starting,,simple
+2024,warlock,warlock,,,starting,light-armor,simple
+2024,warlock-multiclass,warlock,,,multiclass,light-armor,
+2024,wizard,wizard,,,starting,,simple

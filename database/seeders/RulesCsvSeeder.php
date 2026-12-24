@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Enums\StartingItemGroup;
 use App\Enums\ToolGroup;
+use App\Enums\WeaponGroup;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -40,6 +42,11 @@ use SplFileObject;
  *  backgrounds.csv       ruleset, slug, background_name, background_description, source
  *  tool_proficiencies.csv ruleset, slug, class_slug OR race_slug, applies_to, choose, tools
  *                        (tools: item slugs and/or groups with spaces between; choose 0 = all of them)
+ *  equipment_proficiencies.csv ruleset, slug, class_slug (+ subclass_slug) OR race_slug, applies_to,
+ *                        armor, weapons (item categories, and WeaponGroup names and/or item slugs)
+ *  equipment_packs.csv   ruleset, slug, pack_name, items ("torch*10" = ten torches)
+ *  starting_equipment.csv ruleset, class_slug, choice, option, if_proficient, gold, items
+ *                        (item slugs, packs, or pick:<StartingItemGroup>)
  *
  * Every row is validated. A bad row stops the whole seed with "<file> line <n>: <problem>",
  * and nothing from that run is saved (one transaction), so a typo never half-loads the data.
@@ -74,6 +81,9 @@ class RulesCsvSeeder extends Seeder
             $this->import('race_features.csv', fn (array $row) => $this->saveRaceFeature($row));
             $this->import('backgrounds.csv', fn (array $row) => $this->saveBackground($row));
             $this->import('tool_proficiencies.csv', fn (array $row) => $this->saveToolGrant($row));
+            $this->import('equipment_proficiencies.csv', fn (array $row) => $this->saveEquipmentGrant($row));
+            $this->import('equipment_packs.csv', fn (array $row) => $this->saveEquipmentPack($row));
+            $this->import('starting_equipment.csv', fn (array $row) => $this->saveStartingEquipment($row));
         });
     }
 
@@ -139,11 +149,7 @@ class RulesCsvSeeder extends Seeder
     private function saveSubclassFeature(array $row): void
     {
         $classId = $this->classId($row);
-        $sub = $this->validate($row, ['subclass_slug' => ['required', 'alpha_dash']]);
-        $subclassId = DB::table('dnd_subclasses')
-            ->where(['class_id' => $classId, 'slug' => $sub['subclass_slug']])
-            ->value('subclass_id')
-            ?? $this->fail("unknown subclass \"{$sub['subclass_slug']}\" for class \"{$row['class_slug']}\" (add it to subclasses.csv first)");
+        $subclassId = $this->subclassId($row, $classId);
 
         $key = ['subclass_id' => $subclassId] + $this->validate($row, [
             'feature_name' => ['required', 'string', 'max:150'],
@@ -259,7 +265,139 @@ class RulesCsvSeeder extends Seeder
         $this->save('dnd_tool_grants', $key, $data);
     }
 
+    private function saveEquipmentGrant(array $row): void
+    {
+        $key = $this->validate($row, [
+            'ruleset' => ['required', Rule::in(self::RULESETS)],
+            'slug' => ['required', 'alpha_dash', 'max:100'],
+        ]);
+        $isNew = ! DB::table('dnd_equipment_grants')->where($key)->exists();
+
+        $data = $this->validate($row, [
+            'applies_to' => ['sometimes', Rule::in(['always', 'starting', 'multiclass'])],
+            'armor' => ['sometimes', 'nullable', 'string'],
+            'weapons' => ['sometimes', 'nullable', 'string'],
+        ]);
+
+        if (isset($row['class_slug']) === isset($row['race_slug'])) {
+            $this->fail('fill in class_slug or race_slug, one of the two');
+        }
+        $classId = isset($row['class_slug']) ? $this->classId($row) : null;
+        $subclassId = isset($row['subclass_slug'])
+            ? $this->subclassId($row, $classId ?? $this->fail('subclass_slug also needs class_slug'))
+            : null;
+        // All three are written, so a row that moves doesn't keep the old one.
+        $data['class_id'] = $subclassId === null ? $classId : null;
+        $data['subclass_id'] = $subclassId;
+        $data['race_id'] = isset($row['race_slug']) ? $this->raceId($row) : null;
+
+        if (array_key_exists('armor', $data) || $isNew) {
+            $armor = $this->words($data['armor'] ?? null);
+            if ($unknown = array_diff($armor, ['light-armor', 'medium-armor', 'heavy-armor', 'shield'])) {
+                $this->fail('unknown armor "'.implode('", "', $unknown).'"');
+            }
+            $data['armor'] = json_encode($armor);
+        }
+        if (array_key_exists('weapons', $data) || $isNew) {
+            $weapons = $this->words($data['weapons'] ?? null);
+            // The catalog may not be synced yet, so weapons are checked against items.csv, which has
+            // a description for every normal weapon.
+            $known = [...array_column(WeaponGroup::cases(), 'value'), ...$this->itemSlugs()];
+            if ($unknown = array_diff($weapons, $known)) {
+                $this->fail('unknown weapon "'.implode('", "', $unknown).'" (see App\Enums\WeaponGroup and items.csv)');
+            }
+            $data['weapons'] = json_encode($weapons);
+        }
+
+        $this->save('dnd_equipment_grants', $key, $data);
+    }
+
+    private function saveEquipmentPack(array $row): void
+    {
+        $key = $this->validate($row, [
+            'ruleset' => ['required', Rule::in(self::RULESETS)],
+            'slug' => ['required', 'alpha_dash', 'max:100'],
+        ]);
+        $isNew = ! DB::table('dnd_equipment_packs')->where($key)->exists();
+
+        $data = $this->validate($row, [
+            'pack_name' => [$this->requiredIf($isNew), 'string', 'max:100'],
+            'items' => [$this->requiredIf($isNew), 'string'],
+        ]);
+        if (isset($data['items'])) {
+            $data['items'] = json_encode($this->itemList($data['items']));
+        }
+
+        $this->save('dnd_equipment_packs', $key, $data);
+    }
+
+    private function saveStartingEquipment(array $row): void
+    {
+        $key = ['class_id' => $this->classId($row)] + $this->validate($row, [
+            'choice' => ['required', 'integer', 'between:1,20'],
+            'option' => ['required', 'string', 'size:1'],
+        ]);
+        $isNew = ! DB::table('dnd_starting_equipment')->where($key)->exists();
+
+        $data = $this->validate($row, [
+            'if_proficient' => ['sometimes', 'boolean'],
+            'gold' => ['sometimes', 'integer', 'between:0,10000'],
+            'items' => ['sometimes', 'nullable', 'string'],
+        ]);
+        if (isset($data['if_proficient'])) {
+            $data['if_proficient'] = filter_var($data['if_proficient'], FILTER_VALIDATE_BOOLEAN);
+        }
+        if (array_key_exists('items', $data) || $isNew) {
+            $items = $this->itemList($data['items'] ?? null);
+            // Item slugs can't be checked here: the catalog is synced after the seeders. Groups can.
+            foreach ($items as $entry) {
+                if (preg_match('/^pick:([^*]+)/', $entry, $m) && StartingItemGroup::tryFrom($m[1]) === null) {
+                    $this->fail("unknown group \"{$m[1]}\" (see App\\Enums\\StartingItemGroup)");
+                }
+            }
+            $data['items'] = json_encode($items);
+        }
+
+        $this->save('dnd_starting_equipment', $key, $data);
+    }
+
     // ---------------------------------------------------------------- shared helpers
+
+    // "torch*10 rope" -> ["torch*10", "rope"], refusing anything that isn't slug or slug*number.
+    /** @return list<string> */
+    private function itemList(?string $cell): array
+    {
+        $items = $this->words($cell);
+        if ($wrong = preg_grep('/^(pick:)?[a-z0-9-]+(\*[1-9]\d*)?$/', $items, PREG_GREP_INVERT)) {
+            $this->fail('can\'t read "'.implode('", "', $wrong).'" (write slug or slug*10)');
+        }
+
+        return $items;
+    }
+
+    // "simple  longsword" -> ["simple", "longsword"]; an empty cell is an empty list.
+    /** @return list<string> */
+    private function words(?string $cell): array
+    {
+        return preg_split('/\s+/', $cell ?? '', flags: PREG_SPLIT_NO_EMPTY);
+    }
+
+    /** @var list<string>|null */
+    private ?array $itemSlugs = null;
+
+    // Always the real items.csv, also when a test points $path at its own files.
+    /** @return list<string> */
+    private function itemSlugs(): array
+    {
+        if ($this->itemSlugs === null) {
+            $csv = new SplFileObject(database_path('data/rules/items.csv'));
+            $csv->setFlags(SplFileObject::READ_CSV | SplFileObject::SKIP_EMPTY | SplFileObject::READ_AHEAD);
+            // Column 2 is the slug.
+            $this->itemSlugs = array_column(iterator_to_array($csv, false), 1);
+        }
+
+        return $this->itemSlugs;
+    }
 
     /**
      * Reads one CSV file and hands each row to $handler as [column => value].
@@ -334,7 +472,7 @@ class RulesCsvSeeder extends Seeder
     // CSV cells are always text; these columns are integers in the database.
     // (Only these: "ruleset" looks like a number but is a text column, and Postgres refuses
     // to compare text with an integer.)
-    private const INTEGER_COLUMNS = ['hit_die', 'subclass_level', 'class_level', 'choose'];
+    private const INTEGER_COLUMNS = ['hit_die', 'subclass_level', 'class_level', 'choose', 'choice', 'gold'];
 
     /**
      * Validates only the listed columns and returns them. Any other column in the row is
@@ -371,6 +509,17 @@ class RulesCsvSeeder extends Seeder
             ->where(['ruleset' => $parent['ruleset'], 'slug' => $parent['class_slug']])
             ->value('class_id')
             ?? $this->fail("unknown class \"{$parent['class_slug']}\" in ruleset {$parent['ruleset']} (add it to classes.csv first)");
+    }
+
+    // A subclass of that class, via "subclass_slug".
+    private function subclassId(array $row, int $classId): int
+    {
+        $slug = $this->validate($row, ['subclass_slug' => ['required', 'alpha_dash']])['subclass_slug'];
+
+        return DB::table('dnd_subclasses')
+            ->where(['class_id' => $classId, 'slug' => $slug])
+            ->value('subclass_id')
+            ?? $this->fail("unknown subclass \"{$slug}\" for class \"{$row['class_slug']}\" (add it to subclasses.csv first)");
     }
 
     // The same for races, via "ruleset" + "race_slug".

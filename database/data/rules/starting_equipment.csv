@@ -1,0 +1,114 @@
+ruleset,class_slug,choice,option,if_proficient,gold,items
+2014,artificer,1,a,,,pick:simple*2
+2014,artificer,2,a,,,crossbow-light crossbow-bolt*20
+2014,artificer,3,a,,,studded-leather-armor
+2014,artificer,3,b,,,scale-mail
+2014,artificer,4,a,,,thieves-tools dungeoneers-pack
+2014,barbarian,1,a,,,greataxe
+2014,barbarian,1,b,,,pick:martial-melee
+2014,barbarian,2,a,,,handaxe*2
+2014,barbarian,2,b,,,pick:simple
+2014,barbarian,3,a,,,explorers-pack javelin*4
+2014,bard,1,a,,,rapier
+2014,bard,1,b,,,longsword
+2014,bard,1,c,,,pick:simple
+2014,bard,2,a,,,diplomats-pack
+2014,bard,2,b,,,entertainers-pack
+2014,bard,3,a,,,pick:instruments
+2014,bard,4,a,,,leather-armor dagger
+2014,cleric,1,a,,,mace
+2014,cleric,1,b,1,,warhammer
+2014,cleric,2,a,,,scale-mail
+2014,cleric,2,b,,,leather-armor
+2014,cleric,2,c,1,,chain-mail
+2014,cleric,3,a,,,crossbow-light crossbow-bolt*20
+2014,cleric,3,b,,,pick:simple
+2014,cleric,4,a,,,priests-pack
+2014,cleric,4,b,,,explorers-pack
+2014,cleric,5,a,,,shield pick:holy-symbol
+2014,druid,1,a,,,shield
+2014,druid,1,b,,,pick:simple
+2014,druid,2,a,,,scimitar
+2014,druid,2,b,,,pick:simple-melee
+2014,druid,3,a,,,leather-armor explorers-pack pick:druidic-focus
+2014,fighter,1,a,,,chain-mail
+2014,fighter,1,b,,,leather-armor longbow arrow*20
+2014,fighter,2,a,,,pick:martial shield
+2014,fighter,2,b,,,pick:martial*2
+2014,fighter,3,a,,,crossbow-light crossbow-bolt*20
+2014,fighter,3,b,,,handaxe*2
+2014,fighter,4,a,,,dungeoneers-pack
+2014,fighter,4,b,,,explorers-pack
+2014,monk,1,a,,,shortsword
+2014,monk,1,b,,,pick:simple
+2014,monk,2,a,,,dungeoneers-pack
+2014,monk,2,b,,,explorers-pack
+2014,monk,3,a,,,dart*10
+2014,paladin,1,a,,,pick:martial shield
+2014,paladin,1,b,,,pick:martial*2
+2014,paladin,2,a,,,javelin*5
+2014,paladin,2,b,,,pick:simple-melee
+2014,paladin,3,a,,,priests-pack
+2014,paladin,3,b,,,explorers-pack
+2014,paladin,4,a,,,chain-mail pick:holy-symbol
+2014,ranger,1,a,,,scale-mail
+2014,ranger,1,b,,,leather-armor
+2014,ranger,2,a,,,shortsword*2
+2014,ranger,2,b,,,pick:simple-melee*2
+2014,ranger,3,a,,,dungeoneers-pack
+2014,ranger,3,b,,,explorers-pack
+2014,ranger,4,a,,,longbow quiver arrow*20
+2014,rogue,1,a,,,rapier
+2014,rogue,1,b,,,shortsword
+2014,rogue,2,a,,,shortbow quiver arrow*20
+2014,rogue,2,b,,,shortsword
+2014,rogue,3,a,,,burglars-pack
+2014,rogue,3,b,,,dungeoneers-pack
+2014,rogue,3,c,,,explorers-pack
+2014,rogue,4,a,,,leather-armor dagger*2 thieves-tools
+2014,sorcerer,1,a,,,crossbow-light crossbow-bolt*20
+2014,sorcerer,1,b,,,pick:simple
+2014,sorcerer,2,a,,,component-pouch
+2014,sorcerer,2,b,,,pick:arcane-focus
+2014,sorcerer,3,a,,,dungeoneers-pack
+2014,sorcerer,3,b,,,explorers-pack
+2014,sorcerer,4,a,,,dagger*2
+2014,warlock,1,a,,,crossbow-light crossbow-bolt*20
+2014,warlock,1,b,,,pick:simple
+2014,warlock,2,a,,,component-pouch
+2014,warlock,2,b,,,pick:arcane-focus
+2014,warlock,3,a,,,scholars-pack
+2014,warlock,3,b,,,dungeoneers-pack
+2014,warlock,4,a,,,leather-armor pick:simple dagger*2
+2014,wizard,1,a,,,quarterstaff
+2014,wizard,1,b,,,dagger
+2014,wizard,2,a,,,component-pouch
+2014,wizard,2,b,,,pick:arcane-focus
+2014,wizard,3,a,,,scholars-pack
+2014,wizard,3,b,,,explorers-pack
+2014,wizard,4,a,,,spellbook
+2024,barbarian,1,a,,15,greataxe handaxe*4 explorers-pack
+2024,barbarian,1,b,,75,
+2024,bard,1,a,,19,leather-armor dagger*2 pick:instruments entertainers-pack
+2024,bard,1,b,,90,
+2024,cleric,1,a,,7,chain-shirt shield mace pick:holy-symbol priests-pack
+2024,cleric,1,b,,110,
+2024,druid,1,a,,9,leather-armor shield sickle quarterstaff explorers-pack herbalism-kit
+2024,druid,1,b,,50,
+2024,fighter,1,a,,4,chain-mail greatsword flail javelin*8 dungeoneers-pack
+2024,fighter,1,b,,11,studded-leather-armor scimitar shortsword longbow arrows*20 quiver dungeoneers-pack
+2024,fighter,1,c,,155,
+2024,monk,1,a,,11,spear dagger*5 pick:artisan-or-instrument explorers-pack
+2024,monk,1,b,,50,
+2024,paladin,1,a,,9,chain-mail shield longsword javelin*6 pick:holy-symbol priests-pack
+2024,paladin,1,b,,150,
+2024,ranger,1,a,,7,studded-leather-armor scimitar shortsword longbow arrows*20 quiver sprig-of-mistletoe explorers-pack
+2024,ranger,1,b,,150,
+2024,rogue,1,a,,8,leather-armor dagger*2 shortsword shortbow arrows*20 quiver thieves-tools burglars-pack
+2024,rogue,1,b,,100,
+2024,sorcerer,1,a,,28,spear dagger*2 crystal dungeoneers-pack
+2024,sorcerer,1,b,,50,
+2024,warlock,1,a,,15,leather-armor sickle dagger*2 orb book scholars-pack
+2024,warlock,1,b,,100,
+2024,wizard,1,a,,5,dagger*2 quarterstaff robe spellbook scholars-pack
+2024,wizard,1,b,,55,

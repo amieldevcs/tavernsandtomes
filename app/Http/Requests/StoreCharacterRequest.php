@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\Ability;
 use App\Enums\Skill;
 use App\Models\Campaign;
+use App\Services\Dnd\StartingEquipment;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -97,6 +98,9 @@ class StoreCharacterRequest extends FormRequest
             // key must also appear in skill_proficiencies (in_array checks the other list).
             'skill_expertise' => ['present', 'array'],
             'skill_expertise.*' => ['distinct', Rule::enum(Skill::class), 'in_array:skill_proficiencies.*'],
+
+            // Starting items. Optional; whether the choices fit the class is checked while saving.
+            ...StartingEquipment::rules(),
 
             // Step 5: images. "image" + mimes checks the real file content, not just the
             // name. No SVG: it can carry scripts. max is in kilobytes (5 MB).

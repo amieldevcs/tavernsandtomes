@@ -29,4 +29,10 @@ class DndSubclass extends Model
     {
         return $this->hasMany(DndSubclassFeature::class, 'subclass_id', 'subclass_id');
     }
+
+    // Armor, shields and weapons the subclass gives training with (dnd_equipment_grants).
+    public function equipmentGrants(): HasMany
+    {
+        return $this->hasMany(DndEquipmentGrant::class, 'subclass_id', 'subclass_id')->orderBy('equipment_grant_id');
+    }
 }

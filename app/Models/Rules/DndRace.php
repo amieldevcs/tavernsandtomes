@@ -43,6 +43,12 @@ class DndRace extends Model
         return $this->hasMany(DndToolGrant::class, 'race_id', 'race_id')->orderBy('tool_grant_id');
     }
 
+    // Armor, shields and weapons the race gives training with (dnd_equipment_grants).
+    public function equipmentGrants(): HasMany
+    {
+        return $this->hasMany(DndEquipmentGrant::class, 'race_id', 'race_id')->orderBy('equipment_grant_id');
+    }
+
     // Races a player may pick: DndRace::selectable()->... Excludes group rows like plain "Dwarf".
     public function scopeSelectable(Builder $query): void
     {
