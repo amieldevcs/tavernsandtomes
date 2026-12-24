@@ -72,7 +72,10 @@ class RulesController extends Controller
         ]);
 
         // Never saved: it only carries the three ids to the rules.
-        return response()->json(['data' => (new StartingEquipment(new Character($ids)))->choices()]);
+        $starting = new StartingEquipment(new Character($ids));
+
+        // pack_items: what a player can add when they change a pack's contents.
+        return response()->json(['data' => $starting->choices(), 'pack_items' => $starting->packItems()]);
     }
 
     // Same choices as campaigns.ruleset. A bad value is a 422, not an empty list, so a typo

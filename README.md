@@ -12,7 +12,7 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ### What's being worked on
 
-Character proficiencies: the armor, shields and weapons a character is trained with now come from their race, classes and subclasses, with separate rules for 2014, 2024 and extra classes. Each class also has its starting items, which a player chooses while creating a character or later on the sheet, and characters now own items and gold and can equip them.
+Character proficiencies: the armor, shields and weapons a character is trained with now come from their race, classes and subclasses, with separate rules for 2014, 2024 and extra classes. Each class also has its starting items, which a player chooses while creating a character or later on the sheet (packs can be changed, because their contents are up to the DM), and characters now own items and gold and can equip them.
 
 ## Technology Stack
 

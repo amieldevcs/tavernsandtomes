@@ -175,6 +175,50 @@ class StartingEquipmentTest extends TestCase
         $this->assertArrayHasKey('warhammer', $this->owned());
     }
 
+    public function test_a_pack_can_be_changed(): void
+    {
+        $chosen = $this->cleric();
+        $chosen[3]['packs'] = [['slug' => 'priests-pack', 'items' => [
+            ['id' => $this->item('candle'), 'quantity' => 3],
+            ['id' => $this->item('dagger'), 'quantity' => 2], // not in the standard pack
+        ]]];
+        $this->create('orc', 'cleric', $chosen)->assertCreated();
+
+        $owned = $this->owned();
+        $this->assertSame(3, $owned['candle']);
+        $this->assertSame(3, $owned['dagger']); // added to the one picked as a weapon
+        $this->assertArrayNotHasKey('blanket', $owned);
+    }
+
+    public function test_a_pack_can_be_emptied(): void
+    {
+        $chosen = $this->cleric();
+        $chosen[3]['packs'] = [['slug' => 'priests-pack']];
+        $this->create('orc', 'cleric', $chosen)->assertCreated();
+
+        $this->assertArrayNotHasKey('candle', $this->owned());
+        $this->assertArrayHasKey('mace', $this->owned());
+    }
+
+    public function test_wrong_pack_changes_are_refused(): void
+    {
+        $magic = DndItem::create(['ruleset' => '2014', 'slug' => 'ring', 'item_name' => 'Ring', 'kind' => 'accessory', 'category' => 'ring', 'is_magical' => true]);
+        $line = fn (int $id, int $quantity = 1) => [['slug' => 'priests-pack', 'items' => [['id' => $id, 'quantity' => $quantity]]]];
+
+        foreach ([
+            'a pack that was not chosen' => [['slug' => 'explorers-pack', 'items' => []]],
+            'magic item' => $line($magic->item_id),
+            'other ruleset' => $line($this->item('candle', '2024')),
+            'none of an item' => $line($this->item('candle'), 0),
+            'far too many' => $line($this->item('candle'), 1000),
+        ] as $why => $packs) {
+            $chosen = $this->cleric();
+            $chosen[3]['packs'] = $packs;
+            $this->assertSame(422, $this->create('orc', 'cleric', $chosen)->status(), $why);
+        }
+        $this->assertDatabaseCount('characters', 0);
+    }
+
     public function test_items_can_be_chosen_later_but_only_once(): void
     {
         $id = $this->create('orc', 'paladin', null)->assertCreated()->json('data.id');

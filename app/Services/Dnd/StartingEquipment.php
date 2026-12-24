@@ -52,6 +52,13 @@ class StartingEquipment
             'starting_equipment.*.option' => ['required', 'string', 'size:1'],
             'starting_equipment.*.picks' => ['nullable', 'array', 'max:10'],
             'starting_equipment.*.picks.*' => ['required', 'integer'],
+            // Only the packs the player changed. No items = an emptied pack (form-data can't send
+            // an empty list, so the field is then missing).
+            'starting_equipment.*.packs' => ['nullable', 'array', 'max:5'],
+            'starting_equipment.*.packs.*.slug' => ['required', 'string', 'max:100'],
+            'starting_equipment.*.packs.*.items' => ['nullable', 'array', 'max:60'],
+            'starting_equipment.*.packs.*.items.*.id' => ['required', 'integer'],
+            'starting_equipment.*.packs.*.items.*.quantity' => ['required', 'integer', 'between:1,999'],
         ];
     }
 
@@ -70,9 +77,22 @@ class StartingEquipment
     }
 
     /**
+     * What a player may put in a pack: any normal item of the ruleset. What a pack holds is up to
+     * the DM, so the table decides and only magic items are kept out.
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    public function packItems(): array
+    {
+        return $this->catalog
+            ->map(fn (DndItem $item) => ['id' => $item->item_id, 'name' => $item->item_name])
+            ->values()->all();
+    }
+
+    /**
      * Turns what the player chose into items and gold. Every choice must be answered.
      *
-     * @param  list<array{choice: int|string, option: string, picks?: list<int|string>|null}>  $chosen
+     * @param  list<array{choice: int|string, option: string, picks?: list<int|string>|null, packs?: list<array<string, mixed>>|null}>  $chosen
      * @return array{items: array<int, int>, gold: int}  item_id => quantity
      *
      * @throws ValidationException
@@ -96,7 +116,7 @@ class StartingEquipment
                 $this->fail('This character is not proficient with one of the chosen starting items.');
             }
 
-            foreach ([...$option['items'], ...array_merge(...array_column($option['packs'], 'items'))] as $item) {
+            foreach ([...$option['items'], ...$this->packContents($option['packs'], $answer['packs'] ?? [])] as $item) {
                 if ($item['id'] === null) {
                     // Better no character than one that silently misses its armor.
                     $this->fail("The item catalog has no \"{$item['name']}\" yet. Run dnd:sync-rules.");
@@ -121,6 +141,33 @@ class StartingEquipment
         return ['items' => $items, 'gold' => $gold];
     }
 
+    /**
+     * The items of an option's packs: the player's version where they changed one, otherwise the
+     * standard contents.
+     *
+     * @return list<array{id: ?int, name: string, quantity: int}>
+     */
+    private function packContents(array $packs, array $changed): array
+    {
+        $changed = collect($changed)->keyBy('slug');
+        if ($changed->keys()->diff(array_column($packs, 'slug'))->isNotEmpty()) {
+            $this->fail('One of the changed packs is not part of the chosen items.');
+        }
+        $names = $this->catalog->pluck('item_name', 'item_id');
+
+        return collect($packs)->flatMap(function (array $pack) use ($changed, $names): array {
+            if (! $changed->has($pack['slug'])) {
+                return $pack['items'];
+            }
+
+            return array_map(fn (array $item) => [
+                'id' => (int) $item['id'],
+                'name' => $names[(int) $item['id']] ?? $this->fail("One of the items in the {$pack['name']} can't be added."),
+                'quantity' => (int) $item['quantity'],
+            ], $changed[$pack['slug']]['items'] ?? []);
+        })->all();
+    }
+
     /** @return array<string, mixed> */
     private function describe(DndStartingEquipment $row): array
     {
@@ -135,7 +182,7 @@ class StartingEquipment
                 // "Two martial weapons" are two picks: they may differ.
                 array_push($picks, ...array_fill(0, $quantity, ['label' => $group->label(), 'options' => $options]));
             } elseif ($pack = $this->packs->get($name)) {
-                $packs[] = ['name' => $pack->pack_name, 'items' => array_map(fn (string $e) => $this->item(...$this->parse($e)), $pack->items)];
+                $packs[] = ['slug' => $pack->slug, 'name' => $pack->pack_name, 'items' => array_map(fn (string $e) => $this->item(...$this->parse($e)), $pack->items)];
             } else {
                 $items[] = $this->item($name, $quantity);
             }
