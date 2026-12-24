@@ -142,6 +142,12 @@ class CharacterController extends Controller
             'dndClass.toolGrants',
             'multiclasses.dndClass.toolGrants',
             'toolChoices',
+            'race.equipmentGrants',
+            'race.parent.equipmentGrants',
+            'dndClass.equipmentGrants',
+            'subclass.equipmentGrants',
+            'multiclasses.dndClass.equipmentGrants',
+            'multiclasses.subclass.equipmentGrants',
         ]);
 
         return new CharacterSheetResource($character);

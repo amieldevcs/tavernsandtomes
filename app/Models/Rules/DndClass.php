@@ -39,6 +39,12 @@ class DndClass extends Model
         return $this->hasMany(DndToolGrant::class, 'class_id', 'class_id')->orderBy('tool_grant_id');
     }
 
+    // Armor, shields and weapons the class gives training with (dnd_equipment_grants).
+    public function equipmentGrants(): HasMany
+    {
+        return $this->hasMany(DndEquipmentGrant::class, 'class_id', 'class_id')->orderBy('equipment_grant_id');
+    }
+
     // The class's spell list (pivot table dnd_class_spells).
     public function spells(): BelongsToMany
     {

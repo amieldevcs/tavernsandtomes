@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Rules\DndRaceFeature;
 use App\Models\Rules\DndSubclassFeature;
+use App\Services\Dnd\EquipmentProficiencies;
 use Illuminate\Http\Request;
 
 /**
@@ -17,6 +18,8 @@ class CharacterSheetResource extends CharacterResource
      */
     public function toArray(Request $request): array
     {
+        $proficiencies = new EquipmentProficiencies($this->resource);
+
         return [
             ...parent::toArray($request),
 
@@ -49,6 +52,12 @@ class CharacterSheetResource extends CharacterResource
                 'tools' => $entry['tools'],
                 'options' => $entry['options'],
             ]),
+
+            // Armor, shields and weapons, each with the races and classes that give it.
+            'equipment_proficiencies' => [
+                'armor' => $proficiencies->armor(),
+                'weapons' => $proficiencies->weapons(),
+            ],
 
             'race_traits' => $this->resource->raceTraits()->map(fn (DndRaceFeature $trait) => [
                 'name' => $trait->feature_name,
