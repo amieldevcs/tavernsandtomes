@@ -12,6 +12,15 @@ Versions before 0.4.0 were never tagged at the time. They were worked out afterw
 **Inventory polish** (from Dec 25)
 - Layout and usability updates to the inventory. The first part is in 0.7.1.
 
+## [0.8.1]: 2026-12-25
+**Fixes** (Dec 25)
+- Gold a character already spent can't be taken back by editing or deleting a session log line, or by deleting the session.
+- Only a campaign admin can delete a finished session.
+
+**Code quality** (Dec 25)
+- Strict types in every PHP file, and return types on every controller method.
+- Unused models, components and imports are removed, and the web app has no lint errors.
+
 ## [0.8.0]: 2026-12-25
 **Campaign invitations** (Dec 25)
 - An invitation page behind the link in the email: sign in and accept or decline, or create an account and join in one step.
