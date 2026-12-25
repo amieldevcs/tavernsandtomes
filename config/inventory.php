@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 // The table's rules for carrying and wearing things. The same for every campaign for now; when the
 // DM settings page comes, only App\Services\Inventory\Limits has to read them from the campaign.
 return [

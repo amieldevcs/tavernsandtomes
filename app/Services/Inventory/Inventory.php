@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Inventory;
 
 use App\Enums\EquipmentSlot;
@@ -265,7 +267,7 @@ class Inventory
     }
 
     /** @return Collection<int, OwnedItem> what isn't worn */
-    private function bag(Campaign|Character $owner)
+    private function bag(Campaign|Character $owner): Collection
     {
         return $owner->items()->whereNull('slot')->with('item')->get();
     }

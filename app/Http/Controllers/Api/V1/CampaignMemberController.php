@@ -1,20 +1,22 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CampaignMemberResource;
 use App\Models\Campaign;
+use App\Models\User;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Gate;
 
 class CampaignMemberController extends Controller
 {
     /**
      * GET /api/v1/campaigns/{campaign}/members
-     *
-     * @return Campaign
      */
-    public function index(Campaign $campaign)
+    public function index(Campaign $campaign): AnonymousResourceCollection
     {
         Gate::authorize('view', $campaign);
 
@@ -39,7 +41,7 @@ class CampaignMemberController extends Controller
         // Attach each member's character to the loaded model (plain attributes, never saved)
         // so CampaignMemberResource can expose them. has_character badges players who still
         // have to make one; character gives the session page its name, class and picture.
-        $members->each(function ($member) use ($characters): void {
+        $members->each(function (User $member) use ($characters): void {
             $character = $characters->get($member->id);
             $member->setAttribute('has_character', $character !== null);
             $member->setAttribute('character', $character);

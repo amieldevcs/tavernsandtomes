@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 // Ribbon colours of a diary entry. We store the name, not a hex code, so the web app can

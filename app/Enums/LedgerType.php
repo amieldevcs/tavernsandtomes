@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 // Why money changed hands. The sign of the amount says in which direction.

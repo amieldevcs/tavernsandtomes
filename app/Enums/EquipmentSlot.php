@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 // Where a character can wear or hold something. How many of each: config/inventory.php.

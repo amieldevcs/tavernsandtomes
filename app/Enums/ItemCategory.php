@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 // Our own short category list. The API has 30+ overlapping ones, named differently per ruleset

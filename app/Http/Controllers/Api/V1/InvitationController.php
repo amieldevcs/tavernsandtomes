@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
@@ -78,7 +80,7 @@ final class InvitationController extends Controller
     }
 
     // POST /invitations/{token}/decline
-    public function decline(Request $request, string $token)
+    public function decline(Request $request, string $token): Response
     {
         $user = $request->user();
 

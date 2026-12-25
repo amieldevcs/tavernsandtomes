@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 // The six D&D ability scores. The value is the short key the API and web app use
