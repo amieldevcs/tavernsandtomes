@@ -12,7 +12,7 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ### What's being worked on
 
-The inventory, campaign compendium and gold ledger were finished in v0.7.0. Next up is counting magic item bonuses on the character sheet.
+The inventory, campaign compendium and gold ledger were finished in v0.7.0. The current work finishes the invitations: players who sign up from an invitation don't have to verify their email again. Next up is counting magic item bonuses on the character sheet.
 
 ## Technology Stack
 
@@ -27,6 +27,7 @@ The inventory, campaign compendium and gold ledger were finished in v0.7.0. Next
 - Create, edit and delete campaigns, each with a ruleset: **2014** or **2024**.
 - Members with roles: the creator is an admin, members can be flagged as story writers, and **Start Campaign** assigns the Dungeon Master and creates Session 1.
 - Invite players by email; invitations can be accepted, declined or cancelled, and show up as notifications.
+- Signing up with a valid invitation token verifies the email, because the link already proves who owns the mailbox.
 - Each user has a "current campaign" stored on the server.
 
 ### Game sessions

@@ -6,6 +6,7 @@ use App\Models\Campaign;
 use App\Models\CampaignInvitation;
 use App\Models\User;
 use App\Notifications\CampaignInvitationNotification;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Laravel\Sanctum\Sanctum;
@@ -180,5 +181,62 @@ class CampaignInvitationTest extends TestCase
 
         $this->assertSame('declined', CampaignInvitation::firstOrFail()->status());
         $this->assertDatabaseMissing('campaign_members', ['campaign_id' => $id, 'user_id' => $invitee->id]);
+    }
+
+    // Invites $email, logs the admin out and returns the token from the "email".
+    private function invitedGuest(string $email): string
+    {
+        $id = $this->campaignFor(User::factory()->create());
+        $this->postJson("/api/v1/campaigns/{$id}/invitations", ['emails' => [$email]])->assertCreated();
+        $this->app['auth']->forgetGuards();
+
+        return CampaignInvitation::firstOrFail()->token;
+    }
+
+    private function register(string $email, ?string $token): User
+    {
+        $this->postJson('/register', [
+            'name' => 'Newcomer',
+            'email' => $email,
+            'password' => 'password-123',
+            'password_confirmation' => 'password-123',
+            'invitation_token' => $token,
+        ])->assertCreated();
+
+        return User::where('email', $email)->firstOrFail();
+    }
+
+    public function test_registering_through_an_invitation_verifies_the_email_and_can_accept(): void
+    {
+        Notification::fake();
+        $token = $this->invitedGuest('new@example.com');
+
+        $user = $this->register('new@example.com', $token);
+
+        $this->assertTrue($user->hasVerifiedEmail());
+        Notification::assertNotSentTo($user, VerifyEmail::class);
+
+        Sanctum::actingAs($user);
+        $this->postJson("/api/v1/invitations/{$token}/accept")->assertOk();
+    }
+
+    public function test_an_invitation_token_does_not_verify_another_email(): void
+    {
+        Notification::fake();
+        $token = $this->invitedGuest('new@example.com');
+
+        $user = $this->register('someone-else@example.com', $token);
+
+        $this->assertFalse($user->hasVerifiedEmail());
+        Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_an_expired_invitation_token_does_not_verify_the_email(): void
+    {
+        Notification::fake();
+        $token = $this->invitedGuest('new@example.com');
+        CampaignInvitation::firstOrFail()->forceFill(['expires_at' => now()->subDay()])->save();
+
+        $this->assertFalse($this->register('new@example.com', $token)->hasVerifiedEmail());
     }
 }
