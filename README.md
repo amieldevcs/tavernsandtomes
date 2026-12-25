@@ -8,11 +8,11 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.8.8** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.8.9** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 
-Versions 0.8.2 to 0.8.8 are a round of fixes after playing with it: who sees which button, colours in the session log and the loots, homebrew items that go in the right equipment slot with their own bonuses, and purses that keep the coins they were given. Next up are the dashboard, the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
+Versions 0.8.2 to 0.8.9 are a round of fixes after playing with it: who sees which button, colours in the session log and the loots, homebrew items that go in the right equipment slot with their own bonuses, and purses that keep the coins they were given. Next up are the dashboard, the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
 
 ## Technology Stack
 
@@ -53,7 +53,7 @@ Versions 0.8.2 to 0.8.8 are a round of fixes after playing with it: who sees whi
 - The party and every character have their own items and gold. Players wear, attune and use their own character's items; admins, story writers and the DM move and edit items. Only admins and story writers add items, make homebrew and write in the ledger by hand; the DM hands out loot and gold through the session log.
 - Equipment slots, a potion pouch and a belt, with limits in `config/inventory.php`. Attunement can go over its limit of 3; the app shows a warning.
 - A ledger of all money: received, spent, sold, exchanged and moved between purses. Every purse keeps the coins it was given: 100 silver only becomes 10 gold in an exchange. Paying breaks a bigger coin when that's needed. Totals are stored in copper.
-- A compendium per campaign: the DM and story writers can change an item for their campaign only. Admins and story writers can add homebrew with a picture.
+- A compendium per campaign: admins, the DM and story writers can change an item for their campaign only. Admins and story writers can add homebrew with a picture.
 
 ### Global rules data ("dnd_" tables)
 Rules data that every campaign shares, kept apart from campaign data:
