@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use App\Enums\EquipmentSlot;
+use App\Models\Rules\DndItem;
 use App\Services\Inventory\Inventory;
 use App\Services\Inventory\ItemTags;
 use Illuminate\Http\Request;
@@ -19,6 +22,7 @@ class ItemResource extends JsonResource
             'name' => $this->item_name,
             'kind' => $this->kind,
             'category' => $this->category,
+            'equip_slot' => $this->equip_slot, // chosen by hand; null = automatic, see slots
             'rarity' => $this->rarity,
             'is_magical' => $this->is_magical,
             'requires_attunement' => $this->requires_attunement,
@@ -46,7 +50,7 @@ class ItemResource extends JsonResource
 
     // The numbers of a weapon or armor; $bonus is the +1 of an owned copy.
     /** @return array<string, mixed>|null */
-    public static function armor($item, int $bonus = 0): ?array
+    public static function armor(DndItem $item, int $bonus = 0): ?array
     {
         $armor = $item->armorStats;
 
@@ -59,7 +63,7 @@ class ItemResource extends JsonResource
     }
 
     /** @return array<string, mixed>|null */
-    public static function weapon($item): ?array
+    public static function weapon(DndItem $item): ?array
     {
         $weapon = $item->weaponStats;
 

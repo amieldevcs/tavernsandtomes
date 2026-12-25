@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
@@ -30,7 +32,7 @@ class CampaignResource extends JsonResource
             'description' => $this->description,
             'ruleset' => $this->ruleset,
 
-            // The party's guild; both null until an admin or the DM adds one.
+            // The party's guild; both null until an admin or story writer adds one.
             'guild_name' => $this->guild_name,
             'guild_emblem_url' => $this->guild_emblem_path
                 ? Storage::disk('public')->url($this->guild_emblem_path)

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Inventory;
 
 use App\Enums\EquipmentSlot;
@@ -130,7 +132,12 @@ class Inventory
             $item->kind === ItemKind::Weapon => [...$hands, EquipmentSlot::Utility],
             $item->category === ItemCategory::Potion => [EquipmentSlot::Potion],
             $item->category === ItemCategory::Ring => [EquipmentSlot::Ring],
+            // Somebody said where it goes. The categories above can't be anything else.
+            $item->equip_slot !== null => [$item->equip_slot],
             $item->kind === ItemKind::Accessory => self::wornSlots($item),
+            // Loot typed in a hurry is "gear" until somebody describes it, but boots are boots.
+            $item->category === ItemCategory::Gear && $item->campaign_id !== null && self::slotByName($item) !== null
+                => [self::slotByName($item), EquipmentSlot::Utility, ...$hands],
             // Torches, wands, tools, a rope kept at hand.
             default => [EquipmentSlot::Utility, ...$hands],
         };
@@ -139,14 +146,21 @@ class Inventory
     /** @return list<EquipmentSlot> */
     private static function wornSlots(DndItem $item): array
     {
+        $named = self::slotByName($item);
+
+        // When the name doesn't tell (an Ioun Stone, homebrew), the player decides.
+        return $named ? [$named] : [EquipmentSlot::Utility, ...array_map(EquipmentSlot::from(...), array_keys(self::WORN))];
+    }
+
+    private static function slotByName(DndItem $item): ?EquipmentSlot
+    {
         foreach (self::WORN as $slot => $words) {
             if (preg_match("/\b({$words})\b/i", $item->item_name)) {
-                return [EquipmentSlot::from($slot)];
+                return EquipmentSlot::from($slot);
             }
         }
 
-        // The name doesn't tell (an Ioun Stone, homebrew), so the player decides.
-        return [EquipmentSlot::Utility, ...array_map(EquipmentSlot::from(...), array_keys(self::WORN))];
+        return null;
     }
 
     // Puts ONE of a stack on. In a slot that exists once, it replaces what was there.
@@ -171,6 +185,12 @@ class Inventory
         $worn = $character->items()->whereNotNull('slot')->whereKeyNot($item->id)->with(OwnedItem::DETAILS)->get();
         $inSlot = $worn->where('slot', $slot);
 
+        // A weapon drawn from Utility changes places with the one in the right hand. That one never
+        // leaves the character's hands, so it stays attuned.
+        $swapped = $item->slot === EquipmentSlot::Utility && $slot === EquipmentSlot::RightHand
+            ? $inSlot->first(fn (OwnedItem $o) => in_array(EquipmentSlot::Utility, self::slotsFor($o->item), true))
+            : null;
+
         if (Limits::slot($slot) > 1) {
             if ($inSlot->sum('quantity') >= Limits::slot($slot)) {
                 $this->fail('All '.Limits::slot($slot)." {$slot->label()} slots are in use. Unequip one first.", 'slot');
@@ -181,12 +201,14 @@ class Inventory
                 || (in_array($o->slot, $hands, true) && in_array($slot, $hands, true) && ($twoHanded || $this->isTwoHanded($o)))
                 // You can't benefit from two shields.
                 || ($item->item->category === ItemCategory::Shield && $o->item->category === ItemCategory::Shield));
-            $replaced->each(fn (OwnedItem $o) => $this->unequip($o));
+            $replaced->reject(fn (OwnedItem $o) => $o->is($swapped))->each(fn (OwnedItem $o) => $this->unequip($o));
+            $swapped?->update(['slot' => EquipmentSlot::Utility]); // the place $item leaves
         }
 
         $this->placeOne($item, $slot);
     }
 
+    // Taking an item off also ends the attunement to it.
     public function unequip(OwnedItem $item): void
     {
         if (! $item->isEquipped()) {
@@ -196,14 +218,14 @@ class Inventory
             $this->mustFitPouch($item->character, $item->quantity);
         }
 
-        // Back on its stack, if there is one. An attuned item stays by itself: it's a special copy.
-        $same = $item->is_attuned ? null : $this->bag($item->character)
+        // Back on its stack, if there is one.
+        $same = $this->bag($item->character)
             ->first(fn (OwnedItem $o) => ! $o->is_attuned && $o->identity() === $item->identity());
         if ($same) {
             $same->increment('quantity', $item->quantity);
             $item->delete();
         } else {
-            $item->update(['slot' => null]);
+            $item->update(['slot' => null, 'is_attuned' => false]);
         }
     }
 
@@ -265,7 +287,7 @@ class Inventory
     }
 
     /** @return Collection<int, OwnedItem> what isn't worn */
-    private function bag(Campaign|Character $owner)
+    private function bag(Campaign|Character $owner): Collection
     {
         return $owner->items()->whereNull('slot')->with('item')->get();
     }

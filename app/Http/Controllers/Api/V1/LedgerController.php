@@ -1,12 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\Coin;
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\Character;
 use App\Models\GameSession;
 use App\Models\LedgerEntry;
+use App\Services\Inventory\Coins;
 use App\Services\Inventory\Inventory;
 use App\Services\Inventory\Purse;
 use Illuminate\Http\JsonResponse;
@@ -18,8 +22,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The money of the party and its characters, and where it went. Every member reads. Admin, story
- * writer and DM change everything; a player only what's in their own character's purse.
+ * The money of the party and its characters, and where it went. Every member reads, only
+ * admins and story writers change it.
  *
  * Entries that come from a session log line are changed by editing that line, never here.
  */
@@ -45,6 +49,7 @@ class LedgerController extends Controller
                 'character_name' => $e->character?->character_name,
                 'type' => $e->type,
                 'amount_cp' => $e->amount_cp,
+                'coins' => Coins::all($e->coins()), // + in, - out; both when a coin was broken for change
                 'items' => $e->items,
                 'description' => $e->description,
                 'created_by' => $e->creator?->name,
@@ -58,6 +63,7 @@ class LedgerController extends Controller
         $data = $request->validate([
             'character_id' => ['nullable', 'integer'],
             'amount_cp' => ['required', 'integer', Rule::notIn([0]), 'between:-100000000000,100000000000'],
+            'coin' => ['nullable', Rule::enum(Coin::class)], // the one it was typed in; none = gold
             'items' => ['nullable', 'string', 'max:1000'],
             'description' => ['nullable', 'string', 'max:1000'],
             'session_id' => ['nullable', 'string'],
@@ -73,7 +79,7 @@ class LedgerController extends Controller
                 'description' => $data['description'] ?? null,
                 'session_id' => $session?->session_id,
                 'entry_date' => $data['entry_date'] ?? $session?->session_date->toDateString() ?? now()->toDateString(),
-            ]);
+            ], Coin::from($data['coin'] ?? 'gp'));
             if ($data['amount_cp'] < 0) {
                 $this->purse->mustCover($owner, 'amount_cp');
             }
@@ -89,6 +95,7 @@ class LedgerController extends Controller
             'from_character_id' => ['nullable', 'integer'],
             'to_character_id' => ['nullable', 'integer', 'different:from_character_id'],
             'amount_cp' => ['required', 'integer', 'between:1,100000000000'],
+            'coin' => ['nullable', Rule::enum(Coin::class)],
             'description' => ['nullable', 'string', 'max:1000'],
             'session_id' => ['nullable', 'string'],
         ]);
@@ -96,7 +103,6 @@ class LedgerController extends Controller
             throw ValidationException::withMessages(['to_character_id' => 'Choose two different purses.']);
         }
 
-        // Giving money away needs rights to the giver's purse only: a player may pay the party.
         $from = $this->purseIn($campaign, $data['from_character_id'] ?? null);
         $to = $this->characterIn($campaign, $data['to_character_id'] ?? null) ?? $campaign;
         $session = self::sessionFor($campaign, $data['session_id'] ?? null);
@@ -105,6 +111,33 @@ class LedgerController extends Controller
             $this->inventory->lock($campaign);
             $this->purse->transfer($from, $to, $data['amount_cp'], [
                 'description' => $data['description'] ?? null, 'session_id' => $session?->session_id,
+            ], Coin::from($data['coin'] ?? 'gp'));
+        });
+
+        return response()->noContent();
+    }
+
+    // POST /campaigns/{campaign}/ledger/exchange - at a money changer: `count` coins of one kind for
+    // the same worth in another. The only way to get bigger coins out of smaller ones.
+    public function exchange(Request $request, Campaign $campaign): Response
+    {
+        $data = $request->validate([
+            'character_id' => ['nullable', 'integer'],
+            'from' => ['required', Rule::enum(Coin::class)],
+            'to' => ['required', Rule::enum(Coin::class), 'different:from'],
+            'count' => ['required', 'integer', 'between:1,1000000000'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'session_id' => ['nullable', 'string'],
+        ]);
+        $owner = $this->purseIn($campaign, $data['character_id'] ?? null);
+        $session = self::sessionFor($campaign, $data['session_id'] ?? null);
+
+        DB::transaction(function () use ($campaign, $owner, $data, $session): void {
+            $this->inventory->lock($campaign);
+            $this->purse->exchange($owner, Coin::from($data['from']), Coin::from($data['to']), $data['count'], [
+                'description' => $data['description'] ?? null,
+                'session_id' => $session?->session_id,
+                'entry_date' => $session?->session_date->toDateString() ?? now()->toDateString(),
             ]);
         });
 
@@ -115,7 +148,7 @@ class LedgerController extends Controller
     public function destroy(Campaign $campaign, string $entry): Response
     {
         $found = $campaign->ledger()->findOrFail($entry);
-        Gate::authorize('manageInventory', $campaign);
+        Gate::authorize('manageLedger', $campaign);
         if ($found->event_id) {
             throw ValidationException::withMessages(['entry' => 'This comes from the session log. Change or delete that log line instead.']);
         }
@@ -155,10 +188,9 @@ class LedgerController extends Controller
 
     private function purseIn(Campaign $campaign, ?int $characterId): Campaign|Character
     {
-        $character = $this->characterIn($campaign, $characterId);
-        $character ? Gate::authorize('manageItems', $character) : Gate::authorize('manageInventory', $campaign);
+        Gate::authorize('manageLedger', $campaign);
 
-        return $character ?? $campaign;
+        return $this->characterIn($campaign, $characterId) ?? $campaign;
     }
 
     private function characterIn(Campaign $campaign, ?int $id): ?Character

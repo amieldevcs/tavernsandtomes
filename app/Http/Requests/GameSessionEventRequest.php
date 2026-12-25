@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
+use App\Enums\Coin;
 use App\Enums\SessionEventType;
 use App\Models\GameSession;
 use Illuminate\Auth\Access\Response;
@@ -40,6 +43,7 @@ class GameSessionEventRequest extends FormRequest
         'from_character' => null, // character id; none = the party inventory
         'to_character' => null,
         'gold_delta' => null,
+        'gold_coin' => null, // the coin that amount was typed in; none = gold
         'gold_character' => null, // whose purse; none = the party's
         'initiative' => ['name', 'roll', 'modifier'], // list of rows
     ];
@@ -110,6 +114,7 @@ class GameSessionEventRequest extends FormRequest
 
             // + gained / - spent, in gold pieces. Two decimals: 0.1 = a silver, 0.01 = a copper.
             'details.gold_delta' => ['nullable', 'numeric', 'decimal:0,2', 'min:-10000000', 'max:10000000'],
+            'details.gold_coin' => ['nullable', Rule::enum(Coin::class)],
             'details.gold_character' => ['nullable', 'integer'],
 
             'details.initiative' => ['nullable', 'array', 'max:50'],

@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Dnd;
 
-use App\Enums\ItemBonusTarget;
 use App\Enums\ItemCategory;
 use App\Enums\ItemKind;
 use App\Models\Rules\DndItem;
@@ -25,13 +26,6 @@ use SplFileObject;
  */
 class ItemCorrections
 {
-    // add: +value (never above `max`). set: becomes value. at_least: becomes value unless it's
-    // already higher ("your Strength is 19, no effect if it's 19 or higher").
-    private const BONUS_TYPES = ['add', 'set', 'at_least'];
-
-    // Every one listed has to be true for the bonus to count.
-    private const BONUS_CONDITIONS = ['no_armor', 'no_shield', 'good_alignment', 'evil_alignment', 'cleric_or_paladin'];
-
     // What a split item takes over from the combined one. The rest comes from its CSV row.
     private const SPLIT_COPIES = [
         'kind', 'category', 'is_magical', 'requires_attunement', 'attunement_by', 'image_url', 'cost_cp', 'weight', 'source',
@@ -178,19 +172,7 @@ class ItemCorrections
     // it would only show up as a bonus that quietly does nothing.
     private function validBonuses(mixed $bonuses, int $line): array
     {
-        $validator = Validator::make(['bonuses' => $bonuses], [
-            'bonuses' => ['required', 'list'],
-            'bonuses.*' => ['array:target,type,value,max,when,weapons'],
-            'bonuses.*.target' => ['required', Rule::in(ItemBonusTarget::allowed())],
-            'bonuses.*.type' => ['required', Rule::in(self::BONUS_TYPES)],
-            'bonuses.*.value' => ['required', 'integer'],
-            'bonuses.*.max' => ['sometimes', 'integer'],
-            'bonuses.*.when' => ['sometimes', 'list'],
-            'bonuses.*.when.*' => [Rule::in(self::BONUS_CONDITIONS)],
-            // Slugs of the weapons it counts for (Bracers of Archery).
-            'bonuses.*.weapons' => ['sometimes', 'list'],
-            'bonuses.*.weapons.*' => ['alpha_dash'],
-        ]);
+        $validator = Validator::make(['bonuses' => $bonuses], ['bonuses' => ['required', 'list']] + ItemBonusRules::each());
         if ($validator->fails()) {
             throw new RuntimeException("items.csv line {$line}: ".implode(' ', $validator->errors()->all()));
         }

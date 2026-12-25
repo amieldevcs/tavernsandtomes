@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Models\Campaign;
@@ -89,16 +91,19 @@ class CampaignPartyTest extends TestCase
         Storage::disk('public')->assertMissing($second);
     }
 
-    public function test_guild_can_change_after_start_by_the_dm_but_not_by_a_player_or_outsider(): void
+    public function test_guild_can_change_after_start_by_a_story_writer_but_not_by_the_dm_a_player_or_outsider(): void
     {
         $dm = User::factory()->create();
         $this->campaign->addMember($dm);
         $this->postJson($this->url('start'), ['assigned_dungeon_master' => $dm->id])->assertOk();
 
-        Sanctum::actingAs($dm);
+        $writer = User::factory()->create();
+        $this->campaign->addMember($writer);
+        $this->campaign->members()->updateExistingPivot($writer->id, ['is_story_writer' => true]);
+        Sanctum::actingAs($writer);
         $this->postJson($this->url('guild'), ['guild_name' => 'Named in play'])->assertOk();
 
-        foreach ([$this->player, User::factory()->create()] as $user) {
+        foreach ([$dm, $this->player, User::factory()->create()] as $user) {
             Sanctum::actingAs($user);
             $this->postJson($this->url('guild'), ['guild_name' => 'Mine now'])->assertForbidden();
         }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 // The 18 skills of the 5e rules. Values are the keys stored in characters.skill_proficiencies.

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\SessionStatus;
@@ -142,18 +144,20 @@ final class GameSessionController extends Controller
 
     /**
      * DELETE /game-sessions/{game_session}
-     * Stricter than editing: only admins and story writers (not the DM alone).
+     * Stricter than editing: only admins and story writers (not the DM alone). A finished
+     * session is locked, so only an admin can delete that one.
      */
     public function destroy(GameSession $gameSession): Response
     {
         Gate::authorize('deleteSessions', $gameSession->campaign);
+        Gate::authorize('editSession', [$gameSession->campaign, $gameSession]);
 
         DB::transaction(function () use ($gameSession): void {
             // What its lines did to the inventory and the money is undone first, last line first.
-            // When that's impossible (the loot was sold later on), nothing is deleted.
+            // When that's impossible (the loot was sold or the gold spent later on), nothing is deleted.
             (new Inventory)->lock($gameSession->campaign);
             $effects = new LogEffects($gameSession->campaign);
-            $gameSession->events()->reorder('position', 'desc')->get()->each($effects->revert(...));
+            $effects->revert(...$gameSession->events()->reorder('position', 'desc')->get());
 
             // Log lines and pivot rows go with it (cascadeOnDelete in the migrations).
             $gameSession->delete();

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 // Where a character can wear or hold something. How many of each: config/inventory.php.
@@ -17,6 +19,12 @@ enum EquipmentSlot: string
     case LeftHand = 'left_hand';
     case Utility = 'utility'; // an extra dagger, a torch, a wand
     case Potion = 'potion';   // on the belt
+
+    /** @return list<self> the slots for clothes and jewellery, which a homebrew item can be made for */
+    public static function worn(): array
+    {
+        return [self::Head, self::Amulet, self::Cloak, self::Armor, self::Hands, self::Belt, self::Boots];
+    }
 
     public function label(): string
     {

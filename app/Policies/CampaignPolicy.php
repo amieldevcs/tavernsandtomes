@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Policies;
 
 use App\Models\Campaign;
@@ -96,10 +98,11 @@ class CampaignPolicy
     /**
      * Name the guild and set its emblem. Separate from update() because that one is locked once
      * the campaign starts, while a party often only finds its guild name during play.
+     * Admins and story writers; being the DM alone is not enough.
      */
     public function manageGuild(User $user, Campaign $campaign): bool
     {
-        return $campaign->isAdmin($user) || $campaign->isDM($user);
+        return $campaign->isAdmin($user) || $campaign->isStoryWriter($user);
     }
 
     /**
@@ -114,11 +117,25 @@ class CampaignPolicy
             || $campaign->isDM($user);
     }
 
-    // Who may change the party inventory, the party's money and the campaign's items, and hand
-    // things to characters. The same people who write the sessions.
+    // Who may change, move and remove what's in the inventory, and the campaign's version of an
+    // item. The same people who write the sessions.
     public function manageInventory(User $user, Campaign $campaign): bool
     {
         return $this->manageSessions($user, $campaign);
+    }
+
+    // Who may put items in the inventory by hand and make homebrew. Admins and story writers; the
+    // DM hands out loot through the session log, so the table can see where it came from.
+    public function addItems(User $user, Campaign $campaign): bool
+    {
+        return $campaign->isAdmin($user) || $campaign->isStoryWriter($user);
+    }
+
+    // Who may write in the ledger by hand, for any purse. Everybody else's money changes through
+    // the session log, also a player's own.
+    public function manageLedger(User $user, Campaign $campaign): bool
+    {
+        return $campaign->isAdmin($user) || $campaign->isStoryWriter($user);
     }
 
     /**

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -62,6 +64,10 @@ return new class extends Migration
             // light-armor, ring, potion... A plain string, so adding one needs no schema change.
             $table->enum('kind', ['weapon', 'armor', 'accessory', 'other']);
             $table->string('category', 30);
+
+            // Where it's worn, for an item whose category and name don't tell: homebrew "Stompers" are
+            // boots. An EquipmentSlot; NULL = worked out by Inventory::slotsFor().
+            $table->string('equip_slot', 20)->nullable();
 
             // NULL = no rarity (normal equipment). "varies" = depends on the version found.
             $table->enum('rarity', ['common', 'uncommon', 'rare', 'very_rare', 'legendary', 'artifact', 'varies', 'unique'])

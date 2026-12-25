@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Enums\CampaignRole;
@@ -277,6 +279,43 @@ class InventoryTest extends TestCase
         $this->assertFalse(collect($this->getJson($this->url())->json('data.items'))->firstWhere('character_id', $this->friend->id)['is_attuned']);
     }
 
+    public function test_taking_an_item_off_ends_its_attunement(): void
+    {
+        $attuned = fn () => collect($this->getJson($this->url())->json('data.items'))->where('is_attuned', true)->pluck('name')->all();
+        $cloak = $this->give('cloak-of-protection', $this->hero);
+        $this->wear($cloak);
+        $this->putJson("/api/v1/inventory/{$cloak}/attunement", ['is_attuned' => true])->assertNoContent();
+        $this->assertCount(1, $attuned());
+
+        $this->wear($cloak, null)->assertNoContent();
+        $this->assertSame([], $attuned());
+
+        // Also when another one takes its place.
+        $this->wear($cloak);
+        $this->putJson("/api/v1/inventory/{$cloak}/attunement", ['is_attuned' => true])->assertNoContent();
+        $this->wear($this->give('cloak-of-protection', $this->hero, 1, ['note' => 'the other one']))->assertNoContent();
+        $this->assertSame([], $attuned());
+    }
+
+    public function test_a_weapon_from_utility_changes_places_with_the_one_in_the_right_hand(): void
+    {
+        $sword = $this->give('longsword', $this->hero, 1, ['magic_type_id' => $this->ids['flame-tongue']]);
+        $dagger = $this->give('dagger', $this->hero);
+        $this->wear($sword);
+        $this->putJson("/api/v1/inventory/{$sword}/attunement", ['is_attuned' => true])->assertNoContent();
+        $this->wear($dagger, 'utility')->assertNoContent();
+
+        $this->wear($dagger, 'right_hand')->assertNoContent();
+        $items = collect($this->getJson($this->url())->json('data.items'))->keyBy('id');
+        $this->assertSame(['utility', true, 'right_hand'], [$items[$sword]['slot'], $items[$sword]['is_attuned'], $items[$dagger]['slot']]);
+
+        // A shield can't hang in Utility, so that one goes to the bag.
+        $shield = $this->give('shield', $this->hero);
+        $this->wear($shield, 'right_hand')->assertNoContent();
+        $this->wear($sword, 'right_hand')->assertNoContent();
+        $this->assertArrayHasKey('hero/bag/Shield', $this->state());
+    }
+
     public function test_the_pouch_holds_5_potions_and_the_belt_3(): void
     {
         $healing = $this->give('potion-of-healing', $this->hero, 3);
@@ -348,6 +387,34 @@ class InventoryTest extends TestCase
         $this->deleteJson($this->url("compendium/{$edited}"))->assertNoContent();
         $this->assertArrayHasKey('hero/bag/Longsword', $this->state());
         $this->deleteJson($this->url("compendium/{$this->ids['longsword']}"))->assertForbidden();
+    }
+
+    public function test_homebrew_says_where_it_is_worn_and_what_it_adds(): void
+    {
+        $bonuses = [['target' => 'ac', 'type' => 'add', 'value' => 1], ['target' => 'dex', 'type' => 'at_least', 'value' => 19]];
+        $id = $this->postJson($this->url('compendium'), [
+            'item_name' => 'Stompers', 'category' => 'gear', 'equip_slot' => 'boots', 'bonuses' => $bonuses,
+        ])->assertCreated()->assertJsonPath('data.equip_slot', 'boots')->assertJsonPath('data.slots', ['boots'])
+            ->assertJsonPath('data.bonuses', $bonuses)->json('data.id');
+
+        $this->wear($this->postJson($this->url(), ['item_id' => $id, 'quantity' => 1, 'character_id' => $this->hero->id])->json('data.id'))->assertNoContent();
+        $this->assertSame(['hero/boots/Stompers' => 1], $this->state());
+
+        // Automatic again, and no bonuses is NULL like everywhere else.
+        $this->patchJson($this->url("compendium/{$id}"), ['equip_slot' => null, 'bonuses' => []])->assertOk()
+            ->assertJsonPath('data.slots.0', 'utility')->assertJsonPath('data.bonuses', []);
+        $this->assertDatabaseHas('dnd_items', ['item_id' => $id, 'bonuses' => null]);
+
+        // Automatic goes by the name, also for gear somebody only typed.
+        $this->patchJson($this->url("compendium/{$id}"), ['item_name' => 'Muddy Boots'])->assertJsonPath('data.slots.0', 'boots');
+
+        // A sword goes in a hand, whatever somebody filled in.
+        $this->patchJson($this->url("compendium/{$id}"), ['category' => 'weapon', 'equip_slot' => 'boots'])->assertOk()
+            ->assertJsonPath('data.slots.0', 'right_hand');
+
+        $this->patchJson($this->url("compendium/{$id}"), ['equip_slot' => 'ring'])->assertJsonValidationErrors('equip_slot');
+        $this->patchJson($this->url("compendium/{$id}"), ['bonuses' => [['target' => 'luck', 'type' => 'add', 'value' => 1]]])->assertJsonValidationErrors('bonuses.0.target');
+        $this->patchJson($this->url("compendium/{$id}"), ['bonuses' => [['target' => 'ac', 'type' => 'add']]])->assertJsonValidationErrors('bonuses.0.value');
     }
 
     public function test_homebrew_with_a_picture(): void
@@ -444,6 +511,47 @@ class InventoryTest extends TestCase
         $this->assertSame([0, 0], $this->money());
     }
 
+    public function test_gold_a_character_already_spent_cannot_be_taken_back(): void
+    {
+        $line = $this->log('received', ['gold_delta' => 3, 'gold_character' => $this->hero->id])->json('data.id');
+        $this->postJson($this->url('ledger'), ['amount_cp' => -200, 'character_id' => $this->hero->id])->assertNoContent();
+
+        $this->deleteLog($line)->assertJsonValidationErrors('details.gold_delta');
+        $this->editLog($line, ['details' => ['gold_delta' => 1, 'gold_character' => $this->hero->id]])->assertUnprocessable();
+        $this->editLog($line, ['details' => ['gold_delta' => 3, 'gold_character' => $this->friend->id]])->assertUnprocessable();
+        $this->deleteJson("/api/v1/game-sessions/{$this->session->session_id}")->assertUnprocessable();
+        $this->assertDatabaseHas('game_sessions', ['session_id' => $this->session->session_id]);
+        $this->assertSame([0, 100], $this->money());
+
+        // With the money back it can be deleted.
+        $this->postJson($this->url('ledger'), ['amount_cp' => 200, 'character_id' => $this->hero->id])->assertNoContent();
+        $this->deleteLog($line)->assertNoContent();
+        $this->assertSame([0, 0], $this->money());
+    }
+
+    // Earned and spent in the same session, with the lines dragged into another order.
+    public function test_a_session_is_undone_as_a_whole(): void
+    {
+        $gold = fn (int $delta) => $this->log($delta > 0 ? 'received' : 'spent', ['gold_delta' => $delta, 'gold_character' => $this->hero->id])->json('data.id');
+        $ids = [$gold(3), $gold(-3)];
+        $this->putJson("/api/v1/game-sessions/{$this->session->session_id}/events/order", ['ids' => array_reverse($ids)])->assertOk();
+
+        $this->deleteJson("/api/v1/game-sessions/{$this->session->session_id}")->assertNoContent();
+        $this->assertSame([0, 0], $this->money());
+    }
+
+    public function test_only_an_admin_deletes_a_finished_session(): void
+    {
+        $url = "/api/v1/game-sessions/{$this->session->session_id}";
+        $this->campaign->members()->updateExistingPivot($this->other->id, ['is_story_writer' => true]);
+        $this->postJson("{$url}/finish")->assertOk();
+
+        Sanctum::actingAs($this->other); // a story writer
+        $this->deleteJson($url)->assertForbidden();
+        Sanctum::actingAs($this->writer); // the admin
+        $this->deleteJson($url)->assertNoContent();
+    }
+
     // ---- Money ----------------------------------------------------------------------------------
 
     public function test_the_ledger(): void
@@ -469,24 +577,117 @@ class InventoryTest extends TestCase
         $this->assertSame([999_750, 0], $this->money());
     }
 
-    public function test_a_player_spends_only_their_own_money(): void
+    /** @return array<string, int> only the coins there are */
+    private function coins(?Character $of = null): array
     {
-        $this->postJson($this->url('ledger'), ['amount_cp' => 500, 'character_id' => $this->hero->id])->assertNoContent();
-        Sanctum::actingAs($this->player);
-        $this->postJson($this->url('ledger'), ['amount_cp' => -100, 'character_id' => $this->hero->id])->assertNoContent();
-        $this->postJson($this->url('ledger/transfer'), ['from_character_id' => $this->hero->id, 'amount_cp' => 100])->assertNoContent();
-        $this->postJson($this->url('ledger'), ['amount_cp' => 100])->assertForbidden();
-        $this->postJson($this->url('ledger/transfer'), ['to_character_id' => $this->hero->id, 'amount_cp' => 100])->assertForbidden();
-        $this->assertSame([100, 300], $this->money());
+        $data = $this->getJson($this->url())->assertOk()->json('data');
+
+        return array_filter($of ? collect($data['characters'])->firstWhere('id', $of->id)['coins'] : $data['party_coins']);
+    }
+
+    public function test_coins_only_become_bigger_ones_in_an_exchange(): void
+    {
+        $add = fn (int $copper, string $coin, ?Character $to = null) => $this->postJson($this->url('ledger'), ['amount_cp' => $copper, 'coin' => $coin, 'character_id' => $to?->id]);
+        $add(1500, 'sp')->assertNoContent();
+        $this->assertSame(['sp' => 150], $this->coins());
+
+        // Small coins pay for something priced in gold.
+        $add(-500, 'gp')->assertNoContent();
+        $this->assertSame(['sp' => 100], $this->coins());
+
+        $exchange = fn (array $data) => $this->postJson($this->url('ledger/exchange'), $data);
+        $exchange(['from' => 'sp', 'to' => 'gp', 'count' => 95])->assertJsonValidationErrors('count'); // 9.5 gp
+        $exchange(['from' => 'sp', 'to' => 'gp', 'count' => 110])->assertJsonValidationErrors('count'); // not that many
+        $exchange(['from' => 'gp', 'to' => 'gp', 'count' => 1])->assertJsonValidationErrors('to');
+        $exchange(['from' => 'sp', 'to' => 'gp', 'count' => 90])->assertNoContent();
+        $this->assertSame(['gp' => 9, 'sp' => 10], $this->coins());
+        $this->assertSame([1000, 0], $this->money()); // worth the same
+        $entry = $this->getJson($this->url('ledger'))->assertJsonPath('data.0.type', 'exchange')->assertJsonPath('data.0.amount_cp', 0)
+            ->assertJsonPath('data.0.coins.sp', -90)->json('data.0.id');
+        $this->getJson("/api/v1/game-sessions/{$this->session->session_id}")->assertJsonPath('data.party_coins.gp', 9);
+
+        // Taken back, like any other entry.
+        $this->deleteJson($this->url("ledger/{$entry}"))->assertNoContent();
+        $this->assertSame(['sp' => 100], $this->coins());
+
+        // The receiver gets the coins the giver handed over.
+        $this->postJson($this->url('ledger/transfer'), ['to_character_id' => $this->hero->id, 'amount_cp' => 300])->assertNoContent();
+        $this->assertSame([['sp' => 70], ['sp' => 30]], [$this->coins(), $this->coins($this->hero)]);
+        $this->getJson("/api/v1/characters/{$this->hero->id}")->assertJsonPath('data.coins.sp', 30)->assertJsonPath('data.money_cp', 300);
+
+        Sanctum::actingAs($this->other);
+        $exchange(['from' => 'sp', 'to' => 'gp', 'count' => 10])->assertForbidden();
+    }
+
+    public function test_the_log_keeps_the_coins_it_was_told(): void
+    {
+        $line = $this->log('looted', ['loot' => [['name' => 'Rope']], 'gold_delta' => 20, 'gold_coin' => 'pp'])
+            ->assertCreated()->assertJsonPath('data.details.gold_coin', 'pp')->json('data.id');
+        $this->assertSame(['pp' => 2], $this->coins());
+
+        // 3 gp for a room: a platinum piece is broken, and the 7 gp of change come back.
+        $this->log('spent', ['gold_delta' => -3])->assertCreated();
+        $this->assertSame(['gp' => 7, 'pp' => 1], $this->sorted($this->coins()));
+
+        // It was silver after all. The change for the room stays right.
+        $this->editLog($line, ['details' => ['loot' => [['name' => 'Rope']], 'gold_delta' => 20, 'gold_coin' => 'sp']])->assertOk();
+        $this->assertSame(1700, $this->money()[0]);
+        $this->log('looted', ['gold_delta' => 1, 'gold_coin' => 'doubloon'])->assertJsonValidationErrors('details.gold_coin');
+    }
+
+    /** @param array<string, int> $coins */
+    private function sorted(array $coins): array
+    {
+        ksort($coins);
+
+        return $coins;
+    }
+
+    public function test_only_admins_and_story_writers_add_items_and_write_in_the_ledger(): void
+    {
+        $mine = ['character_id' => $this->hero->id];
+        $this->postJson($this->url('ledger'), ['amount_cp' => 1000, ...$mine])->assertNoContent();
+        $this->postJson($this->url('ledger'), ['amount_cp' => 500, ...$mine])->assertNoContent();
+        $entry = $this->getJson($this->url('ledger'))->json('data.0.id');
+        $ruby = $this->postJson($this->url(), ['name' => 'Ruby', 'quantity' => 2])->json('data.id');
+        $calls = fn () => [
+            $this->postJson($this->url(), ['name' => 'Rope', 'quantity' => 1]),
+            $this->postJson($this->url('compendium'), ['item_name' => 'Moon Blade', 'kind' => 'weapon', 'category' => 'weapon']),
+            $this->postJson($this->url('ledger'), ['amount_cp' => -100, ...$mine]),
+            $this->postJson($this->url('ledger/transfer'), ['from_character_id' => $this->hero->id, 'amount_cp' => 100]),
+            $this->postJson($this->url('ledger/exchange'), ['from' => 'gp', 'to' => 'sp', 'count' => 1, ...$mine]),
+            $this->postJson("/api/v1/inventory/{$ruby}/sell", ['quantity' => 1, 'amount_cp' => 100]),
+            $this->deleteJson($this->url("ledger/{$entry}")),
+        ];
+
+        // Not the player whose purse it is, and not the DM either.
+        $this->campaign->forceFill(['assigned_dungeon_master' => $this->other->id])->save();
+        foreach ([$this->player, $this->other] as $user) {
+            Sanctum::actingAs($user);
+            foreach ($calls() as $response) {
+                $response->assertForbidden();
+            }
+        }
+        $this->assertSame([0, 1500], $this->money());
+
+        // The DM still moves items around, and hands out loot and gold through the log.
+        $this->postJson("/api/v1/inventory/{$ruby}/move", ['character_id' => $this->hero->id, 'quantity' => 1])->assertNoContent();
+        $this->log('looted', ['loot' => [['name' => 'Rope']], 'gold_delta' => 1])->assertCreated();
+
+        $this->campaign->members()->updateExistingPivot($this->player->id, ['is_story_writer' => true]);
+        Sanctum::actingAs($this->player->fresh());
+        foreach ($calls() as $response) {
+            $this->assertContains($response->status(), [200, 201, 204], $response->content());
+        }
     }
 
     public function test_the_money_of_a_finished_session_is_locked(): void
     {
-        $this->campaign->forceFill(['assigned_dungeon_master' => $this->other->id])->save();
+        $this->campaign->members()->updateExistingPivot($this->other->id, ['is_story_writer' => true]);
         $this->postJson("/api/v1/game-sessions/{$this->session->session_id}/finish")->assertOk();
         $entry = ['amount_cp' => 100, 'session_id' => $this->session->session_id];
 
-        Sanctum::actingAs($this->other); // the DM
+        Sanctum::actingAs($this->other); // a story writer
         $this->postJson($this->url('ledger'), $entry)->assertForbidden();
         Sanctum::actingAs($this->writer); // the admin
         $this->postJson($this->url('ledger'), $entry)->assertNoContent();

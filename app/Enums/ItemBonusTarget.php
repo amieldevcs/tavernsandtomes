@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 // What an item's bonus changes (dnd_items.bonuses). One ability score or one skill can be a

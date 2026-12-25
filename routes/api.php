@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\Api\V1\CampaignController;
 use App\Http\Controllers\Api\V1\CharacterController;
 use App\Http\Controllers\Api\V1\CharacterItemController;
@@ -102,6 +104,7 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
         Route::get('campaigns/{campaign}/ledger', [LedgerController::class, 'index']);
         Route::post('campaigns/{campaign}/ledger', [LedgerController::class, 'store']);
         Route::post('campaigns/{campaign}/ledger/transfer', [LedgerController::class, 'transfer']);
+        Route::post('campaigns/{campaign}/ledger/exchange', [LedgerController::class, 'exchange']);
         Route::delete('campaigns/{campaign}/ledger/{entry}', [LedgerController::class, 'destroy']);
 
         // Diary entries: private to the character's player.

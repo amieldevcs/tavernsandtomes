@@ -8,11 +8,11 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.8.0** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.8.9** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 
-Campaign invitations were finished in v0.8.0: players who sign up from an invitation don't have to verify their email again, and the inviter is notified when someone accepts. Next up is counting magic item bonuses on the character sheet.
+Versions 0.8.2 to 0.8.9 are a round of fixes after playing with it: who sees which button, colours in the session log and the loots, homebrew items that go in the right equipment slot with their own bonuses, and purses that keep the coins they were given. Next up are the dashboard, the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
 
 ## Technology Stack
 
@@ -50,10 +50,10 @@ Campaign invitations were finished in v0.8.0: players who sign up from an invita
 - The campaign's member list includes each member's character (name, class, picture), which the session page uses for its logs.
 
 ### Inventory
-- The party and every character have their own items and gold. Players manage their own character's items; only admins, story writers and the DM move items in and out of the party inventory.
+- The party and every character have their own items and gold. Players wear, attune and use their own character's items; admins, story writers and the DM move and edit items. Only admins and story writers add items, make homebrew and write in the ledger by hand; the DM hands out loot and gold through the session log.
 - Equipment slots, a potion pouch and a belt, with limits in `config/inventory.php`. Attunement can go over its limit of 3; the app shows a warning.
-- A ledger of all money: received, spent, sold and moved between purses. Money is stored in copper.
-- A compendium per campaign: the DM and story writers can change an item for their campaign only, or add homebrew with a picture.
+- A ledger of all money: received, spent, sold, exchanged and moved between purses. Every purse keeps the coins it was given: 100 silver only becomes 10 gold in an exchange. Paying breaks a bigger coin when that's needed. Totals are stored in copper.
+- A compendium per campaign: admins, the DM and story writers can change an item for their campaign only. Admins and story writers can add homebrew with a picture.
 
 ### Global rules data ("dnd_" tables)
 Rules data that every campaign shares, kept apart from campaign data:
@@ -195,7 +195,7 @@ Current counts: 319 spells (2014) and 339 spells (2024), 522 items (2014) and 45
 | `category` | Where the API has it wrong, e.g. `medium-armor` for the 2024 Hide Armor |
 | `name_pattern` | How a magic type names the finished item: `Vicious {item}` |
 | `description`, `source` | Replace the API's text. Normal weapons and armor have none in the API, so theirs are all here, in our own words |
-| `bonuses` | JSON list, e.g. `[{"target":"ac","type":"add","value":1}]`, see below |
+| `bonuses` | JSON list, e.g. `[{"target":"ac","type":"add","value":1}]`, see below. Homebrew items take the same list through the API |
 
 An empty cell keeps the current value and `NULL` clears it, as in the other CSV files.
 
@@ -265,7 +265,7 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 | Character items | `POST /characters/{character}/starting-equipment` |
 | Inventory | `GET/POST /campaigns/{campaign}/inventory`, `PATCH/DELETE /inventory/{item}`, `PUT /inventory/{item}/slot`, `PUT /inventory/{item}/attunement`, `POST /inventory/{item}/use`, `POST /inventory/{item}/move`, `POST /inventory/{item}/sell` |
 | Compendium | `GET/POST /campaigns/{campaign}/compendium`, `GET/PATCH/DELETE /campaigns/{campaign}/compendium/{item}`, `POST /campaigns/{campaign}/compendium/{item}/image` |
-| Ledger | `GET/POST /campaigns/{campaign}/ledger`, `POST /campaigns/{campaign}/ledger/transfer`, `DELETE /campaigns/{campaign}/ledger/{entry}` |
+| Ledger | `GET/POST /campaigns/{campaign}/ledger`, `POST /campaigns/{campaign}/ledger/transfer`, `POST /campaigns/{campaign}/ledger/exchange`, `DELETE /campaigns/{campaign}/ledger/{entry}` |
 | Diary | `GET/POST /characters/{character}/notes`, `PATCH/DELETE /characters/{character}/notes/{note}` |
 | Game sessions | `GET/POST /campaigns/{campaign}/game-sessions`, `GET/PATCH/DELETE /game-sessions/{game_session}`, `POST /game-sessions/{game_session}/finish` |
 | Session log | `GET/POST /game-sessions/{game_session}/events`, `PATCH/DELETE /game-sessions/{game_session}/events/{event}`, `PUT /game-sessions/{game_session}/events/order` |
@@ -282,6 +282,11 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - AI-powered session summaries
 
 ## ✅ To-Do List
+- [ ] 🏠 **Dashboard** – The player's name, the last session and recent activity.
+- [ ] 🏰 **Campaign dashboard**
+- [ ] 🎭 **User roles** – Who may do what, from one table of roles.
+- [ ] 🔋 **Class and item trackables** – Count uses such as Lay on Hands.
+- [ ] 📋 **Compact character sheet** – Everything needed during a session, in one small view.
 - [ ] 📜 **Character Sheet** – Track stats, abilities, and backstory. *(Creation, the sheet, tools, starting items and the inventory are done.)*
 - [ ] 🧳 **Backgrounds** – Pick a background and get its skills, tools, languages and starting items.
 - [ ] 🗡️ **Weapon choices** – Let players pick the weapons a Hobgoblin, Kensei or Bladesinger chooses, and the 2024 Cleric's Protector order.

@@ -1,10 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Notifications\DatabaseNotification;
 
 final class NotificationController extends Controller
 {
@@ -15,7 +19,7 @@ final class NotificationController extends Controller
 
         return response()->json([
             'unread_count' => $user->unreadNotifications()->count(),
-            'data' => $user->notifications()->latest()->limit(20)->get()->map(fn ($notification) => [
+            'data' => $user->notifications()->latest()->limit(20)->get()->map(fn (DatabaseNotification $notification) => [
                 'id' => $notification->id,
                 'type' => class_basename($notification->type), // e.g. CampaignInvitationNotification
                 'data' => $notification->data,
@@ -26,7 +30,7 @@ final class NotificationController extends Controller
     }
 
     // POST /notifications/{id}/read
-    public function read(Request $request, string $id)
+    public function read(Request $request, string $id): Response
     {
         $request->user()->notifications()->whereKey($id)->firstOrFail()->markAsRead();
 
@@ -34,7 +38,7 @@ final class NotificationController extends Controller
     }
 
     // POST /notifications/read-all
-    public function readAll(Request $request)
+    public function readAll(Request $request): Response
     {
         $request->user()->unreadNotifications->markAsRead();
 

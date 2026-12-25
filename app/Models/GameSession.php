@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Enums\SessionStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -122,15 +125,27 @@ class GameSession extends Model
 
     public function copperBefore(): int
     {
-        return $this->copperBefore ??= (int) LedgerEntry::query()
+        return $this->copperBefore ??= (int) $this->entriesBefore()->sum('amount_cp');
+    }
+
+    // partyCopper() in coins. Reads every entry up to here, so only for one session at a time.
+    /** @return array<string, int> */
+    public function partyCoins(): array
+    {
+        return Campaign::coinsOf($this->entriesBefore()->get('ledger_entries.*')->concat($this->partyLedger()->get()));
+    }
+
+    /** @return Builder<LedgerEntry> */
+    private function entriesBefore(): Builder
+    {
+        return LedgerEntry::query()
             ->leftJoin('game_sessions', 'game_sessions.session_id', '=', 'ledger_entries.session_id')
             ->where('ledger_entries.campaign_id', $this->campaign_id)
             ->whereNull('character_id')
             // Money that changed outside a session has no place in the order of sessions, so it
             // counts from the start. The latest session then always shows what the party has now.
             ->where(fn ($q) => $q->whereNull('ledger_entries.session_id')
-                ->orWhere('game_sessions.session_number', '<', $this->session_number))
-            ->sum('amount_cp');
+                ->orWhere('game_sessions.session_number', '<', $this->session_number));
     }
 
     /**

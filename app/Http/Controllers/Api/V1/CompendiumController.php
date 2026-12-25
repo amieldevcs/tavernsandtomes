@@ -1,13 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\EquipmentSlot;
 use App\Enums\ItemCategory;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ItemResource;
 use App\Models\Campaign;
 use App\Models\Rules\DndDamageType;
 use App\Models\Rules\DndItem;
+use App\Services\Dnd\ItemBonusRules;
 use App\Services\Dnd\ItemImporter;
 use App\Services\Inventory\CampaignCatalog;
 use Illuminate\Http\JsonResponse;
@@ -65,7 +69,7 @@ class CompendiumController extends Controller
     // POST .../compendium - a homebrew item.
     public function store(Request $request, Campaign $campaign): JsonResponse
     {
-        Gate::authorize('manageInventory', $campaign);
+        Gate::authorize('addItems', $campaign);
         $data = $request->validate($this->rules('required'));
 
         return $this->respond(DB::transaction(fn () => (new CampaignCatalog($campaign))->create($data)))
@@ -147,6 +151,8 @@ class CompendiumController extends Controller
         return [
             'item_name' => [$presence, 'string', 'max:150'],
             'category' => [$presence, Rule::enum(ItemCategory::class)],
+            // Only places something is worn. Hands, rings and belt potions follow from the category.
+            'equip_slot' => ['sometimes', 'nullable', Rule::enum(EquipmentSlot::class)->only(EquipmentSlot::worn())],
             'rarity' => ['sometimes', 'nullable', Rule::in([...ItemImporter::RARITIES, 'varies', 'unique'])],
             'is_magical' => ['sometimes', 'boolean'],
             'requires_attunement' => ['sometimes', 'boolean'],
@@ -156,6 +162,8 @@ class CompendiumController extends Controller
             'weight' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999'],
             'tags' => ['sometimes', 'nullable', 'array', 'max:15'],
             'tags.*' => ['string', 'max:30'],
+            'bonuses' => ['sometimes', 'nullable', 'list', 'max:20'],
+            ...ItemBonusRules::each(),
 
             'weapon' => ['sometimes', 'nullable', 'array:weapon_class,range_type,damage_dice,two_handed_damage_dice,damage_type,range_normal,range_long'],
             'weapon.weapon_class' => ['sometimes', Rule::in(['simple', 'martial'])],

@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\EquipmentSlot;
+use App\Enums\Coin;
 use App\Enums\LedgerType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OwnedItemResource;
@@ -10,6 +13,7 @@ use App\Models\Campaign;
 use App\Models\Character;
 use App\Models\OwnedItem;
 use App\Services\Inventory\CampaignCatalog;
+use App\Services\Inventory\Coins;
 use App\Services\Inventory\Inventory;
 use App\Services\Inventory\ItemTags;
 use App\Services\Inventory\Limits;
@@ -28,7 +32,8 @@ use Illuminate\Validation\ValidationException;
  * The items of the party and its characters.
  *
  * Reading: every member. Wearing, attuning and using up: also the character's own player.
- * Everything that brings items in, moves them or takes them out: admin, story writer and DM.
+ * Moving, editing and removing: admin, story writer and DM. Adding and selling by hand: only admin
+ * and story writer.
  *
  * Changes answer 204: one change can touch several rows (a new helmet puts the old one back in
  * the bag), so the web app reloads the list or sheet it is showing.
@@ -56,8 +61,10 @@ class InventoryController extends Controller
                 'name' => $c->character_name,
                 'picture_url' => $c->profile_picture_path ? Storage::disk('public')->url($c->profile_picture_path) : null,
                 'money_cp' => $c->money_cp,
+                'coins' => Coins::all($c->coins()),
             ]),
             'party_money_cp' => $campaign->moneyCp(),
+            'party_coins' => Coins::all($campaign->coins()),
             'limits' => Limits::all(),
             'suggested_tags' => ItemTags::SUGGESTED,
         ]]);
@@ -66,7 +73,7 @@ class InventoryController extends Controller
     // POST /campaigns/{campaign}/inventory - add by hand, outside the session log.
     public function store(Request $request, Campaign $campaign): JsonResponse
     {
-        Gate::authorize('manageInventory', $campaign);
+        Gate::authorize('addItems', $campaign);
         $data = $request->validate([
             // From the compendium, or a name: an unknown one becomes a homebrew item.
             'item_id' => ['nullable', 'integer', 'required_without:name'],
@@ -174,10 +181,11 @@ class InventoryController extends Controller
     // POST /inventory/{owned_item}/sell   body: {"quantity": 1, "amount_cp": 5000 (for all of them)}
     public function sell(Request $request, OwnedItem $ownedItem): Response
     {
-        $this->authorizeManager($ownedItem);
+        Gate::authorize('manageLedger', $this->campaignOf($ownedItem)); // it brings in money
         $data = $request->validate([
             'quantity' => ['required', 'integer', 'min:1'],
             'amount_cp' => ['required', 'integer', 'min:0', 'max:100000000000'],
+            'coin' => ['nullable', Rule::enum(Coin::class)],
             'session_id' => ['nullable', 'string'],
             'to_character_id' => ['nullable', 'integer'], // whose purse; null = the party's
         ]);
@@ -190,7 +198,7 @@ class InventoryController extends Controller
             if ($data['amount_cp']) {
                 $this->purse->change($this->ownerIn($campaign, $data['to_character_id'] ?? null), $data['amount_cp'], [
                     'type' => LedgerType::Sold, 'items' => $items, 'session_id' => $session?->session_id,
-                ]);
+                ], Coin::from($data['coin'] ?? 'gp'));
             }
         });
     }

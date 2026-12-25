@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
@@ -9,7 +11,10 @@ use App\Http\Resources\CampaignResource;
 use App\Models\Campaign;
 use App\Enums\CampaignRole;
 use Illuminate\Support\Facades\Gate; // the facade; Illuminate\Auth\Access\Gate is the class and has no static authorize()
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class CampaignController extends Controller
@@ -17,7 +22,7 @@ class CampaignController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index(Request $request): AnonymousResourceCollection
     {
         // Settle the current campaign first so is_current matches /campaigns/current.
         $request->user()->resolveCurrentCampaign();
@@ -30,15 +35,13 @@ class CampaignController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(StoreCampaignRequest $request)
+    public function store(StoreCampaignRequest $request): JsonResponse
     {
         $user = $request->user();
 
         // Create a database transaction and return the value of what was set
-        $campaign = DB::transaction(function () use ($request, $user) {
+        $campaign = DB::transaction(function () use ($request, $user): Campaign {
 
-            // safe()->except() drops creator_role from the data, since it isn't a column on the campaigns table
-            // and shouldn't go into the model.
             $campaign = new Campaign($request->validated());
 
             // Who created the campaign: set by the server
@@ -74,7 +77,7 @@ class CampaignController extends Controller
      * GET /campaigns/{campaign} show one campaign
      * Laravel's "route model binding"
      */
-    public function show(Campaign $campaign)
+    public function show(Campaign $campaign): CampaignResource
     {
         // Throws 403 automatically if the policy's view() returns false (non-members)
         Gate::authorize('view', $campaign);
@@ -85,7 +88,7 @@ class CampaignController extends Controller
     /**
      * PUT /campaigns/{campaign}: edit a campaign
      */
-    public function update(UpdateCampaignRequest $request, Campaign $campaign)
+    public function update(UpdateCampaignRequest $request, Campaign $campaign): CampaignResource
     {
         // Authorization (admin + not started) already ran in UpdateCampaignRequest::authorize().
         $campaign->update($request->validated());
@@ -96,7 +99,7 @@ class CampaignController extends Controller
     /**
      * Delete /campaigns/{campaign}
      */
-    public function destroy(Campaign $campaign)
+    public function destroy(Campaign $campaign): Response
     {
         Gate::authorize('delete', $campaign); // admins only
         $campaign->delete();            // soft delete: row stays, deleted_at is set

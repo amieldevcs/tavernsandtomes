@@ -12,6 +12,69 @@ Versions before 0.4.0 were never tagged at the time. They were worked out afterw
 **Inventory polish** (from Dec 25)
 - Layout and usability updates to the inventory. The first part is in 0.7.1.
 
+## [0.8.9]: 2026-12-26
+### Changed
+- Campaign admins see everything a story writer sees: **Log a Session** and **Add NPC** on the campaign page, and the button to edit an item's information.
+
+## [0.8.8]: 2026-12-26
+### Fixed
+- **Character Sheet** in the menu under your avatar opens your character sheet, or character creation when you don't have one yet. The menu closes after you choose something.
+
+## [0.8.7]: 2026-12-26
+### Changed
+- **Add Item**, **Homebrew Item** and everything that writes in the ledger by hand (spend, receive, transfer, exchange, remove an entry) are for admins and story writers only.
+- Players no longer change the gold in their own purse; it changes through the session log or by an admin or story writer. They still equip, attune and use their items.
+- The DM still gives, edits and removes items, and hands out loot and gold through the session log.
+
+## [0.8.6]: 2026-12-26
+### Added
+- **Exchange** in the gold dialog, for a visit to a money changer: 100 silver for 10 gold. It has to come out even, and it's written in the ledger.
+
+### Changed
+- Coins never turn into bigger ones by themselves. Every purse keeps the coins it was given, so 100 silver stays 100 silver until somebody exchanges it.
+- Paying uses the coin the price was named in first, then smaller ones, then bigger ones. A bigger coin is only broken when that's needed, and the change comes back in smaller coins.
+- A transfer hands over the same coins the giver had. The ledger, the session log and the gold dialogs show and remember the coin that was typed in.
+
+## [0.8.5]: 2026-12-26
+**Equipment** (Dec 26)
+- A new or homebrew item says what kind of equipment it is and where it's worn, so homebrew boots go in the Boots slot. "Automatic" goes by the name.
+- Weapons and armor can get their damage or Armor Class right away in Add Item.
+- Items can have any number of bonuses: AC, saving throws, attack, damage, an ability, a skill and more. The item card shows them; the character sheet doesn't count them yet.
+- Unequipping an item ends its attunement. Swapping a weapon between the right hand and Utility/Offhand keeps it.
+- The note asks for the item's description and what it does.
+
+## [0.8.4]: 2026-12-26
+**Session logs** (Dec 26)
+- Loot lines are gold, item lines brown and skill checks purple.
+- Items in a log line have the colour of their rarity, like in the Loots panel.
+- Gold gained is bold green, gold spent is bold red.
+- Finished combat has a dark red background.
+- The labels on log lines have dark text, so they can be read on every colour.
+- In the quick logs the purse is right of the action.
+
+## [0.8.3]: 2026-12-26
+**Loots** (Dec 26)
+- Item names have the colour of their rarity, and the bin is red.
+- Click an item to see its card.
+- Party gold is shown as platinum, gold, electrum, silver and copper coins.
+
+**Confirmations** (Dec 26)
+- Every "are you sure?" now opens a modal in the app's own style instead of the browser's alert.
+
+## [0.8.2]: 2026-12-26
+**Campaign page** (Dec 26)
+- Log a Session and Add NPC are only shown to story writers.
+- The guild can only be added or changed by admins and story writers. The API enforces it too, so the DM needs one of those roles.
+
+## [0.8.1]: 2026-12-25
+**Fixes** (Dec 25)
+- Gold a character already spent can't be taken back by editing or deleting a session log line, or by deleting the session.
+- Only a campaign admin can delete a finished session.
+
+**Code quality** (Dec 25)
+- Strict types in every PHP file, and return types on every controller method.
+- Unused models, components and imports are removed, and the web app has no lint errors.
+
 ## [0.8.0]: 2026-12-25
 **Campaign invitations** (Dec 25)
 - An invitation page behind the link in the email: sign in and accept or decline, or create an account and join in one step.

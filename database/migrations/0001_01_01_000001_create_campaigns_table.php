@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -133,6 +135,9 @@ return new class extends Migration
             // The character's own money, in copper pieces like item prices (1 gp = 100 cp).
             // Every change goes through App\Services\Inventory\Purse, which also writes the ledger.
             $table->bigInteger('money_cp')->default(0);
+            // Which coins that is: {"gp": 12, "sp": 5}. money_cp is their worth, to compare and check
+            // with. NULL = no money yet. See App\Services\Inventory\Coins.
+            $table->json('coins')->nullable();
 
             // Lists of keys the character is proficient in, e.g. ["str", "con"] and
             // ["athletics", "perception"]. JSON because they are short, variable-length

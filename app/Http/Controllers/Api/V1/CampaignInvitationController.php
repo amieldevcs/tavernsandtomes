@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
@@ -9,6 +11,8 @@ use App\Models\Campaign;
 use App\Models\CampaignInvitation;
 use App\Models\User;
 use App\Notifications\CampaignInvitationNotification;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -17,7 +21,7 @@ use Illuminate\Support\Facades\Notification;
 final class CampaignInvitationController extends Controller
 {
     // GET /campaigns/{campaign}/invitations
-    public function index(Campaign $campaign)
+    public function index(Campaign $campaign): AnonymousResourceCollection
     {
         Gate::authorize('manageMembers', $campaign);
 
@@ -57,7 +61,7 @@ final class CampaignInvitationController extends Controller
     }
 
     // POST /campaigns/{campaign}/invitations   body: {"emails": ["a@x.com", "b@y.com"]}
-    public function store(StoreCampaignInvitationRequest $request, Campaign $campaign)
+    public function store(StoreCampaignInvitationRequest $request, Campaign $campaign): JsonResponse
     {
         $inviter = $request->user();
         $sent = [];
@@ -113,7 +117,7 @@ final class CampaignInvitationController extends Controller
     }
 
     // DELETE /campaigns/{campaign}/invitations/{invitation}  (cancel a pending invitation)
-    public function destroy(Campaign $campaign, CampaignInvitation $invitation)
+    public function destroy(Campaign $campaign, CampaignInvitation $invitation): Response
     {
         Gate::authorize('manageMembers', $campaign);
 
