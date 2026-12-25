@@ -54,7 +54,7 @@ class OwnedItemResource extends JsonResource
             'note' => $this->note,
 
             'slot' => $this->slot,
-            'slots' => array_map(fn (EquipmentSlot $s) => $s->value, Inventory::slotsFor($item)),
+            'slots' => array_map(fn (EquipmentSlot $s) => $s->value, Inventory::slotsFor($item, $this->tags ?? [])),
             'is_equipped' => $this->isEquipped(),
             'is_attuned' => $this->is_attuned,
 

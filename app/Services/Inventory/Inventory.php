@@ -26,9 +26,9 @@ class Inventory
         'amulet' => 'amulet|necklace|periapt|medallion|scarab|brooch|talisman|pendant',
         'cloak' => 'cloak|cape|mantle|wings',
         'armor' => 'robe|robes',
-        'hands' => 'gloves|gauntlets|bracers',
+        'hands' => 'gloves?|gauntlets?|bracers?',
         'belt' => 'belt|girdle',
-        'boots' => 'boots|slippers',
+        'boots' => 'boots?|slippers|shoes|sandals|greaves',
     ];
 
     // One change at a time per campaign: otherwise two clicks could both take the last potion.
@@ -121,9 +121,14 @@ class Inventory
 
     // ---- Wearing ------------------------------------------------------------------------------
 
-    /** @return list<EquipmentSlot> where this can go, the most likely place first; empty = nowhere */
-    public static function slotsFor(DndItem $item): array
+    /**
+     * @param  list<string>  $tags  of the item or of one copy: "boots" says where it goes
+     * @return list<EquipmentSlot> where this can go, the most likely place first; empty = nowhere
+     */
+    public static function slotsFor(DndItem $item, array $tags = []): array
     {
+        $named = self::namedSlot($item, [...$item->tags ?? [], ...$tags]);
+
         $hands = [EquipmentSlot::RightHand, EquipmentSlot::LeftHand];
 
         return match (true) {
@@ -134,29 +139,31 @@ class Inventory
             $item->category === ItemCategory::Ring => [EquipmentSlot::Ring],
             // Somebody said where it goes. The categories above can't be anything else.
             $item->equip_slot !== null => [$item->equip_slot],
-            $item->kind === ItemKind::Accessory => self::wornSlots($item),
+            $item->kind === ItemKind::Accessory => self::wornSlots($named),
             // Loot typed in a hurry is "gear" until somebody describes it, but boots are boots.
-            $item->category === ItemCategory::Gear && $item->campaign_id !== null && self::slotByName($item) !== null
-                => [self::slotByName($item), EquipmentSlot::Utility, ...$hands],
+            $item->category === ItemCategory::Gear && $item->campaign_id !== null && $named !== null
+                => [$named, EquipmentSlot::Utility, ...$hands],
             // Torches, wands, tools, a rope kept at hand.
             default => [EquipmentSlot::Utility, ...$hands],
         };
     }
 
     /** @return list<EquipmentSlot> */
-    private static function wornSlots(DndItem $item): array
+    private static function wornSlots(?EquipmentSlot $named): array
     {
-        $named = self::slotByName($item);
-
-        // When the name doesn't tell (an Ioun Stone, homebrew), the player decides.
+        // When neither the name nor a tag tells (an Ioun Stone, homebrew), the player decides.
         return $named ? [$named] : [EquipmentSlot::Utility, ...array_map(EquipmentSlot::from(...), array_keys(self::WORN))];
     }
 
-    private static function slotByName(DndItem $item): ?EquipmentSlot
+    // What the tags say, and otherwise the name: homebrew boots can be called "Warthog".
+    /** @param list<string> $tags */
+    private static function namedSlot(DndItem $item, array $tags): ?EquipmentSlot
     {
-        foreach (self::WORN as $slot => $words) {
-            if (preg_match("/\b({$words})\b/i", $item->item_name)) {
-                return EquipmentSlot::from($slot);
+        foreach ([implode(', ', $tags), $item->item_name] as $text) {
+            foreach ([...self::WORN, 'ring' => 'rings?'] as $slot => $words) {
+                if (preg_match("/\b({$words})\b/i", $text)) {
+                    return EquipmentSlot::from($slot);
+                }
             }
         }
 
@@ -167,7 +174,7 @@ class Inventory
     public function equip(OwnedItem $item, ?EquipmentSlot $slot = null): void
     {
         $character = $item->character ?? $this->fail('Give it to a character first.', 'slot');
-        $allowed = self::slotsFor($item->item);
+        $allowed = self::slotsFor($item->item, $item->tags ?? []);
         $slot ??= $allowed[0];
         if (! in_array($slot, $allowed, true)) {
             $this->fail("{$item->name()} can't go in the {$slot->label()} slot.", 'slot');
@@ -188,7 +195,7 @@ class Inventory
         // A weapon drawn from Utility changes places with the one in the right hand. That one never
         // leaves the character's hands, so it stays attuned.
         $swapped = $item->slot === EquipmentSlot::Utility && $slot === EquipmentSlot::RightHand
-            ? $inSlot->first(fn (OwnedItem $o) => in_array(EquipmentSlot::Utility, self::slotsFor($o->item), true))
+            ? $inSlot->first(fn (OwnedItem $o) => in_array(EquipmentSlot::Utility, self::slotsFor($o->item, $o->tags ?? []), true))
             : null;
 
         if (Limits::slot($slot) > 1) {

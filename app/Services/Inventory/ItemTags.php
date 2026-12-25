@@ -17,6 +17,8 @@ class ItemTags
     public const SUGGESTED = [
         'consumable', 'unconsumable', 'potion', 'poison', 'food', 'component', 'scroll', 'ammunition',
         'tool', 'gem', 'quest item', 'treasure',
+        // These also say where homebrew is worn, see Inventory::slotsFor().
+        'helmet', 'amulet', 'cloak', 'robe', 'gloves', 'belt', 'boots', 'ring',
     ];
 
     // Whole words in the name of ordinary gear, because the catalog files all of it under "gear".

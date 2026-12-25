@@ -12,6 +12,17 @@ Versions before 0.4.0 were never tagged at the time. They were worked out afterw
 **Inventory polish** (from Dec 25)
 - Layout and usability updates to the inventory. The first part is in 0.7.1.
 
+## [0.8.10]: 2026-12-26
+### Added
+- Tags for what an item is worn as (`boots`, `cloak`, `gloves`, `belt`, `ring`...) are suggested when tagging an item.
+
+### Changed
+- Party gold always shows platinum, gold, electrum, silver and copper, also the ones there are none of.
+
+### Fixed
+- Homebrew tagged `boots` can be worn in the Boots slot, whatever its name is. The same goes for the other slots, and for a tag on the item or on one copy of it.
+- The note in **Edit item** has the same hint as in **Add Item**.
+
 ## [0.8.9]: 2026-12-26
 ### Changed
 - Campaign admins see everything a story writer sees: **Log a Session** and **Add NPC** on the campaign page, and the button to edit an item's information.

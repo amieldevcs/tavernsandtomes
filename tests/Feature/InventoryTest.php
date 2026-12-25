@@ -417,6 +417,24 @@ class InventoryTest extends TestCase
         $this->patchJson($this->url("compendium/{$id}"), ['bonuses' => [['target' => 'ac', 'type' => 'add']]])->assertJsonValidationErrors('bonuses.0.value');
     }
 
+    public function test_a_tag_says_where_homebrew_is_worn(): void
+    {
+        // The name says nothing; the tag of the item does.
+        $id = $this->postJson($this->url('compendium'), ['item_name' => 'Warthog', 'category' => 'gear', 'tags' => ['boots']])
+            ->assertCreated()->assertJsonPath('data.slots.0', 'boots')->json('data.id');
+        $add = fn (array $item) => $this->postJson($this->url(), ['quantity' => 1, 'character_id' => $this->hero->id, ...$item])->assertCreated()->json('data');
+        $this->wear($add(['item_id' => $id])['id'], 'boots')->assertNoContent();
+        $this->assertSame(['hero/boots/Warthog' => 1], $this->state());
+
+        // So does a tag on one copy, which is where Add Item puts them. A tag beats the name.
+        $this->assertSame('cloak', $add(['name' => 'Belt of Feathers', 'tags' => ['cloak']])['slots'][0]);
+        $this->assertSame('ring', $add(['name' => 'Moonlight', 'tags' => ['Ring']])['slots'][0]);
+
+        // An item from the rules stays what it is.
+        $this->assertSame('utility', $add(['item_id' => $this->ids['rope'], 'tags' => ['boots']])['slots'][0]);
+        $this->assertSame(['right_hand', 'left_hand', 'utility'], $add(['item_id' => $this->ids['dagger'], 'tags' => ['belt']])['slots']);
+    }
+
     public function test_homebrew_with_a_picture(): void
     {
         Storage::fake('public');
