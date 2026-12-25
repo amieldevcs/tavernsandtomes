@@ -12,6 +12,15 @@ Versions before 0.4.0 were never tagged at the time. They were worked out afterw
 **Inventory polish** (from Dec 25)
 - Layout and usability updates to the inventory. The first part is in 0.7.1.
 
+## [0.8.4]: 2026-12-26
+**Session logs** (Dec 26)
+- Loot lines are gold, item lines brown and skill checks purple.
+- Items in a log line have the colour of their rarity, like in the Loots panel.
+- Gold gained is bold green, gold spent is bold red.
+- Finished combat has a dark red background.
+- The labels on log lines have dark text, so they can be read on every colour.
+- In the quick logs the purse is right of the action.
+
 ## [0.8.3]: 2026-12-26
 **Loots** (Dec 26)
 - Item names have the colour of their rarity, and the bin is red.
