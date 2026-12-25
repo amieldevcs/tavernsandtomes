@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\CampaignResource;
 use App\Models\CampaignInvitation;
 use App\Models\User;
+use App\Notifications\CampaignInvitationAcceptedNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -66,6 +67,12 @@ final class InvitationController extends Controller
         });
 
         $this->markNotificationsRead($user, $invitation);
+
+        // Tell the inviter. After the transaction, so nobody hears about an acceptance that was
+        // rolled back. "?->" because the inviter's account may have been deleted since.
+        $invitation->inviter?->notify(
+            new CampaignInvitationAcceptedNotification($invitation, $invitation->campaign, $user)
+        );
 
         return new CampaignResource($invitation->campaign->loadCount('members'));
     }
