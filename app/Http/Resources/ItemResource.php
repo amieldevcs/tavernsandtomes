@@ -22,6 +22,7 @@ class ItemResource extends JsonResource
             'name' => $this->item_name,
             'kind' => $this->kind,
             'category' => $this->category,
+            'equip_slot' => $this->equip_slot, // chosen by hand; null = automatic, see slots
             'rarity' => $this->rarity,
             'is_magical' => $this->is_magical,
             'requires_attunement' => $this->requires_attunement,

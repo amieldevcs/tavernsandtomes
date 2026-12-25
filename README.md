@@ -8,7 +8,7 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.8.4** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.8.5** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 
@@ -195,7 +195,7 @@ Current counts: 319 spells (2014) and 339 spells (2024), 522 items (2014) and 45
 | `category` | Where the API has it wrong, e.g. `medium-armor` for the 2024 Hide Armor |
 | `name_pattern` | How a magic type names the finished item: `Vicious {item}` |
 | `description`, `source` | Replace the API's text. Normal weapons and armor have none in the API, so theirs are all here, in our own words |
-| `bonuses` | JSON list, e.g. `[{"target":"ac","type":"add","value":1}]`, see below |
+| `bonuses` | JSON list, e.g. `[{"target":"ac","type":"add","value":1}]`, see below. Homebrew items take the same list through the API |
 
 An empty cell keeps the current value and `NULL` clears it, as in the other CSV files.
 

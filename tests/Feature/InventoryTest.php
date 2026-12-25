@@ -279,6 +279,43 @@ class InventoryTest extends TestCase
         $this->assertFalse(collect($this->getJson($this->url())->json('data.items'))->firstWhere('character_id', $this->friend->id)['is_attuned']);
     }
 
+    public function test_taking_an_item_off_ends_its_attunement(): void
+    {
+        $attuned = fn () => collect($this->getJson($this->url())->json('data.items'))->where('is_attuned', true)->pluck('name')->all();
+        $cloak = $this->give('cloak-of-protection', $this->hero);
+        $this->wear($cloak);
+        $this->putJson("/api/v1/inventory/{$cloak}/attunement", ['is_attuned' => true])->assertNoContent();
+        $this->assertCount(1, $attuned());
+
+        $this->wear($cloak, null)->assertNoContent();
+        $this->assertSame([], $attuned());
+
+        // Also when another one takes its place.
+        $this->wear($cloak);
+        $this->putJson("/api/v1/inventory/{$cloak}/attunement", ['is_attuned' => true])->assertNoContent();
+        $this->wear($this->give('cloak-of-protection', $this->hero, 1, ['note' => 'the other one']))->assertNoContent();
+        $this->assertSame([], $attuned());
+    }
+
+    public function test_a_weapon_from_utility_changes_places_with_the_one_in_the_right_hand(): void
+    {
+        $sword = $this->give('longsword', $this->hero, 1, ['magic_type_id' => $this->ids['flame-tongue']]);
+        $dagger = $this->give('dagger', $this->hero);
+        $this->wear($sword);
+        $this->putJson("/api/v1/inventory/{$sword}/attunement", ['is_attuned' => true])->assertNoContent();
+        $this->wear($dagger, 'utility')->assertNoContent();
+
+        $this->wear($dagger, 'right_hand')->assertNoContent();
+        $items = collect($this->getJson($this->url())->json('data.items'))->keyBy('id');
+        $this->assertSame(['utility', true, 'right_hand'], [$items[$sword]['slot'], $items[$sword]['is_attuned'], $items[$dagger]['slot']]);
+
+        // A shield can't hang in Utility, so that one goes to the bag.
+        $shield = $this->give('shield', $this->hero);
+        $this->wear($shield, 'right_hand')->assertNoContent();
+        $this->wear($sword, 'right_hand')->assertNoContent();
+        $this->assertArrayHasKey('hero/bag/Shield', $this->state());
+    }
+
     public function test_the_pouch_holds_5_potions_and_the_belt_3(): void
     {
         $healing = $this->give('potion-of-healing', $this->hero, 3);
@@ -350,6 +387,34 @@ class InventoryTest extends TestCase
         $this->deleteJson($this->url("compendium/{$edited}"))->assertNoContent();
         $this->assertArrayHasKey('hero/bag/Longsword', $this->state());
         $this->deleteJson($this->url("compendium/{$this->ids['longsword']}"))->assertForbidden();
+    }
+
+    public function test_homebrew_says_where_it_is_worn_and_what_it_adds(): void
+    {
+        $bonuses = [['target' => 'ac', 'type' => 'add', 'value' => 1], ['target' => 'dex', 'type' => 'at_least', 'value' => 19]];
+        $id = $this->postJson($this->url('compendium'), [
+            'item_name' => 'Stompers', 'category' => 'gear', 'equip_slot' => 'boots', 'bonuses' => $bonuses,
+        ])->assertCreated()->assertJsonPath('data.equip_slot', 'boots')->assertJsonPath('data.slots', ['boots'])
+            ->assertJsonPath('data.bonuses', $bonuses)->json('data.id');
+
+        $this->wear($this->postJson($this->url(), ['item_id' => $id, 'quantity' => 1, 'character_id' => $this->hero->id])->json('data.id'))->assertNoContent();
+        $this->assertSame(['hero/boots/Stompers' => 1], $this->state());
+
+        // Automatic again, and no bonuses is NULL like everywhere else.
+        $this->patchJson($this->url("compendium/{$id}"), ['equip_slot' => null, 'bonuses' => []])->assertOk()
+            ->assertJsonPath('data.slots.0', 'utility')->assertJsonPath('data.bonuses', []);
+        $this->assertDatabaseHas('dnd_items', ['item_id' => $id, 'bonuses' => null]);
+
+        // Automatic goes by the name, also for gear somebody only typed.
+        $this->patchJson($this->url("compendium/{$id}"), ['item_name' => 'Muddy Boots'])->assertJsonPath('data.slots.0', 'boots');
+
+        // A sword goes in a hand, whatever somebody filled in.
+        $this->patchJson($this->url("compendium/{$id}"), ['category' => 'weapon', 'equip_slot' => 'boots'])->assertOk()
+            ->assertJsonPath('data.slots.0', 'right_hand');
+
+        $this->patchJson($this->url("compendium/{$id}"), ['equip_slot' => 'ring'])->assertJsonValidationErrors('equip_slot');
+        $this->patchJson($this->url("compendium/{$id}"), ['bonuses' => [['target' => 'luck', 'type' => 'add', 'value' => 1]]])->assertJsonValidationErrors('bonuses.0.target');
+        $this->patchJson($this->url("compendium/{$id}"), ['bonuses' => [['target' => 'ac', 'type' => 'add']]])->assertJsonValidationErrors('bonuses.0.value');
     }
 
     public function test_homebrew_with_a_picture(): void

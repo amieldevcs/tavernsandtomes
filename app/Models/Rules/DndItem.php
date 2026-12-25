@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Rules;
 
+use App\Enums\EquipmentSlot;
 use App\Enums\ItemCategory;
 use App\Enums\ItemKind;
 use App\Models\Campaign;
@@ -55,6 +56,7 @@ class DndItem extends Model
         return [
             'kind' => ItemKind::class,
             'category' => ItemCategory::class,
+            'equip_slot' => EquipmentSlot::class,
             'is_magical' => 'boolean',
             'requires_attunement' => 'boolean',
             'is_magic_type' => 'boolean',

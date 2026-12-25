@@ -20,6 +20,12 @@ enum EquipmentSlot: string
     case Utility = 'utility'; // an extra dagger, a torch, a wand
     case Potion = 'potion';   // on the belt
 
+    /** @return list<self> the slots for clothes and jewellery, which a homebrew item can be made for */
+    public static function worn(): array
+    {
+        return [self::Head, self::Amulet, self::Cloak, self::Armor, self::Hands, self::Belt, self::Boots];
+    }
+
     public function label(): string
     {
         return match ($this) {

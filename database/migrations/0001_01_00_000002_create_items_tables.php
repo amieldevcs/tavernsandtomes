@@ -65,6 +65,10 @@ return new class extends Migration
             $table->enum('kind', ['weapon', 'armor', 'accessory', 'other']);
             $table->string('category', 30);
 
+            // Where it's worn, for an item whose category and name don't tell: homebrew "Stompers" are
+            // boots. An EquipmentSlot; NULL = worked out by Inventory::slotsFor().
+            $table->string('equip_slot', 20)->nullable();
+
             // NULL = no rarity (normal equipment). "varies" = depends on the version found.
             $table->enum('rarity', ['common', 'uncommon', 'rare', 'very_rare', 'legendary', 'artifact', 'varies', 'unique'])
                 ->nullable(); // unique = one of a kind, made by the DM

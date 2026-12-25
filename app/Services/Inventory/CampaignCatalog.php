@@ -24,7 +24,7 @@ class CampaignCatalog
 {
     private const FIELDS = [
         'item_name', 'rarity', 'is_magical', 'requires_attunement', 'attunement_by', 'description',
-        'cost_cp', 'weight', 'tags',
+        'cost_cp', 'weight', 'tags', 'equip_slot', 'bonuses',
     ];
 
     public function __construct(private readonly Campaign $campaign) {}
@@ -184,6 +184,9 @@ class CampaignCatalog
         $item->fill(array_intersect_key($data, array_flip(self::FIELDS)));
         if (array_key_exists('tags', $data)) {
             $item->tags = ItemTags::clean($data['tags']);
+        }
+        if (array_key_exists('bonuses', $data)) {
+            $item->bonuses = $data['bonuses'] ?: null; // the column says NULL for "none", never []
         }
         if (isset($data['category']) && $data['category'] !== $item->category?->value) {
             $item->category = $data['category'];

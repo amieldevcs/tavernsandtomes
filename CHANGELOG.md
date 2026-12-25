@@ -12,6 +12,14 @@ Versions before 0.4.0 were never tagged at the time. They were worked out afterw
 **Inventory polish** (from Dec 25)
 - Layout and usability updates to the inventory. The first part is in 0.7.1.
 
+## [0.8.5]: 2026-12-26
+**Equipment** (Dec 26)
+- A new or homebrew item says what kind of equipment it is and where it's worn, so homebrew boots go in the Boots slot. "Automatic" goes by the name.
+- Weapons and armor can get their damage or Armor Class right away in Add Item.
+- Items can have any number of bonuses: AC, saving throws, attack, damage, an ability, a skill and more. The item card shows them; the character sheet doesn't count them yet.
+- Unequipping an item ends its attunement. Swapping a weapon between the right hand and Utility/Offhand keeps it.
+- The note asks for the item's description and what it does.
+
 ## [0.8.4]: 2026-12-26
 **Session logs** (Dec 26)
 - Loot lines are gold, item lines brown and skill checks purple.
