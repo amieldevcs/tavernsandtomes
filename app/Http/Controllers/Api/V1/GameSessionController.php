@@ -9,6 +9,8 @@ use App\Http\Requests\UpdateGameSessionRequest;
 use App\Http\Resources\GameSessionResource;
 use App\Models\Campaign;
 use App\Models\GameSession;
+use App\Services\Inventory\Inventory;
+use App\Services\Inventory\LogEffects;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -27,24 +29,25 @@ final class GameSessionController extends Controller
         // Any member can read. Outsiders get 403.
         Gate::authorize('view', $campaign);
 
-        // with('events'): the resource needs party_gold and loot for every card, and
-        // both come from the log lines. Loading them all in ONE extra query beats one
-        // query per session (the "N+1" problem).
+        // with(...): every card needs the loot (from the log lines) and the gold (from the
+        // ledger). Loading them for all sessions at once beats one query per session (the
+        // "N+1" problem).
         // reorder() drops the relation's default sort so we sort exactly once, here.
         $sessions = $campaign->gameSessions()
             ->reorder('session_number', 'desc')
-            ->with(['events', 'npcs', 'locations'])
+            ->with(['events', 'partyLedger', 'npcs', 'locations'])
             ->get();
 
         // Every session points to the same campaign we already have in memory.
         $sessions->each(fn (GameSession $session) => $session->setRelation('campaign', $campaign));
 
         // Party gold is a running total across sessions. We already have every session's
-        // lines, so walk them oldest -> newest once instead of one SUM query per session.
-        $runningGold = 0;
+        // entries, so walk them oldest -> newest once instead of one SUM query per session.
+        // It starts with what changed outside any session (see GameSession::copperBefore()).
+        $running = (int) $campaign->ledger()->whereNull('character_id')->whereNull('session_id')->sum('amount_cp');
         foreach ($sessions->sortBy('session_number') as $session) {
-            $session->goldBefore = $runningGold;
-            $runningGold += $session->sessionGold();
+            $session->copperBefore = $running;
+            $running += $session->sessionCopper();
         }
 
         return GameSessionResource::collection($sessions);
@@ -100,7 +103,7 @@ final class GameSessionController extends Controller
     {
         Gate::authorize('view', $gameSession->campaign);
 
-        // Loaded once here and reused by partyGold() / lootTotals() in the resource.
+        // events: loaded once here and reused by lootTotals() in the resource.
         $gameSession->load(['events', 'npcs', 'locations']);
 
         return new GameSessionResource($gameSession);
@@ -145,8 +148,16 @@ final class GameSessionController extends Controller
     {
         Gate::authorize('deleteSessions', $gameSession->campaign);
 
-        // Log lines and pivot rows go with it (cascadeOnDelete in the migrations).
-        $gameSession->delete();
+        DB::transaction(function () use ($gameSession): void {
+            // What its lines did to the inventory and the money is undone first, last line first.
+            // When that's impossible (the loot was sold later on), nothing is deleted.
+            (new Inventory)->lock($gameSession->campaign);
+            $effects = new LogEffects($gameSession->campaign);
+            $gameSession->events()->reorder('position', 'desc')->get()->each($effects->revert(...));
+
+            // Log lines and pivot rows go with it (cascadeOnDelete in the migrations).
+            $gameSession->delete();
+        });
 
         // 204 = success, nothing to send back.
         return response()->noContent();

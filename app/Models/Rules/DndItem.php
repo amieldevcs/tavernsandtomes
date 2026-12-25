@@ -4,9 +4,12 @@ namespace App\Models\Rules;
 
 use App\Enums\ItemCategory;
 use App\Enums\ItemKind;
+use App\Models\Campaign;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Storage;
 
 // An item in the shared catalog, or a magic type that goes on one (see the items migration).
 // Imported by dnd:sync-rules.
@@ -15,6 +18,35 @@ class DndItem extends Model
     protected $table = 'dnd_items';
     protected $primaryKey = 'item_id';
     protected $guarded = [];
+
+    public const SHARED = 'shared';
+
+    // Everything that reads the rules (the importer, starting items, proficiencies) means the
+    // shared catalog. So a campaign's own items are left out unless somebody asks for them:
+    // see forCampaign() and OwnedItem::item().
+    protected static function booted(): void
+    {
+        static::addGlobalScope(self::SHARED, fn (Builder $query) => $query->whereNull('dnd_items.campaign_id'));
+    }
+
+    // What one campaign can choose from: the shared items, except the ones it has its own version
+    // of, plus its own.
+    public static function forCampaign(Campaign $campaign): Builder
+    {
+        return static::withoutGlobalScope(self::SHARED)
+            ->where('ruleset', $campaign->ruleset)
+            ->where(fn (Builder $q) => $q->where('campaign_id', $campaign->campaign_id)
+                ->orWhere(fn (Builder $q) => $q->whereNull('campaign_id')
+                    ->whereNotIn('item_id', static::withoutGlobalScope(self::SHARED)
+                        ->where('campaign_id', $campaign->campaign_id)
+                        ->whereNotNull('replaces_item_id')->select('replaces_item_id'))));
+    }
+
+    // The uploaded picture, or the one from the rules API.
+    public function pictureUrl(): ?string
+    {
+        return $this->image_path ? Storage::disk('public')->url($this->image_path) : $this->image_url;
+    }
 
     protected function casts(): array
     {
@@ -25,6 +57,7 @@ class DndItem extends Model
             'requires_attunement' => 'boolean',
             'is_magic_type' => 'boolean',
             'bonuses' => 'array',
+            'tags' => 'array',
         ];
     }
 

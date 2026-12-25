@@ -114,6 +114,13 @@ class CampaignPolicy
             || $campaign->isDM($user);
     }
 
+    // Who may change the party inventory, the party's money and the campaign's items, and hand
+    // things to characters. The same people who write the sessions.
+    public function manageInventory(User $user, Campaign $campaign): bool
+    {
+        return $this->manageSessions($user, $campaign);
+    }
+
     /**
      * Can this user change THIS session (its log lines, details, NPCs, locations)?
      *

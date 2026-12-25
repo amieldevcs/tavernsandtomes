@@ -40,25 +40,10 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['class_id', 'choice', 'option']);
         });
-
-        // What a character owns: their copy of a catalog item.
-        Schema::create('character_items', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('character_id')->constrained('characters')->cascadeOnDelete();
-            // restrictOnDelete: an item somebody owns can't vanish from the catalog by accident.
-            $table->foreignId('item_id')->constrained('dnd_items', 'item_id')->restrictOnDelete();
-            $table->unsignedInteger('quantity')->default(1);
-            $table->boolean('is_equipped')->default(false);
-            $table->timestamps();
-
-            // Not unique on item: later two longswords can differ (one of them +1).
-            $table->index('character_id');
-        });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('character_items');
         Schema::dropIfExists('dnd_starting_equipment');
         Schema::dropIfExists('dnd_equipment_packs');
     }

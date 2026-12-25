@@ -3,10 +3,11 @@
 namespace App\Http\Resources;
 
 use App\Models\Character;
-use App\Models\CharacterItem;
+use App\Models\OwnedItem;
 use App\Models\Rules\DndRaceFeature;
 use App\Models\Rules\DndSubclassFeature;
 use App\Services\Dnd\EquipmentProficiencies;
+use App\Services\Inventory\Limits;
 use Illuminate\Http\Request;
 
 /**
@@ -32,9 +33,7 @@ class CharacterSheetResource extends CharacterResource
             'dndClass.toolGrants',
             'multiclasses.dndClass.toolGrants',
             'toolChoices',
-            'items.item.armorStats',
-            'items.item.weaponStats.damageType',
-            'items.item.weaponProperties',
+            ...array_map(fn (string $relation) => "items.{$relation}", OwnedItem::DETAILS),
             'race.equipmentGrants',
             'race.parent.equipmentGrants',
             'dndClass.equipmentGrants',
@@ -92,31 +91,17 @@ class CharacterSheetResource extends CharacterResource
                 'weapons' => $proficiencies->weapons(),
             ],
 
-            // In gold pieces; stored in copper like item prices.
+            // money_cp is exact; gold is the same in gold pieces.
             'gold' => $this->resource->money_cp / 100,
-            'items' => $this->resource->items->sortBy('item.item_name')->values()->map(fn (CharacterItem $owned) => [
-                'id' => $owned->id,
-                'name' => $owned->item->item_name,
-                'kind' => $owned->item->kind,
-                'category' => $owned->item->category,
-                'description' => $owned->item->description,
-                'quantity' => $owned->quantity,
-                'is_equipped' => $owned->is_equipped,
-                // null = proficiency doesn't apply (rope).
-                'is_proficient' => $proficiencies->covers($owned->item),
-                'armor' => ($armor = $owned->item->armorStats) ? [
-                    'base_ac' => $armor->base_ac,
-                    'max_dex_bonus' => $armor->max_dex_bonus,
-                    'strength_required' => $armor->strength_required,
-                    'stealth_disadvantage' => $armor->stealth_disadvantage,
-                ] : null,
-                'weapon' => ($weapon = $owned->item->weaponStats) ? [
-                    'damage_dice' => $weapon->damage_dice,
-                    'two_handed_damage_dice' => $weapon->two_handed_damage_dice,
-                    'damage_type' => $weapon->damageType?->damage_type_name,
-                    'properties' => $owned->item->weaponProperties->where('type', 'property')->pluck('property_name')->values(),
-                ] : null,
-            ]),
+            'money_cp' => $this->resource->money_cp,
+            // Everything about an item is in OwnedItemResource, the same as in the inventory. Only
+            // the sheet knows about proficiency (null = doesn't apply, like a rope).
+            'items' => $this->resource->items->sortBy(fn (OwnedItem $o) => $o->name())->values()
+                ->map(fn (OwnedItem $owned) => [
+                    ...(new OwnedItemResource($owned))->toArray($request),
+                    'is_proficient' => $proficiencies->covers($owned->item),
+                ]),
+            'item_limits' => Limits::all(),
 
             'race_traits' => $this->resource->raceTraits()->map(fn (DndRaceFeature $trait) => [
                 'name' => $trait->feature_name,

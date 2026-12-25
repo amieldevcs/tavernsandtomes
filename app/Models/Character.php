@@ -11,6 +11,7 @@ use App\Models\Rules\DndSubclass;
 use App\Models\Rules\DndSubclassFeature;
 use App\Models\Rules\DndToolGrant;
 use App\Services\Dnd\StartingEquipment;
+use App\Services\Inventory\Purse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -115,7 +116,7 @@ class Character extends Model
     // Everything they own.
     public function items(): HasMany
     {
-        return $this->hasMany(CharacterItem::class, 'character_id')->orderBy('id');
+        return $this->hasMany(OwnedItem::class, 'character_id')->orderBy('id');
     }
 
     /**
@@ -129,11 +130,17 @@ class Character extends Model
     {
         $given = (new StartingEquipment($this))->resolve($chosen);
 
+        // The rules name shared items; the campaign may have its own version of one.
+        $own = $this->campaign
+            ? DndItem::withoutGlobalScope(DndItem::SHARED)->where('campaign_id', $this->campaign_id)
+                ->whereIn('replaces_item_id', array_keys($given['items']))->pluck('item_id', 'replaces_item_id')
+            : collect();
         foreach ($given['items'] as $itemId => $quantity) {
-            $this->items()->create(['item_id' => $itemId, 'quantity' => $quantity]);
+            $this->items()->create(['item_id' => $own[$itemId] ?? $itemId, 'quantity' => $quantity]);
         }
-        // Not fillable, so a request can't give itself money.
-        $this->forceFill(['money_cp' => $given['gold'] * 100])->save();
+        if ($given['gold']) {
+            (new Purse)->change($this, $given['gold'] * 100, ['description' => 'Starting gold']);
+        }
     }
 
     /**

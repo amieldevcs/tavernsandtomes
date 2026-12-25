@@ -10,6 +10,7 @@ use App\Models\Rules\DndClass;
 use App\Models\Rules\DndRace;
 use App\Models\Rules\DndSubclass;
 use App\Models\User;
+use App\Services\Inventory\LogEffects;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -137,9 +138,14 @@ class DevCharacterSeeder extends Seeder
             ],
         ];
 
+        $effects = new LogEffects($campaign);
         foreach ($events as $index => $event) {
+            // Same steps as GameSessionEventController, so the loot is in the inventory too.
+            $event['details'] = $effects->prepare($event['details'] ?? null);
+            $line = $session->events()->make($event);
             // position isn't fillable (the server decides it), so set it separately.
-            $session->events()->make($event)->forceFill(['position' => $index + 1])->save();
+            $line->forceFill(['position' => $index + 1])->save();
+            $effects->apply($line);
         }
 
         $this->command->info('Session 1 seeded with '.count($events).' log lines');

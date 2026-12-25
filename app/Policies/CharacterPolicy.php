@@ -22,6 +22,14 @@ class CharacterPolicy
         return $this->owns($user, $character);
     }
 
+    // Wear, attune, use up, spend: the player, and whoever runs the campaign's inventory (admin,
+    // story writer, DM), who also have to be able to fix mistakes.
+    public function manageItems(User $user, Character $character): bool
+    {
+        return $this->owns($user, $character)
+            || ($character->campaign && $user->can('manageInventory', $character->campaign));
+    }
+
     // The diary is private: only the player reads or writes it, not even the DM or an admin.
     public function manageNotes(User $user, Character $character): bool
     {

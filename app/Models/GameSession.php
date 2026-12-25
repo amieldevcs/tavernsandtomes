@@ -89,59 +89,48 @@ class GameSession extends Model
             ->orderBy('name');
     }
 
+    // Party money that changed hands this session. Characters have their own purse, so their
+    // entries don't count.
+    public function partyLedger(): HasMany
+    {
+        return $this->hasMany(LedgerEntry::class, 'session_id', 'session_id')->whereNull('character_id');
+    }
+
     /**
-     * Gold carried in from earlier sessions. The index endpoint fills this for every session
+     * Copper carried in from before this session. The index endpoint fills this for every session
      * in one go (see GameSessionController::index); when it's null we ask the database.
      */
-    public ?int $goldBefore = null;
+    public ?int $copperBefore = null;
 
-    /**
-     * This session's own gold change: the sum of its log lines' details.gold_delta.
-     *
-     * If the events are already loaded (show page) we add them up in PHP, so we don't
-     * hit the database twice. Otherwise we let PostgreSQL do the sum in one query.
-     */
-    public function sessionGold(): int
+    // This session's own change of the party's money, in copper.
+    public function sessionCopper(): int
     {
-        if ($this->relationLoaded('events')) {
-            return (int) $this->events->sum(
-                fn (GameSessionEvent $event): int => (int) ($event->details['gold_delta'] ?? 0)
-            );
-        }
-
-        return (int) $this->events()
-            ->reorder() // ORDER BY is pointless (and not allowed with SUM in Postgres) here
-            ->selectRaw("COALESCE(SUM((details->>'gold_delta')::integer), 0) AS total")
-            ->value('total');
+        // Loaded: add up in PHP, so a list of sessions doesn't cost one query each.
+        return (int) ($this->relationLoaded('partyLedger') ? $this->partyLedger : $this->partyLedger())->sum('amount_cp');
     }
 
     /**
-     * Party gold at the end of this session.
+     * The party's money at the end of this session, in copper.
      *
-     * Nothing is stored: gold is never a column, only gold_delta values on log lines. So the
-     * party's gold = every gold_delta of the EARLIER sessions of the campaign + this one's.
-     * That's what makes a new session "start" with the previous session's ending gold, and
-     * editing an old line automatically fixes every later total.
+     * Nothing is stored: it's the sum of the ledger up to here. That's what makes a new session
+     * "start" with the previous one's money, and changing an old entry fixes every later total.
      */
-    public function partyGold(): int
+    public function partyCopper(): int
     {
-        return $this->goldBefore() + $this->sessionGold();
+        return $this->copperBefore() + $this->sessionCopper();
     }
 
-    public function goldBefore(): int
+    public function copperBefore(): int
     {
-        if ($this->goldBefore !== null) {
-            return $this->goldBefore;
-        }
-
-        // details->>'gold_delta' reads the JSON key as text; ::integer turns it into a number.
-        // COALESCE turns "no lines at all" (SUM = NULL) into 0.
-        return $this->goldBefore = (int) GameSessionEvent::query()
-            ->join('game_sessions', 'game_sessions.session_id', '=', 'game_session_events.session_id')
-            ->where('game_sessions.campaign_id', $this->campaign_id)
-            ->where('game_sessions.session_number', '<', $this->session_number)
-            ->selectRaw("COALESCE(SUM((details->>'gold_delta')::integer), 0) AS total")
-            ->value('total');
+        return $this->copperBefore ??= (int) LedgerEntry::query()
+            ->leftJoin('game_sessions', 'game_sessions.session_id', '=', 'ledger_entries.session_id')
+            ->where('ledger_entries.campaign_id', $this->campaign_id)
+            ->whereNull('character_id')
+            // Money that changed outside a session has no place in the order of sessions, so it
+            // counts from the start. The latest session then always shows what the party has now.
+            ->where(fn ($q) => $q->whereNull('ledger_entries.session_id')
+                ->orWhere('game_sessions.session_number', '<', $this->session_number))
+            ->sum('amount_cp');
     }
 
     /**

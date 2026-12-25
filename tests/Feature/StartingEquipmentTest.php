@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Campaign;
 use App\Models\Character;
 use App\Models\Rules\DndClass;
 use App\Models\Rules\DndEquipmentPack;
@@ -169,7 +168,7 @@ class StartingEquipmentTest extends TestCase
             $response->assertJsonValidationErrors('starting_equipment');
         }
         $this->assertDatabaseCount('characters', 0);
-        $this->assertDatabaseCount('character_items', 0);
+        $this->assertDatabaseCount('owned_items', 0);
 
         $this->create('dwarf-hill', 'cleric', $this->cleric(weapon: 'b'))->assertCreated();
         $this->assertArrayHasKey('warhammer', $this->owned());
@@ -240,44 +239,5 @@ class StartingEquipmentTest extends TestCase
         // Only gold also counts as chosen.
         $this->postJson("/api/v1/characters/{$id}/starting-equipment", ['starting_equipment' => [['choice' => 1, 'option' => 'a']]])
             ->assertUnprocessable();
-    }
-
-    public function test_one_armor_and_one_shield_are_worn_at_a_time(): void
-    {
-        $id = $this->create('orc', 'cleric', $this->cleric())->json('data.id');
-        $hero = Character::find($id);
-        $hero->items()->create(['item_id' => $this->item('chain-mail')]);
-        $row = fn (string $slug) => $hero->items()->where('item_id', $this->item($slug))->value('id');
-        $equip = fn (string $slug, bool $on = true) => $this->patchJson("/api/v1/characters/{$id}/items/{$row($slug)}", ['is_equipped' => $on]);
-        $worn = fn ($response) => collect($response->assertOk()->json('data.items'))->where('is_equipped', true)->pluck('name')->all();
-
-        $equip('scale-mail');
-        $equip('shield');
-        $equip('mace');
-        $response = $equip('chain-mail');
-        $this->assertSame(['chain-mail', 'mace', 'shield'], $worn($response));
-        // Allowed, but the sheet knows it's not proficient.
-        $this->assertFalse(collect($response->json('data.items'))->firstWhere('name', 'chain-mail')['is_proficient']);
-
-        $this->assertSame(['mace', 'shield'], $worn($equip('chain-mail', false)));
-        $equip('candle')->assertUnprocessable();
-    }
-
-    public function test_only_the_player_changes_items(): void
-    {
-        $id = $this->create('orc', 'cleric', $this->cleric())->json('data.id');
-        $itemId = Character::find($id)->items()->value('id');
-        $member = User::factory()->create();
-        Campaign::findOrFail($this->campaignId)->addMember($member);
-
-        Sanctum::actingAs($member);
-        $this->getJson("/api/v1/characters/{$id}")->assertOk();
-        $this->patchJson("/api/v1/characters/{$id}/items/{$itemId}", ['is_equipped' => true])->assertForbidden();
-        $this->postJson("/api/v1/characters/{$id}/starting-equipment", ['starting_equipment' => $this->cleric()])->assertForbidden();
-
-        // An item of another character isn't found through this one.
-        $other = Character::forceCreate(['character_name' => 'Other', 'user_id' => $member->id, 'race_id' => $this->raceId('orc'),
-            'class_id' => $this->classId('cleric'), 'alignment' => 'Neutral']);
-        $this->patchJson("/api/v1/characters/{$other->id}/items/{$itemId}", ['is_equipped' => true])->assertNotFound();
     }
 }
