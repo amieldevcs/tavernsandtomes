@@ -8,7 +8,7 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.8.2** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.8.3** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 

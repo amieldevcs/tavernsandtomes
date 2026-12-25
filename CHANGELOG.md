@@ -12,6 +12,15 @@ Versions before 0.4.0 were never tagged at the time. They were worked out afterw
 **Inventory polish** (from Dec 25)
 - Layout and usability updates to the inventory. The first part is in 0.7.1.
 
+## [0.8.3]: 2026-12-26
+**Loots** (Dec 26)
+- Item names have the colour of their rarity, and the bin is red.
+- Click an item to see its card.
+- Party gold is shown as platinum, gold, electrum, silver and copper coins.
+
+**Confirmations** (Dec 26)
+- Every "are you sure?" now opens a modal in the app's own style instead of the browser's alert.
+
 ## [0.8.2]: 2026-12-26
 **Campaign page** (Dec 26)
 - Log a Session and Add NPC are only shown to story writers.
