@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Campaign;
 use App\Models\CampaignInvitation;
 use App\Models\User;
+use App\Notifications\CampaignInvitationAcceptedNotification;
 use App\Notifications\CampaignInvitationNotification;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -181,6 +182,70 @@ class CampaignInvitationTest extends TestCase
 
         $this->assertSame('declined', CampaignInvitation::firstOrFail()->status());
         $this->assertDatabaseMissing('campaign_members', ['campaign_id' => $id, 'user_id' => $invitee->id]);
+    }
+
+    public function test_the_inviter_is_notified_when_the_invitation_is_accepted(): void
+    {
+        // No Notification::fake() here: the real row must reach the inviter's bell.
+        $admin = User::factory()->create();
+        $otherAdmin = User::factory()->create();
+        $invitee = User::factory()->create(['name' => 'Alma', 'email' => 'alma@example.com']);
+        $id = $this->campaignFor($admin);
+        Campaign::findOrFail($id)->addMember($otherAdmin, isAdmin: true);
+
+        $this->postJson("/api/v1/campaigns/{$id}/invitations", ['emails' => ['alma@example.com']])->assertCreated();
+        $token = CampaignInvitation::firstOrFail()->token;
+
+        Sanctum::actingAs($invitee);
+        $this->postJson("/api/v1/invitations/{$token}/accept")->assertOk();
+        // The invitee's own invitation is answered, so their bell is quiet again.
+        $this->getJson('/api/v1/notifications')->assertJsonPath('unread_count', 0);
+        // A second try is refused and must not notify again.
+        $this->postJson("/api/v1/invitations/{$token}/accept")->assertStatus(410);
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/v1/notifications')
+            ->assertOk()
+            ->assertJsonPath('unread_count', 1)
+            ->assertJsonPath('data.0.type', 'CampaignInvitationAcceptedNotification')
+            ->assertJsonPath('data.0.data.accepted_by', 'Alma')
+            ->assertJsonPath('data.0.data.campaign_id', $id)
+            ->assertJsonPath('data.0.data.campaign_name', 'Lord of the Seeds');
+
+        // Only the person who sent the invitation hears about it.
+        $this->assertSame(0, $otherAdmin->notifications()->count());
+    }
+
+    public function test_declining_does_not_notify_the_inviter(): void
+    {
+        $admin = User::factory()->create();
+        $invitee = User::factory()->create(['email' => 'alma@example.com']);
+        $id = $this->campaignFor($admin);
+
+        $this->postJson("/api/v1/campaigns/{$id}/invitations", ['emails' => ['alma@example.com']])->assertCreated();
+
+        Sanctum::actingAs($invitee);
+        $this->postJson('/api/v1/invitations/'.CampaignInvitation::firstOrFail()->token.'/decline')->assertNoContent();
+
+        $this->assertSame(0, $admin->notifications()->count());
+    }
+
+    public function test_accepting_still_works_when_the_inviter_is_gone(): void
+    {
+        Notification::fake();
+
+        $admin = User::factory()->create();
+        $invitee = User::factory()->create(['email' => 'alma@example.com']);
+        $id = $this->campaignFor($admin);
+
+        $this->postJson("/api/v1/campaigns/{$id}/invitations", ['emails' => ['alma@example.com']])->assertCreated();
+        $invitation = CampaignInvitation::firstOrFail();
+        $invitation->forceFill(['invited_by' => null])->save(); // what nullOnDelete() leaves behind
+
+        Sanctum::actingAs($invitee);
+        $this->postJson("/api/v1/invitations/{$invitation->token}/accept")->assertOk();
+
+        Notification::assertNotSentTo($admin, CampaignInvitationAcceptedNotification::class);
     }
 
     // Invites $email, logs the admin out and returns the token from the "email".

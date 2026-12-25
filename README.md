@@ -12,7 +12,7 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ### What's being worked on
 
-The inventory, campaign compendium and gold ledger were finished in v0.7.0. The current work finishes the invitations: players who sign up from an invitation don't have to verify their email again. Next up is counting magic item bonuses on the character sheet.
+The inventory, campaign compendium and gold ledger were finished in v0.7.0. The current work finishes the invitations: players who sign up from an invitation don't have to verify their email again, and the inviter is notified when someone accepts. Next up is counting magic item bonuses on the character sheet.
 
 ## Technology Stack
 
@@ -26,7 +26,7 @@ The inventory, campaign compendium and gold ledger were finished in v0.7.0. The 
 ### Campaigns
 - Create, edit and delete campaigns, each with a ruleset: **2014** or **2024**.
 - Members with roles: the creator is an admin, members can be flagged as story writers, and **Start Campaign** assigns the Dungeon Master and creates Session 1.
-- Invite players by email; invitations can be accepted, declined or cancelled, and show up as notifications.
+- Invite players by email; invitations can be accepted, declined or cancelled, and show up as notifications. The person who sent one is notified when it's accepted.
 - Signing up with a valid invitation token verifies the email, because the link already proves who owns the mailbox.
 - Each user has a "current campaign" stored on the server.
 
@@ -296,6 +296,7 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - [ ] ⚔️ **Item bonuses** – Show on the character sheet what items add to AC, saving throws and ability scores. *(Bonus data done; item cards show them.)*
 - [ ] 🔥 **Item resistances and advantage** – Store the resistances, advantage and darkvision items give, like the bonuses.
 - [ ] 📚 **More 2024 subclasses** – The 2024 ruleset only has the one SRD subclass per class so far.
+- [ ] 🔔 **More notifications** – Notify players when a session is finished or their role changes. *(Invitations and accepted invitations are done.)*
 - [ ] ❤️ **Hit point tracking** – Record damage and healing on a character. *(The column and the maximum exist; nothing edits them yet.)*
 
 ### 🔮 Future
