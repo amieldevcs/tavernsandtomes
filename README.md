@@ -8,11 +8,11 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.8.7** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.8.8** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 
-Campaign invitations were finished in v0.8.0: players who sign up from an invitation don't have to verify their email again, and the inviter is notified when someone accepts. v0.8.1 is a cleanup release: a character's gold can't drop below zero when a log line is undone, only admins delete finished sessions, and all PHP code uses strict types. Next up is counting magic item bonuses on the character sheet.
+Versions 0.8.2 to 0.8.8 are a round of fixes after playing with it: who sees which button, colours in the session log and the loots, homebrew items that go in the right equipment slot with their own bonuses, and purses that keep the coins they were given. Next up are the dashboard, the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
 
 ## Technology Stack
 
@@ -282,6 +282,11 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - AI-powered session summaries
 
 ## ✅ To-Do List
+- [ ] 🏠 **Dashboard** – The player's name, the last session and recent activity.
+- [ ] 🏰 **Campaign dashboard**
+- [ ] 🎭 **User roles** – Who may do what, from one table of roles.
+- [ ] 🔋 **Class and item trackables** – Count uses such as Lay on Hands.
+- [ ] 📋 **Compact character sheet** – Everything needed during a session, in one small view.
 - [ ] 📜 **Character Sheet** – Track stats, abilities, and backstory. *(Creation, the sheet, tools, starting items and the inventory are done.)*
 - [ ] 🧳 **Backgrounds** – Pick a background and get its skills, tools, languages and starting items.
 - [ ] 🗡️ **Weapon choices** – Let players pick the weapons a Hobgoblin, Kensei or Bladesinger chooses, and the 2024 Cleric's Protector order.

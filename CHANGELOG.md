@@ -12,6 +12,10 @@ Versions before 0.4.0 were never tagged at the time. They were worked out afterw
 **Inventory polish** (from Dec 25)
 - Layout and usability updates to the inventory. The first part is in 0.7.1.
 
+## [0.8.8]: 2026-12-26
+### Fixed
+- **Character Sheet** in the menu under your avatar opens your character sheet, or character creation when you don't have one yet. The menu closes after you choose something.
+
 ## [0.8.7]: 2026-12-26
 ### Changed
 - **Add Item**, **Homebrew Item** and everything that writes in the ledger by hand (spend, receive, transfer, exchange, remove an entry) are for admins and story writers only.
