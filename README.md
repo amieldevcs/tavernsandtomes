@@ -8,11 +8,11 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.6.0** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.7.0** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 
-The inventory: what the party and each character own, wear and are attuned to, with every coin written in a ledger. Loot, used and sold items in the session log change the inventory, and a campaign can edit items or add its own. Next up is counting magic item bonuses on the character sheet.
+The inventory, campaign compendium and gold ledger were finished in v0.7.0. Next up is counting magic item bonuses on the character sheet.
 
 ## Technology Stack
 
