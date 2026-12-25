@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Enums\CampaignRole;
@@ -442,6 +444,47 @@ class InventoryTest extends TestCase
         $this->deleteJson("/api/v1/game-sessions/{$this->session->session_id}")->assertNoContent();
         $this->assertSame([], $this->state());
         $this->assertSame([0, 0], $this->money());
+    }
+
+    public function test_gold_a_character_already_spent_cannot_be_taken_back(): void
+    {
+        $line = $this->log('received', ['gold_delta' => 3, 'gold_character' => $this->hero->id])->json('data.id');
+        $this->postJson($this->url('ledger'), ['amount_cp' => -200, 'character_id' => $this->hero->id])->assertNoContent();
+
+        $this->deleteLog($line)->assertJsonValidationErrors('details.gold_delta');
+        $this->editLog($line, ['details' => ['gold_delta' => 1, 'gold_character' => $this->hero->id]])->assertUnprocessable();
+        $this->editLog($line, ['details' => ['gold_delta' => 3, 'gold_character' => $this->friend->id]])->assertUnprocessable();
+        $this->deleteJson("/api/v1/game-sessions/{$this->session->session_id}")->assertUnprocessable();
+        $this->assertDatabaseHas('game_sessions', ['session_id' => $this->session->session_id]);
+        $this->assertSame([0, 100], $this->money());
+
+        // With the money back it can be deleted.
+        $this->postJson($this->url('ledger'), ['amount_cp' => 200, 'character_id' => $this->hero->id])->assertNoContent();
+        $this->deleteLog($line)->assertNoContent();
+        $this->assertSame([0, 0], $this->money());
+    }
+
+    // Earned and spent in the same session, with the lines dragged into another order.
+    public function test_a_session_is_undone_as_a_whole(): void
+    {
+        $gold = fn (int $delta) => $this->log($delta > 0 ? 'received' : 'spent', ['gold_delta' => $delta, 'gold_character' => $this->hero->id])->json('data.id');
+        $ids = [$gold(3), $gold(-3)];
+        $this->putJson("/api/v1/game-sessions/{$this->session->session_id}/events/order", ['ids' => array_reverse($ids)])->assertOk();
+
+        $this->deleteJson("/api/v1/game-sessions/{$this->session->session_id}")->assertNoContent();
+        $this->assertSame([0, 0], $this->money());
+    }
+
+    public function test_only_an_admin_deletes_a_finished_session(): void
+    {
+        $url = "/api/v1/game-sessions/{$this->session->session_id}";
+        $this->campaign->members()->updateExistingPivot($this->other->id, ['is_story_writer' => true]);
+        $this->postJson("{$url}/finish")->assertOk();
+
+        Sanctum::actingAs($this->other); // a story writer
+        $this->deleteJson($url)->assertForbidden();
+        Sanctum::actingAs($this->writer); // the admin
+        $this->deleteJson($url)->assertNoContent();
     }
 
     // ---- Money ----------------------------------------------------------------------------------

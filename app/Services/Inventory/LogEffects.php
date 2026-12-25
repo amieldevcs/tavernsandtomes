@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services\Inventory;
 
 use App\Enums\LedgerType;
@@ -71,10 +73,16 @@ class LogEffects
         $this->applyMoney($event);
     }
 
-    public function revert(GameSessionEvent $event): void
+    // Takes lines back, in the order given. All of them together, because a purse only has to add
+    // up at the end: halfway through deleting a session it may be below zero for a moment.
+    public function revert(GameSessionEvent ...$events): void
     {
-        $this->revertItems($event);
-        $this->revertMoney($event);
+        $lost = [];
+        foreach ($events as $event) {
+            $this->revertItems($event);
+            $lost += $this->revertMoney($event);
+        }
+        $this->mustStillCover($lost);
     }
 
     // Saves an edited line. $event still has its old values in the database.
@@ -98,8 +106,9 @@ class LogEffects
         }
 
         // The entry copies the note, so it's simply written again.
-        $this->revertMoney($event);
+        $lost = $this->revertMoney($event);
         $this->applyMoney($event);
+        $this->mustStillCover($lost); // the gold may have been removed, or moved to someone else
     }
 
     // ---- Items --------------------------------------------------------------------------------
@@ -192,11 +201,28 @@ class LogEffects
         }
     }
 
-    private function revertMoney(GameSessionEvent $event): void
+    /** @return array<int, Character> the characters who lost money by it, by id */
+    private function revertMoney(GameSessionEvent $event): array
     {
-        LedgerEntry::where('event_id', $event->getKey())->get()->each(function (LedgerEntry $entry): void {
+        $lost = [];
+        foreach (LedgerEntry::where('event_id', $event->getKey())->with('character')->get() as $entry) {
             $this->purse->undo($entry);
-        });
+            if ($entry->character && $entry->amount_cp > 0) {
+                $lost[$entry->character->id] = $entry->character;
+            }
+        }
+
+        return $lost;
+    }
+
+    // Gold that was already spent can't be taken back. Only for characters: the party may go
+    // below zero through the log (see applyMoney).
+    /** @param array<int, Character> $characters */
+    private function mustStillCover(array $characters): void
+    {
+        foreach ($characters as $character) {
+            $this->purse->mustCover($character, 'details.gold_delta');
+        }
     }
 
     // "Rope × 2, Torch"
