@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Services\Inventory\Coins;
+use Illuminate\Support\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -183,6 +185,22 @@ class Campaign extends Model
     public function moneyCp(): int
     {
         return (int) $this->ledger()->whereNull('character_id')->sum('amount_cp');
+    }
+
+    // The same money as coins.
+    /** @return array<string, int> */
+    public function coins(): array
+    {
+        return self::coinsOf($this->ledger()->whereNull('character_id')->get());
+    }
+
+    /**
+     * @param  Collection<int, LedgerEntry>  $entries
+     * @return array<string, int>
+     */
+    public static function coinsOf(Collection $entries): array
+    {
+        return Coins::settle($entries->reduce(fn (array $sum, LedgerEntry $e) => Coins::add($sum, $e->coins()), []));
     }
 
     public function invitations(): HasMany

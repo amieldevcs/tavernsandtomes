@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Services\Inventory\Coins;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -27,6 +28,9 @@ class GameSessionResource extends JsonResource
             // In gold pieces (12.5 = 12 gp 5 sp). Added up from the ledger, never stored.
             'session_gold' => $this->sessionCopper() / 100, // this session's own change (+/-)
             'party_gold' => $this->partyCopper() / 100,     // running total at the end of this session
+            // The same as coins. Not in the list of sessions, which has the ledger loaded: there it
+            // would read all entries again for every session.
+            'party_coins' => $this->when(! $this->resource->relationLoaded('partyLedger'), fn () => Coins::all($this->partyCoins())),
             // Only when the log is loaded; otherwise we'd query it just for this.
             'loot' => $this->whenLoaded('events', fn () => $this->lootTotals()),
             'events_count' => $this->whenLoaded('events', fn () => $this->events->count()),

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\EquipmentSlot;
+use App\Enums\Coin;
 use App\Enums\LedgerType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\OwnedItemResource;
@@ -12,6 +13,7 @@ use App\Models\Campaign;
 use App\Models\Character;
 use App\Models\OwnedItem;
 use App\Services\Inventory\CampaignCatalog;
+use App\Services\Inventory\Coins;
 use App\Services\Inventory\Inventory;
 use App\Services\Inventory\ItemTags;
 use App\Services\Inventory\Limits;
@@ -58,8 +60,10 @@ class InventoryController extends Controller
                 'name' => $c->character_name,
                 'picture_url' => $c->profile_picture_path ? Storage::disk('public')->url($c->profile_picture_path) : null,
                 'money_cp' => $c->money_cp,
+                'coins' => Coins::all($c->coins()),
             ]),
             'party_money_cp' => $campaign->moneyCp(),
+            'party_coins' => Coins::all($campaign->coins()),
             'limits' => Limits::all(),
             'suggested_tags' => ItemTags::SUGGESTED,
         ]]);
@@ -180,6 +184,7 @@ class InventoryController extends Controller
         $data = $request->validate([
             'quantity' => ['required', 'integer', 'min:1'],
             'amount_cp' => ['required', 'integer', 'min:0', 'max:100000000000'],
+            'coin' => ['nullable', Rule::enum(Coin::class)],
             'session_id' => ['nullable', 'string'],
             'to_character_id' => ['nullable', 'integer'], // whose purse; null = the party's
         ]);
@@ -192,7 +197,7 @@ class InventoryController extends Controller
             if ($data['amount_cp']) {
                 $this->purse->change($this->ownerIn($campaign, $data['to_character_id'] ?? null), $data['amount_cp'], [
                     'type' => LedgerType::Sold, 'items' => $items, 'session_id' => $session?->session_id,
-                ]);
+                ], Coin::from($data['coin'] ?? 'gp'));
             }
         });
     }

@@ -11,6 +11,7 @@ enum LedgerType: string
     case Spent = 'spent';
     case Sold = 'sold';
     case Transfer = 'transfer'; // between the party and a character
+    case Exchange = 'exchange'; // other coins of the same worth, so the amount is 0
 
     // For a change without a more precise reason.
     public static function forAmount(int $copper): self

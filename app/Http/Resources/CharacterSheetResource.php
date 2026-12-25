@@ -10,6 +10,7 @@ use App\Models\Rules\DndRaceFeature;
 use App\Models\Rules\DndSubclassFeature;
 use App\Services\Dnd\EquipmentProficiencies;
 use App\Services\Inventory\Limits;
+use App\Services\Inventory\Coins;
 use Illuminate\Http\Request;
 
 /**
@@ -96,6 +97,7 @@ class CharacterSheetResource extends CharacterResource
             // money_cp is exact; gold is the same in gold pieces.
             'gold' => $this->resource->money_cp / 100,
             'money_cp' => $this->resource->money_cp,
+            'coins' => Coins::all($this->resource->coins()),
             // Everything about an item is in OwnedItemResource, the same as in the inventory. Only
             // the sheet knows about proficiency (null = doesn't apply, like a rope).
             'items' => $this->resource->items->sortBy(fn (OwnedItem $o) => $o->name())->values()

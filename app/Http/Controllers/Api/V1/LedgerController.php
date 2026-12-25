@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\Coin;
 use App\Http\Controllers\Controller;
 use App\Models\Campaign;
 use App\Models\Character;
 use App\Models\GameSession;
 use App\Models\LedgerEntry;
+use App\Services\Inventory\Coins;
 use App\Services\Inventory\Inventory;
 use App\Services\Inventory\Purse;
 use Illuminate\Http\JsonResponse;
@@ -47,6 +49,7 @@ class LedgerController extends Controller
                 'character_name' => $e->character?->character_name,
                 'type' => $e->type,
                 'amount_cp' => $e->amount_cp,
+                'coins' => Coins::all($e->coins()), // + in, - out; both when a coin was broken for change
                 'items' => $e->items,
                 'description' => $e->description,
                 'created_by' => $e->creator?->name,
@@ -60,6 +63,7 @@ class LedgerController extends Controller
         $data = $request->validate([
             'character_id' => ['nullable', 'integer'],
             'amount_cp' => ['required', 'integer', Rule::notIn([0]), 'between:-100000000000,100000000000'],
+            'coin' => ['nullable', Rule::enum(Coin::class)], // the one it was typed in; none = gold
             'items' => ['nullable', 'string', 'max:1000'],
             'description' => ['nullable', 'string', 'max:1000'],
             'session_id' => ['nullable', 'string'],
@@ -75,7 +79,7 @@ class LedgerController extends Controller
                 'description' => $data['description'] ?? null,
                 'session_id' => $session?->session_id,
                 'entry_date' => $data['entry_date'] ?? $session?->session_date->toDateString() ?? now()->toDateString(),
-            ]);
+            ], Coin::from($data['coin'] ?? 'gp'));
             if ($data['amount_cp'] < 0) {
                 $this->purse->mustCover($owner, 'amount_cp');
             }
@@ -91,6 +95,7 @@ class LedgerController extends Controller
             'from_character_id' => ['nullable', 'integer'],
             'to_character_id' => ['nullable', 'integer', 'different:from_character_id'],
             'amount_cp' => ['required', 'integer', 'between:1,100000000000'],
+            'coin' => ['nullable', Rule::enum(Coin::class)],
             'description' => ['nullable', 'string', 'max:1000'],
             'session_id' => ['nullable', 'string'],
         ]);
@@ -107,6 +112,33 @@ class LedgerController extends Controller
             $this->inventory->lock($campaign);
             $this->purse->transfer($from, $to, $data['amount_cp'], [
                 'description' => $data['description'] ?? null, 'session_id' => $session?->session_id,
+            ], Coin::from($data['coin'] ?? 'gp'));
+        });
+
+        return response()->noContent();
+    }
+
+    // POST /campaigns/{campaign}/ledger/exchange - at a money changer: `count` coins of one kind for
+    // the same worth in another. The only way to get bigger coins out of smaller ones.
+    public function exchange(Request $request, Campaign $campaign): Response
+    {
+        $data = $request->validate([
+            'character_id' => ['nullable', 'integer'],
+            'from' => ['required', Rule::enum(Coin::class)],
+            'to' => ['required', Rule::enum(Coin::class), 'different:from'],
+            'count' => ['required', 'integer', 'between:1,1000000000'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'session_id' => ['nullable', 'string'],
+        ]);
+        $owner = $this->purseIn($campaign, $data['character_id'] ?? null);
+        $session = self::sessionFor($campaign, $data['session_id'] ?? null);
+
+        DB::transaction(function () use ($campaign, $owner, $data, $session): void {
+            $this->inventory->lock($campaign);
+            $this->purse->exchange($owner, Coin::from($data['from']), Coin::from($data['to']), $data['count'], [
+                'description' => $data['description'] ?? null,
+                'session_id' => $session?->session_id,
+                'entry_date' => $session?->session_date->toDateString() ?? now()->toDateString(),
             ]);
         });
 

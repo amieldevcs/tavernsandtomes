@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Inventory;
 
+use App\Enums\Coin;
 use App\Enums\LedgerType;
 use App\Models\Campaign;
 use App\Models\Character;
@@ -192,7 +193,7 @@ class LogEffects
             'items' => $this->itemList([...$details['loot'] ?? [], ...$details['items'] ?? []]),
             'description' => $event->note,
             'entry_date' => $event->gameSession->session_date->toDateString(),
-        ]);
+        ], Coin::tryFrom($details['gold_coin'] ?? '') ?? Coin::Gold);
 
         // The party may go below zero here: the log is often written after the fact and in any
         // order. A character's own purse can't.

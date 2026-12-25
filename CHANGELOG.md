@@ -12,6 +12,15 @@ Versions before 0.4.0 were never tagged at the time. They were worked out afterw
 **Inventory polish** (from Dec 25)
 - Layout and usability updates to the inventory. The first part is in 0.7.1.
 
+## [0.8.6]: 2026-12-26
+### Added
+- **Exchange** in the gold dialog, for a visit to a money changer: 100 silver for 10 gold. It has to come out even, and it's written in the ledger.
+
+### Changed
+- Coins never turn into bigger ones by themselves. Every purse keeps the coins it was given, so 100 silver stays 100 silver until somebody exchanges it.
+- Paying uses the coin the price was named in first, then smaller ones, then bigger ones. A bigger coin is only broken when that's needed, and the change comes back in smaller coins.
+- A transfer hands over the same coins the giver had. The ledger, the session log and the gold dialogs show and remember the coin that was typed in.
+
 ## [0.8.5]: 2026-12-26
 **Equipment** (Dec 26)
 - A new or homebrew item says what kind of equipment it is and where it's worn, so homebrew boots go in the Boots slot. "Automatic" goes by the name.

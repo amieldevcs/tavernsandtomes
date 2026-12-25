@@ -577,6 +577,72 @@ class InventoryTest extends TestCase
         $this->assertSame([999_750, 0], $this->money());
     }
 
+    /** @return array<string, int> only the coins there are */
+    private function coins(?Character $of = null): array
+    {
+        $data = $this->getJson($this->url())->assertOk()->json('data');
+
+        return array_filter($of ? collect($data['characters'])->firstWhere('id', $of->id)['coins'] : $data['party_coins']);
+    }
+
+    public function test_coins_only_become_bigger_ones_in_an_exchange(): void
+    {
+        $add = fn (int $copper, string $coin, ?Character $to = null) => $this->postJson($this->url('ledger'), ['amount_cp' => $copper, 'coin' => $coin, 'character_id' => $to?->id]);
+        $add(1500, 'sp')->assertNoContent();
+        $this->assertSame(['sp' => 150], $this->coins());
+
+        // Small coins pay for something priced in gold.
+        $add(-500, 'gp')->assertNoContent();
+        $this->assertSame(['sp' => 100], $this->coins());
+
+        $exchange = fn (array $data) => $this->postJson($this->url('ledger/exchange'), $data);
+        $exchange(['from' => 'sp', 'to' => 'gp', 'count' => 95])->assertJsonValidationErrors('count'); // 9.5 gp
+        $exchange(['from' => 'sp', 'to' => 'gp', 'count' => 110])->assertJsonValidationErrors('count'); // not that many
+        $exchange(['from' => 'gp', 'to' => 'gp', 'count' => 1])->assertJsonValidationErrors('to');
+        $exchange(['from' => 'sp', 'to' => 'gp', 'count' => 90])->assertNoContent();
+        $this->assertSame(['gp' => 9, 'sp' => 10], $this->coins());
+        $this->assertSame([1000, 0], $this->money()); // worth the same
+        $entry = $this->getJson($this->url('ledger'))->assertJsonPath('data.0.type', 'exchange')->assertJsonPath('data.0.amount_cp', 0)
+            ->assertJsonPath('data.0.coins.sp', -90)->json('data.0.id');
+        $this->getJson("/api/v1/game-sessions/{$this->session->session_id}")->assertJsonPath('data.party_coins.gp', 9);
+
+        // Taken back, like any other entry.
+        $this->deleteJson($this->url("ledger/{$entry}"))->assertNoContent();
+        $this->assertSame(['sp' => 100], $this->coins());
+
+        // The receiver gets the coins the giver handed over.
+        $this->postJson($this->url('ledger/transfer'), ['to_character_id' => $this->hero->id, 'amount_cp' => 300])->assertNoContent();
+        $this->assertSame([['sp' => 70], ['sp' => 30]], [$this->coins(), $this->coins($this->hero)]);
+        $this->getJson("/api/v1/characters/{$this->hero->id}")->assertJsonPath('data.coins.sp', 30)->assertJsonPath('data.money_cp', 300);
+
+        Sanctum::actingAs($this->other);
+        $exchange(['from' => 'sp', 'to' => 'gp', 'count' => 10])->assertForbidden();
+    }
+
+    public function test_the_log_keeps_the_coins_it_was_told(): void
+    {
+        $line = $this->log('looted', ['loot' => [['name' => 'Rope']], 'gold_delta' => 20, 'gold_coin' => 'pp'])
+            ->assertCreated()->assertJsonPath('data.details.gold_coin', 'pp')->json('data.id');
+        $this->assertSame(['pp' => 2], $this->coins());
+
+        // 3 gp for a room: a platinum piece is broken, and the 7 gp of change come back.
+        $this->log('spent', ['gold_delta' => -3])->assertCreated();
+        $this->assertSame(['gp' => 7, 'pp' => 1], $this->sorted($this->coins()));
+
+        // It was silver after all. The change for the room stays right.
+        $this->editLog($line, ['details' => ['loot' => [['name' => 'Rope']], 'gold_delta' => 20, 'gold_coin' => 'sp']])->assertOk();
+        $this->assertSame(1700, $this->money()[0]);
+        $this->log('looted', ['gold_delta' => 1, 'gold_coin' => 'doubloon'])->assertJsonValidationErrors('details.gold_coin');
+    }
+
+    /** @param array<string, int> $coins */
+    private function sorted(array $coins): array
+    {
+        ksort($coins);
+
+        return $coins;
+    }
+
     public function test_a_player_spends_only_their_own_money(): void
     {
         $this->postJson($this->url('ledger'), ['amount_cp' => 500, 'character_id' => $this->hero->id])->assertNoContent();

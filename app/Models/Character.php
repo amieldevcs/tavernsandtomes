@@ -13,6 +13,7 @@ use App\Models\Rules\DndSubclass;
 use App\Models\Rules\DndSubclassFeature;
 use App\Models\Rules\DndToolGrant;
 use App\Services\Dnd\StartingEquipment;
+use App\Services\Inventory\Coins;
 use App\Services\Inventory\Purse;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -57,11 +58,19 @@ class Character extends Model
         'saving_throw_expertise' => '[]',
     ];
 
+    // The coins money_cp is made of.
+    /** @return array<string, int> */
+    public function coins(): array
+    {
+        return $this->coins ?? Coins::split($this->money_cp);
+    }
+
     protected function casts(): array
     {
         return [
             // JSON column <-> PHP array, both ways.
             'languages' => 'array',
+            'coins' => 'array',
             'saving_throw_proficiencies' => 'array',
             'skill_proficiencies' => 'array',
             'skill_expertise' => 'array',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\LedgerType;
+use App\Services\Inventory\Coins;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,7 +22,14 @@ class LedgerEntry extends Model
 
     protected function casts(): array
     {
-        return ['amount_cp' => 'integer', 'type' => LedgerType::class, 'entry_date' => 'date'];
+        return ['amount_cp' => 'integer', 'coins' => 'array', 'type' => LedgerType::class, 'entry_date' => 'date'];
+    }
+
+    // Which coins came in (+) or went out (-). An entry without them is in gold, silver and copper.
+    /** @return array<string, int> */
+    public function coins(): array
+    {
+        return $this->coins ?? Coins::split($this->amount_cp);
     }
 
     public function character(): BelongsTo

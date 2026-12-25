@@ -75,6 +75,9 @@ return new class extends Migration
 
             // Copper, + in and - out. Copper because it's the smallest coin: no fractions anywhere.
             $table->bigInteger('amount_cp');
+            // The coins that came in (+) or went out (-): {"pp": -1, "gp": 7} paid 3 gp with a platinum
+            // piece. 100 silver isn't 10 gold until it's exchanged, so the worth alone isn't enough.
+            $table->json('coins')->nullable();
             $table->string('type', 20); // App\Enums\LedgerType
             $table->text('items')->nullable(); // "Rope × 2, Torch"
             $table->text('description')->nullable();
