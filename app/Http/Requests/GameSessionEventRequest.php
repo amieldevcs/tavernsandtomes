@@ -33,13 +33,21 @@ class GameSessionEventRequest extends FormRequest
         'damage' => null,
         'status' => null,
         'items_used' => null,
-        'loot' => ['name', 'quantity'],          // list of items
+        // Lists of items. loot = comes in, items = goes out (used, sold, gave). What they do to
+        // the inventory: App\Services\Inventory\LogEffects.
+        'loot' => self::ITEM_KEYS,
+        'items' => self::ITEM_KEYS,
+        'from_character' => null, // character id; none = the party inventory
+        'to_character' => null,
         'gold_delta' => null,
+        'gold_character' => null, // whose purse; none = the party's
         'initiative' => ['name', 'roll', 'modifier'], // list of rows
     ];
 
+    private const ITEM_KEYS = ['name', 'quantity', 'item_id', 'magic_type_id', 'bonus', 'value_cp', 'is_magical', 'requires_attunement'];
+
     // Keys above whose value is a LIST of objects (we filter each item).
-    private const LIST_KEYS = ['loot', 'initiative'];
+    private const LIST_KEYS = ['loot', 'items', 'initiative'];
 
     public function session(): GameSession
     {
@@ -95,17 +103,37 @@ class GameSessionEventRequest extends FormRequest
             'details.items_used' => ['nullable', 'array', 'max:20'],
             'details.items_used.*' => ['string', 'max:100'],
 
-            'details.loot' => ['nullable', 'array', 'max:50'],
-            'details.loot.*.name' => ['required', 'string', 'max:100'],
-            'details.loot.*.quantity' => ['nullable', 'integer', 'min:1', 'max:100000'],
+            ...$this->itemRules('loot'),
+            ...$this->itemRules('items'),
+            'details.from_character' => ['nullable', 'integer'],
+            'details.to_character' => ['nullable', 'integer'],
 
-            // + gained / - spent. Plain integer gold pieces.
-            'details.gold_delta' => ['nullable', 'integer', 'min:-10000000', 'max:10000000'],
+            // + gained / - spent, in gold pieces. Two decimals: 0.1 = a silver, 0.01 = a copper.
+            'details.gold_delta' => ['nullable', 'numeric', 'decimal:0,2', 'min:-10000000', 'max:10000000'],
+            'details.gold_character' => ['nullable', 'integer'],
 
             'details.initiative' => ['nullable', 'array', 'max:50'],
             'details.initiative.*.name' => ['required', 'string', 'max:100'],
             'details.initiative.*.roll' => ['required', 'integer', 'min:-20', 'max:100'],
             'details.initiative.*.modifier' => ['nullable', 'integer', 'min:-20', 'max:20'],
+        ];
+    }
+
+    // Whether the ids exist in this campaign is checked by LogEffects, which needs the rows anyway.
+    /** @return array<string, array<int, mixed>> */
+    private function itemRules(string $key): array
+    {
+        return [
+            "details.{$key}" => ['nullable', 'array', 'max:50'],
+            // As long as an item's name can be, with a magic type and +1 around it.
+            "details.{$key}.*.name" => ['required', 'string', 'max:150'],
+            "details.{$key}.*.quantity" => ['nullable', 'integer', 'min:1', 'max:100000'],
+            "details.{$key}.*.item_id" => ['nullable', 'integer'],
+            "details.{$key}.*.magic_type_id" => ['nullable', 'integer'],
+            "details.{$key}.*.bonus" => ['nullable', 'integer', 'between:0,3'],
+            "details.{$key}.*.value_cp" => ['nullable', 'integer', 'min:0', 'max:100000000000'],
+            "details.{$key}.*.is_magical" => ['nullable', 'boolean'],
+            "details.{$key}.*.requires_attunement" => ['nullable', 'boolean'],
         ];
     }
 

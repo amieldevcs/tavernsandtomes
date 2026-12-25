@@ -1,0 +1,503 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\CampaignRole;
+use App\Models\Campaign;
+use App\Models\Character;
+use App\Models\GameSession;
+use App\Models\Rules\DndClass;
+use App\Models\Rules\DndDamageType;
+use App\Models\Rules\DndItem;
+use App\Models\Rules\DndRace;
+use App\Models\Rules\DndWeaponProperty;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+// The party inventory, what characters wear, the campaign's own items, the ledger, and what the
+// session log does to all of them.
+class InventoryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $writer;
+
+    private User $player;
+
+    private User $other;
+
+    private Campaign $campaign;
+
+    private GameSession $session;
+
+    private Character $hero;
+
+    private Character $friend;
+
+    /** @var array<string, int> */
+    private array $ids = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        [$this->writer, $this->player, $this->other] = User::factory(3)->create()->all();
+        $this->campaign = $this->newCampaign();
+        $this->campaign->addMember($this->writer, CampaignRole::Player, isAdmin: true);
+        $this->campaign->addMember($this->player);
+        $this->campaign->addMember($this->other);
+        $this->session = $this->campaign->gameSessions()->create(['session_number' => 1, 'title' => 'One', 'session_date' => '2026-12-01']);
+
+        $race = DndRace::factory()->create(['ruleset' => '2014']);
+        $class = DndClass::factory()->create(['ruleset' => '2014']);
+        $make = fn (User $user, string $name) => Character::forceCreate(['character_name' => $name, 'user_id' => $user->id,
+            'campaign_id' => $this->campaign->campaign_id, 'race_id' => $race->race_id, 'class_id' => $class->class_id, 'alignment' => 'Neutral']);
+        $this->hero = $make($this->player, 'Hero');
+        $this->friend = $make($this->other, 'Friend');
+
+        DndDamageType::create(['ruleset' => '2014', 'slug' => 'slashing', 'damage_type_name' => 'Slashing']);
+        $twoHanded = DndWeaponProperty::create(['ruleset' => '2014', 'slug' => 'two-handed', 'property_name' => 'Two-Handed']);
+        foreach ([
+            ['longsword', 'weapon', 'weapon'], ['dagger', 'weapon', 'weapon'], ['greataxe', 'weapon', 'weapon'],
+            ['plate-armor', 'armor', 'heavy-armor'], ['leather-armor', 'armor', 'light-armor'], ['shield', 'armor', 'shield'],
+            ['ring-of-protection', 'accessory', 'ring', true, true], ['cloak-of-protection', 'accessory', 'wondrous-item', true, true],
+            ['potion-of-healing', 'other', 'potion', true], ['potion-of-climbing', 'other', 'potion', true],
+            ['rope', 'other', 'gear'], ['rations', 'other', 'gear'], ['arrow', 'other', 'ammunition'],
+        ] as $row) {
+            [$slug, $kind, $category, $magical, $attune] = $row + [3 => false, 4 => false];
+            $item = DndItem::create(['ruleset' => '2014', 'slug' => $slug, 'item_name' => ucwords(str_replace('-', ' ', $slug)), 'kind' => $kind,
+                'category' => $category, 'is_magical' => $magical, 'requires_attunement' => $attune, 'cost_cp' => 100]);
+            if ($kind === 'weapon') {
+                $item->weaponStats()->create(['weapon_class' => 'martial', 'range_type' => 'melee', 'damage_dice' => '1d8']);
+            } elseif ($kind === 'armor') {
+                $item->armorStats()->create(['base_ac' => $category === 'shield' ? 2 : 15]);
+            }
+            $this->ids[$slug] = $item->item_id;
+        }
+        DndItem::find($this->ids['greataxe'])->weaponProperties()->attach($twoHanded);
+        $flame = DndItem::create(['ruleset' => '2014', 'slug' => 'flame-tongue', 'item_name' => 'Flame Tongue', 'kind' => 'weapon', 'category' => 'weapon',
+            'rarity' => 'rare', 'is_magical' => true, 'is_magic_type' => true, 'requires_attunement' => true, 'name_pattern' => 'Flame Tongue {item}']);
+        $flame->baseItems()->attach($this->ids['longsword']);
+        $this->ids['flame-tongue'] = $flame->item_id;
+
+        Sanctum::actingAs($this->writer);
+    }
+
+    // ---- Helpers ------------------------------------------------------------------------------
+
+    private function newCampaign(): Campaign
+    {
+        // refresh(): the ruleset is a column default, which a new model doesn't have yet.
+        return Campaign::create(['campaign_name' => 'C', 'description' => 'D', 'created_by' => $this->writer->id,
+            'campaign_start_date' => '2026-12-01'])->refresh();
+    }
+
+    private function url(string $path = 'inventory'): string
+    {
+        return "/api/v1/campaigns/{$this->campaign->campaign_id}/{$path}";
+    }
+
+    private function give(string $slug, ?Character $to = null, int $quantity = 1, array $more = []): int
+    {
+        return $this->postJson($this->url(), ['item_id' => $this->ids[$slug], 'quantity' => $quantity, 'character_id' => $to?->id] + $more)
+            ->assertCreated()->json('data.id');
+    }
+
+    private function wear(int $id, ?string $slot = 'auto')
+    {
+        return $this->putJson("/api/v1/inventory/{$id}/slot", ['slot' => $slot]);
+    }
+
+    /** @return array<string, int> "owner/slot/name" => quantity */
+    private function state(): array
+    {
+        $names = [null => 'party', $this->hero->id => 'hero', $this->friend->id => 'friend'];
+        $state = [];
+        foreach ($this->getJson($this->url())->assertOk()->json('data.items') as $i) {
+            $key = $names[$i['character_id']].'/'.($i['slot'] ?? 'bag').'/'.$i['name'];
+            $state[$key] = ($state[$key] ?? 0) + $i['quantity'];
+        }
+        ksort($state);
+
+        return $state;
+    }
+
+    private function log(string $action, array $details, array $more = [])
+    {
+        return $this->postJson("/api/v1/game-sessions/{$this->session->session_id}/events",
+            ['log_type' => 'loot', 'log_action' => $action, 'details' => $details] + $more);
+    }
+
+    private function editLog(string $id, array $data)
+    {
+        return $this->patchJson("/api/v1/game-sessions/{$this->session->session_id}/events/{$id}", $data);
+    }
+
+    private function deleteLog(string $id)
+    {
+        return $this->deleteJson("/api/v1/game-sessions/{$this->session->session_id}/events/{$id}");
+    }
+
+    private function money(): array
+    {
+        $data = $this->getJson($this->url())->json('data');
+
+        return [$data['party_money_cp'], collect($data['characters'])->firstWhere('id', $this->hero->id)['money_cp']];
+    }
+
+    // ---- Owning -------------------------------------------------------------------------------
+
+    public function test_the_same_thing_stacks_and_a_different_copy_does_not(): void
+    {
+        $this->give('rope');
+        $this->give('rope', quantity: 2);
+        $this->give('longsword');
+        $this->give('longsword', more: ['bonus' => 1]);
+        $this->give('longsword', more: ['magic_type_id' => $this->ids['flame-tongue'], 'bonus' => 2]);
+
+        $this->assertSame(['party/bag/Flame Tongue Longsword +2' => 1, 'party/bag/Longsword' => 1, 'party/bag/Longsword +1' => 1, 'party/bag/Rope' => 3], $this->state());
+
+        $items = collect($this->getJson($this->url())->json('data.items'))->keyBy('name');
+        $this->assertSame('uncommon', $items['Longsword +1']['rarity']);
+        $this->assertTrue($items['Longsword +1']['is_magical']);
+        $this->assertSame('rare', $items['Flame Tongue Longsword +2']['rarity']);
+        $this->assertTrue($items['Flame Tongue Longsword +2']['requires_attunement']);
+    }
+
+    public function test_a_magic_type_only_goes_on_what_it_fits(): void
+    {
+        $this->postJson($this->url(), ['item_id' => $this->ids['greataxe'], 'quantity' => 1, 'magic_type_id' => $this->ids['flame-tongue']])
+            ->assertJsonValidationErrors('magic_type_id');
+    }
+
+    public function test_who_may_do_what(): void
+    {
+        $party = $this->give('rope');
+        $mine = $this->give('dagger', $this->hero);
+        $theirs = $this->give('dagger', $this->friend);
+
+        Sanctum::actingAs($this->player);
+        $this->getJson($this->url())->assertOk();
+        $this->wear($mine)->assertNoContent();
+        // A player arranges their own things, and nothing else.
+        $this->wear($theirs)->assertForbidden();
+        $this->wear($party)->assertForbidden();
+        $this->postJson($this->url(), ['item_id' => $this->ids['rope'], 'quantity' => 1])->assertForbidden();
+        $this->postJson("/api/v1/inventory/{$party}/move", ['character_id' => $this->hero->id, 'quantity' => 1])->assertForbidden();
+        $this->postJson("/api/v1/inventory/{$mine}/sell", ['quantity' => 1, 'amount_cp' => 1])->assertForbidden();
+        $this->patchJson("/api/v1/inventory/{$mine}", ['bonus' => 3])->assertForbidden();
+        $this->deleteJson("/api/v1/inventory/{$mine}")->assertForbidden();
+        $this->patchJson($this->url("compendium/{$this->ids['rope']}"), ['item_name' => 'X'])->assertForbidden();
+
+        Sanctum::actingAs(User::factory()->create());
+        foreach (['inventory', 'compendium', 'ledger'] as $path) {
+            $this->getJson($this->url($path))->assertForbidden();
+        }
+        $this->wear($mine, null)->assertForbidden();
+    }
+
+    public function test_tags(): void
+    {
+        $this->give('potion-of-healing', more: ['tags' => ['Quest Item ', 'quest item']]);
+        $this->give('rations');
+        $this->give('potion-of-climbing', more: ['tags' => ['unconsumable']]);
+
+        $tags = collect($this->getJson($this->url())->json('data.items'))->pluck('tags', 'name');
+        $this->assertSame(['potion', 'consumable', 'quest item'], $tags['Potion Of Healing']);
+        $this->assertSame(['food', 'consumable'], $tags['Rations']);
+        $this->assertNotContains('consumable', $tags['Potion Of Climbing']);
+    }
+
+    // ---- Wearing ------------------------------------------------------------------------------
+
+    public function test_a_single_slot_replaces_and_a_stack_gives_one(): void
+    {
+        $this->wear($this->give('leather-armor', $this->hero))->assertNoContent();
+        $this->wear($this->give('plate-armor', $this->hero))->assertNoContent();
+        $daggers = $this->give('dagger', $this->hero, 3);
+        $this->wear($daggers, 'right_hand')->assertNoContent();
+        $this->wear($daggers, 'left_hand')->assertNoContent();
+        $this->wear($this->give('cloak-of-protection', $this->hero))->assertNoContent();
+
+        $this->assertSame([
+            'hero/armor/Plate Armor' => 1, 'hero/bag/Dagger' => 1, 'hero/bag/Leather Armor' => 1,
+            'hero/cloak/Cloak Of Protection' => 1, 'hero/left_hand/Dagger' => 1, 'hero/right_hand/Dagger' => 1,
+        ], $this->state());
+
+        // Off again: back on the stack.
+        $worn = collect($this->getJson($this->url())->json('data.items'))->firstWhere('slot', 'left_hand')['id'];
+        $this->wear($worn, null)->assertNoContent();
+        $this->assertSame(2, $this->state()['hero/bag/Dagger']);
+        $this->wear($this->give('plate-armor', $this->hero), 'head')->assertJsonValidationErrors('slot');
+    }
+
+    public function test_two_handed_weapons_and_shields(): void
+    {
+        $sword = $this->give('longsword', $this->hero);
+        $shield = $this->give('shield', $this->hero);
+        $axe = $this->give('greataxe', $this->hero);
+        $this->wear($sword);
+        $this->wear($shield);
+        $this->assertSame(['hero/bag/Greataxe' => 1, 'hero/left_hand/Shield' => 1, 'hero/right_hand/Longsword' => 1], $this->state());
+
+        $this->wear($axe, 'left_hand')->assertNoContent();
+        $this->assertSame(['hero/bag/Longsword' => 1, 'hero/bag/Shield' => 1, 'hero/right_hand/Greataxe' => 1], $this->state());
+
+        $this->wear($shield)->assertNoContent();
+        $this->assertArrayHasKey('hero/bag/Greataxe', $this->state());
+
+        // Two shields: the second takes the place of the first, in whichever hand.
+        $this->wear($this->give('shield', $this->hero, 1, ['bonus' => 1]), 'right_hand')->assertNoContent();
+        $this->assertSame(1, $this->state()['hero/bag/Shield']);
+    }
+
+    public function test_rings_and_attunement(): void
+    {
+        $rings = $this->give('ring-of-protection', $this->hero, 5);
+        foreach (range(1, 3) as $_) {
+            $this->wear($rings)->assertNoContent();
+        }
+        $this->wear($rings)->assertJsonValidationErrors('slot');
+
+        // Four attuned is over the limit of 3, but allowed: the app only warns.
+        $worn = collect($this->getJson($this->url())->json('data.items'))->where('slot', 'ring')->pluck('id');
+        foreach ([...$worn, $rings] as $id) {
+            $this->putJson("/api/v1/inventory/{$id}/attunement", ['is_attuned' => true])->assertNoContent();
+        }
+        $this->assertCount(4, collect($this->getJson($this->url())->json('data.items'))->where('is_attuned', true));
+        $this->assertSame(5, array_sum($this->state()));
+
+        $this->putJson("/api/v1/inventory/{$this->give('rope', $this->hero)}/attunement", ['is_attuned' => true])->assertUnprocessable();
+
+        // Attunement ends when somebody else gets it.
+        $this->postJson("/api/v1/inventory/{$worn[0]}/move", ['character_id' => $this->friend->id, 'quantity' => 1])->assertNoContent();
+        $this->assertFalse(collect($this->getJson($this->url())->json('data.items'))->firstWhere('character_id', $this->friend->id)['is_attuned']);
+    }
+
+    public function test_the_pouch_holds_5_potions_and_the_belt_3(): void
+    {
+        $healing = $this->give('potion-of-healing', $this->hero, 3);
+        $this->give('potion-of-climbing', $this->hero, 2);
+        $this->postJson($this->url(), ['item_id' => $this->ids['potion-of-healing'], 'quantity' => 1, 'character_id' => $this->hero->id])
+            ->assertJsonValidationErrors('quantity');
+
+        $this->wear($healing);
+        $this->wear($healing);
+        $this->assertSame(['hero/bag/Potion Of Climbing' => 2, 'hero/bag/Potion Of Healing' => 1, 'hero/potion/Potion Of Healing' => 2], $this->state());
+
+        $this->give('potion-of-healing', $this->hero, 2); // the pouch has room again
+        $this->wear($healing);
+        $this->wear($healing)->assertJsonValidationErrors('slot');
+        // 4 in the pouch: three from the belt don't fit back.
+        $belt = collect($this->getJson($this->url())->json('data.items'))->firstWhere('slot', 'potion');
+        $this->wear($belt['id'], null)->assertJsonValidationErrors('quantity');
+
+        Sanctum::actingAs($this->player);
+        $this->postJson("/api/v1/inventory/{$belt['id']}/use")->assertNoContent();
+        $this->assertSame(2, $this->state()['hero/potion/Potion Of Healing']);
+    }
+
+    public function test_only_consumables_are_used_up(): void
+    {
+        $this->postJson("/api/v1/inventory/{$this->give('longsword', $this->hero)}/use")->assertUnprocessable();
+        $jug = $this->give('potion-of-healing', $this->hero, 1, ['tags' => ['unconsumable']]);
+        $this->postJson("/api/v1/inventory/{$jug}/use")->assertUnprocessable();
+        $this->postJson("/api/v1/inventory/{$this->give('arrow', $this->hero, 20)}/use", ['quantity' => 21])->assertUnprocessable();
+    }
+
+    public function test_the_sheet_shows_the_same_items(): void
+    {
+        $this->wear($this->give('shield', $this->hero, 1, ['bonus' => 1]));
+        $sheet = $this->getJson("/api/v1/characters/{$this->hero->id}")->assertOk();
+        $sheet->assertJsonPath('data.items.0.name', 'Shield +1')->assertJsonPath('data.items.0.is_equipped', true)
+            ->assertJsonPath('data.items.0.is_proficient', false)
+            ->assertJsonPath('data.items.0.armor.base_ac', 3) // the +1 is counted
+            ->assertJsonPath('data.item_limits.slots.ring', 3);
+    }
+
+    // ---- The campaign's own items ---------------------------------------------------------------
+
+    public function test_editing_a_shared_item_changes_it_for_this_campaign_only(): void
+    {
+        $this->give('longsword', $this->hero);
+        $edited = $this->patchJson($this->url("compendium/{$this->ids['longsword']}"), [
+            'item_name' => 'Ancestral Blade', 'rarity' => 'unique', 'weapon' => ['damage_dice' => '2d8', 'damage_type' => 'Slashing'],
+        ])->assertOk()->assertJsonPath('data.origin', 'edited')->assertJsonPath('data.weapon.damage_type', 'Slashing')->json('data.id');
+
+        $this->assertNotSame($this->ids['longsword'], $edited);
+        $this->assertArrayHasKey('hero/bag/Ancestral Blade', $this->state()); // the one already owned too
+        $names = collect($this->getJson($this->url('compendium'))->json('data'))->pluck('name');
+        $this->assertContains('Ancestral Blade', $names);
+        $this->assertNotContains('Longsword', $names);
+
+        // An old id still works, and magic types still fit.
+        $this->give('longsword', more: ['magic_type_id' => $this->ids['flame-tongue']]);
+        $this->assertArrayHasKey('party/bag/Flame Tongue Ancestral Blade', $this->state());
+        $this->getJson($this->url("compendium/{$this->ids['flame-tongue']}"))->assertJsonPath('bases', [['id' => $edited, 'name' => 'Ancestral Blade']]);
+
+        // The rules, and with them every other campaign, still have the original.
+        $this->assertSame('Longsword', DndItem::where('slug', 'longsword')->sole()->item_name);
+        $second = $this->newCampaign();
+        $second->addMember($this->writer, CampaignRole::Player, isAdmin: true);
+        $this->getJson("/api/v1/campaigns/{$second->campaign_id}/compendium/{$edited}")->assertNotFound();
+
+        // And back to the original.
+        $this->deleteJson($this->url("compendium/{$edited}"))->assertNoContent();
+        $this->assertArrayHasKey('hero/bag/Longsword', $this->state());
+        $this->deleteJson($this->url("compendium/{$this->ids['longsword']}"))->assertForbidden();
+    }
+
+    public function test_homebrew_with_a_picture(): void
+    {
+        Storage::fake('public');
+        $id = $this->postJson($this->url('compendium'), ['item_name' => 'Alchemy Jug', 'category' => 'wondrous-item', 'rarity' => 'unique', 'requires_attunement' => true])
+            ->assertCreated()->assertJsonPath('data.origin', 'homebrew')->assertJsonPath('data.is_magical', true)->json('data.id');
+        $url = $this->post($this->url("compendium/{$id}/image"), ['image' => UploadedFile::fake()->image('jug.png')], ['Accept' => 'application/json'])
+            ->assertOk()->json('data.image_url');
+        $this->assertNotNull($url);
+        $this->assertCount(1, Storage::disk('public')->allFiles());
+
+        $this->postJson($this->url(), ['item_id' => $id, 'quantity' => 1])->assertCreated();
+        $this->deleteJson($this->url("compendium/{$id}"))->assertUnprocessable(); // somebody has it
+        $this->deleteJson('/api/v1/inventory/'.$this->getJson($this->url())->json('data.items.0.id'))->assertNoContent();
+        $this->deleteJson($this->url("compendium/{$id}"))->assertNoContent();
+        $this->assertCount(0, Storage::disk('public')->allFiles());
+    }
+
+    // ---- The session log ------------------------------------------------------------------------
+
+    public function test_loot_goes_into_the_inventory_and_a_deleted_line_takes_it_out(): void
+    {
+        $line = $this->log('looted', ['gold_delta' => 12.5, 'loot' => [
+            ['name' => 'rope', 'quantity' => 2],
+            ['name' => 'Ruby', 'value_cp' => 5000, 'is_magical' => true],
+        ]])->assertCreated()
+            ->assertJsonPath('data.details.loot.0.item_id', $this->ids['rope']) // recognised by name
+            ->assertJsonPath('data.details.to_name', 'Party')->json('data.id');
+
+        $this->assertSame(['party/bag/Rope' => 2, 'party/bag/Ruby' => 1], $this->state());
+        $this->assertSame([1250, 0], $this->money());
+        $this->getJson("/api/v1/game-sessions/{$this->session->session_id}")->assertJsonPath('data.party_gold', 12.5);
+
+        $this->deleteLog($line)->assertNoContent();
+        $this->assertSame([], $this->state());
+        $this->assertSame([0, 0], $this->money());
+    }
+
+    public function test_using_a_potion_takes_the_one_on_the_belt_first(): void
+    {
+        $potions = $this->give('potion-of-healing', $this->hero, 3);
+        $this->wear($potions);
+        $line = $this->log('used', ['from_character' => $this->hero->id, 'items' => [['name' => 'Potion of Healing', 'quantity' => 2]]])
+            ->assertCreated()->json('data.id');
+        $this->assertSame(['hero/bag/Potion Of Healing' => 1], $this->state());
+
+        // One instead of two: the difference comes back.
+        $this->editLog($line, ['details' => ['from_character' => $this->hero->id, 'items' => [['name' => 'Potion of Healing', 'quantity' => 1]]]])->assertOk();
+        $this->assertSame(2, $this->state()['hero/bag/Potion Of Healing']);
+
+        // More than there is, or something nobody has: refused, and no line is left behind.
+        $before = $this->session->events()->count();
+        $this->log('used', ['from_character' => $this->hero->id, 'items' => [['name' => 'Potion of Healing', 'quantity' => 9]]])->assertUnprocessable();
+        $this->log('used', ['items' => [['name' => 'Dragon Egg']]])->assertUnprocessable();
+        $this->assertSame($before, $this->session->events()->count());
+        $this->assertDatabaseMissing('dnd_items', ['item_name' => 'Dragon Egg']);
+    }
+
+    public function test_giving_and_selling_through_the_log(): void
+    {
+        $this->give('longsword', null, 1, ['bonus' => 1, 'tags' => ['quest item'], 'value_cp' => 700]);
+        $sword = ['name' => 'Longsword +1', 'item_id' => $this->ids['longsword'], 'bonus' => 1, 'value_cp' => 700];
+        $give = $this->log('gave', ['to_character' => $this->hero->id, 'items' => [$sword]])->assertCreated()
+            ->assertJsonPath('data.details.from_name', 'Party')->assertJsonPath('data.details.to_name', 'Hero')->json('data.id');
+        $this->assertSame(['hero/bag/Longsword +1' => 1], $this->state());
+        $this->assertSame(['quest item'], $this->getJson($this->url())->json('data.items.0.own_tags')); // it's still the same sword
+
+        $sell = $this->log('sold', ['from_character' => $this->hero->id, 'items' => [$sword], 'gold_delta' => 7, 'gold_character' => $this->hero->id])
+            ->assertCreated()->json('data.id');
+        $this->assertSame([], $this->state());
+        $this->assertSame([0, 700], $this->money());
+        $this->getJson($this->url('ledger'))->assertJsonPath('data.0.type', 'sold')->assertJsonPath('data.0.items', 'Longsword +1')
+            ->assertJsonPath('data.0.session_number', 1)->assertJsonPath('data.0.from_log', true);
+
+        // The sword is sold, so handing it over can't be undone; a typo can still be fixed.
+        $this->deleteLog($give)->assertUnprocessable();
+        $this->editLog($give, ['note' => 'For the hero'])->assertOk();
+        $this->deleteLog($sell)->assertNoContent();
+        $this->deleteLog($give)->assertNoContent();
+        $this->assertSame(['party/bag/Longsword +1' => 1], $this->state());
+        $this->log('gave', ['items' => [$sword]])->assertUnprocessable(); // to the party, from the party
+    }
+
+    public function test_deleting_a_session_undoes_all_of_it(): void
+    {
+        $this->log('looted', ['loot' => [['name' => 'Rope']], 'gold_delta' => 5]);
+        $this->log('gave', ['to_character' => $this->hero->id, 'items' => [['name' => 'Rope']]]);
+        $this->log('received', ['gold_delta' => 3, 'gold_character' => $this->hero->id]);
+        $this->assertSame([500, 300], $this->money());
+
+        $this->deleteJson("/api/v1/game-sessions/{$this->session->session_id}")->assertNoContent();
+        $this->assertSame([], $this->state());
+        $this->assertSame([0, 0], $this->money());
+    }
+
+    // ---- Money ----------------------------------------------------------------------------------
+
+    public function test_the_ledger(): void
+    {
+        $this->postJson($this->url('ledger'), ['amount_cp' => 1_000_000, 'description' => 'An astral diamond'])->assertNoContent();
+        $this->postJson($this->url('ledger'), ['amount_cp' => -250, 'items' => 'Room at the inn', 'session_id' => $this->session->session_id])->assertNoContent();
+        $this->postJson($this->url('ledger/transfer'), ['to_character_id' => $this->hero->id, 'amount_cp' => 1000])->assertNoContent();
+        $this->assertSame([998_750, 1000], $this->money());
+        $this->postJson($this->url('ledger/transfer'), ['amount_cp' => 5])->assertUnprocessable();
+
+        // The session shows the money from before it and its own.
+        $this->getJson("/api/v1/game-sessions/{$this->session->session_id}")
+            ->assertJsonPath('data.session_gold', -2.5)->assertJsonPath('data.party_gold', 9987.5);
+        $this->getJson($this->url('game-sessions'))->assertJsonPath('data.0.party_gold', 9987.5);
+
+        // Nobody spends what they don't have.
+        $this->postJson($this->url('ledger'), ['amount_cp' => -1001, 'character_id' => $this->hero->id])->assertJsonValidationErrors('amount_cp');
+        $this->assertSame([998_750, 1000], $this->money());
+
+        // Both halves of a transfer go together.
+        $entry = collect($this->getJson($this->url('ledger'))->json('data'))->firstWhere('character_id', $this->hero->id)['id'];
+        $this->deleteJson($this->url("ledger/{$entry}"))->assertNoContent();
+        $this->assertSame([999_750, 0], $this->money());
+    }
+
+    public function test_a_player_spends_only_their_own_money(): void
+    {
+        $this->postJson($this->url('ledger'), ['amount_cp' => 500, 'character_id' => $this->hero->id])->assertNoContent();
+        Sanctum::actingAs($this->player);
+        $this->postJson($this->url('ledger'), ['amount_cp' => -100, 'character_id' => $this->hero->id])->assertNoContent();
+        $this->postJson($this->url('ledger/transfer'), ['from_character_id' => $this->hero->id, 'amount_cp' => 100])->assertNoContent();
+        $this->postJson($this->url('ledger'), ['amount_cp' => 100])->assertForbidden();
+        $this->postJson($this->url('ledger/transfer'), ['to_character_id' => $this->hero->id, 'amount_cp' => 100])->assertForbidden();
+        $this->assertSame([100, 300], $this->money());
+    }
+
+    public function test_the_money_of_a_finished_session_is_locked(): void
+    {
+        $this->campaign->forceFill(['assigned_dungeon_master' => $this->other->id])->save();
+        $this->postJson("/api/v1/game-sessions/{$this->session->session_id}/finish")->assertOk();
+        $entry = ['amount_cp' => 100, 'session_id' => $this->session->session_id];
+
+        Sanctum::actingAs($this->other); // the DM
+        $this->postJson($this->url('ledger'), $entry)->assertForbidden();
+        Sanctum::actingAs($this->writer); // the admin
+        $this->postJson($this->url('ledger'), $entry)->assertNoContent();
+    }
+
+    public function test_selling_from_the_inventory(): void
+    {
+        $gem = $this->postJson($this->url(), ['name' => 'Ruby', 'quantity' => 3, 'value_cp' => 5000, 'tags' => ['gem']])->json('data.id');
+        $this->assertSame([0, 0], $this->money()); // having a gem is not having gold
+        $this->postJson("/api/v1/inventory/{$gem}/sell", ['quantity' => 2, 'amount_cp' => 9000])->assertNoContent();
+        $this->assertSame([9000, 0], $this->money());
+        $this->assertSame(['party/bag/Ruby' => 1], $this->state());
+    }
+}

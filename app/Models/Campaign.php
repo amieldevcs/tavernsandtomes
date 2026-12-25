@@ -165,6 +165,24 @@ class Campaign extends Model
         return $this->hasMany(Character::class, 'campaign_id', 'campaign_id');
     }
 
+    // The party inventory: what nobody in particular carries.
+    public function items(): HasMany
+    {
+        return $this->hasMany(OwnedItem::class, 'campaign_id', 'campaign_id')->orderBy('id');
+    }
+
+    // Money of the party AND of its characters; character_id says whose.
+    public function ledger(): HasMany
+    {
+        return $this->hasMany(LedgerEntry::class, 'campaign_id', 'campaign_id');
+    }
+
+    // The party's money in copper. Never stored: it's the sum of the ledger, so it can't disagree.
+    public function moneyCp(): int
+    {
+        return (int) $this->ledger()->whereNull('character_id')->sum('amount_cp');
+    }
+
     public function invitations(): HasMany
     {
         return $this->hasMany(CampaignInvitation::class, 'campaign_id', 'campaign_id');

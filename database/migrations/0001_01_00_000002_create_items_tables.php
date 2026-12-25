@@ -50,14 +50,22 @@ return new class extends Migration
             $table->string('slug', 100);
             $table->string('item_name', 150);
 
+            // NULL = the shared catalog. Filled = one campaign's own item: homebrew, or its edited
+            // version of a shared one. The foreign key is added in the inventory migration,
+            // because the campaigns table doesn't exist yet when this file runs.
+            $table->ulid('campaign_id')->nullable();
+            // The shared item this one replaces inside that campaign. NULL = homebrew.
+            $table->foreignId('replaces_item_id')->nullable()
+                ->constrained('dnd_items', 'item_id')->cascadeOnDelete();
+
             // kind = which fields and card the app shows. category = the finer group for filters:
             // light-armor, ring, potion... A plain string, so adding one needs no schema change.
             $table->enum('kind', ['weapon', 'armor', 'accessory', 'other']);
             $table->string('category', 30);
 
             // NULL = no rarity (normal equipment). "varies" = depends on the version found.
-            $table->enum('rarity', ['common', 'uncommon', 'rare', 'very_rare', 'legendary', 'artifact', 'varies'])
-                ->nullable();
+            $table->enum('rarity', ['common', 'uncommon', 'rare', 'very_rare', 'legendary', 'artifact', 'varies', 'unique'])
+                ->nullable(); // unique = one of a kind, made by the DM
             $table->boolean('is_magical')->default(false);
 
             $table->boolean('requires_attunement')->default(false);
@@ -73,6 +81,10 @@ return new class extends Migration
             $table->text('description')->nullable();
             // Only filled when the picture really loads; otherwise the app shows a category icon.
             $table->string('image_url', 255)->nullable();
+            // A picture uploaded for a campaign's own item (path on the "public" disk). Wins over image_url.
+            $table->string('image_path')->nullable();
+            // Extra tags of a campaign's own item: ["food"]. See App\Services\Inventory\ItemTags.
+            $table->json('tags')->nullable();
 
             // What it changes while equipped: [{"target": "ac", "type": "add", "value": 1}, ...].
             // The full format is checked in ItemCorrections and explained in the README.
@@ -87,7 +99,10 @@ return new class extends Migration
             $table->string('source', 100)->nullable();
             $table->timestamps();
 
-            $table->unique(['ruleset', 'slug']);
+            // An edited version keeps the slug of the original, so proficiencies still recognise it.
+            // nullsNotDistinct: Postgres normally sees two NULLs as different, which would allow
+            // the same shared item twice.
+            $table->unique(['ruleset', 'slug', 'campaign_id'])->nullsNotDistinct();
             // The item picker filters on these.
             $table->index(['ruleset', 'kind', 'category']);
         });

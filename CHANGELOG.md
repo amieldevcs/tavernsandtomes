@@ -8,6 +8,36 @@ Taverns & Tomes uses [Semantic Versioning](https://semver.org/). The API (`taver
 
 Versions before 0.4.0 were never tagged at the time. They were worked out afterwards from the git history.
 
+## [Unreleased]: 0.9.0 (in progress)
+**Inventory polish** (from Dec 25)
+- Layout and usability updates to the inventory. The first part is in 0.7.1.
+
+## [0.7.1]: 2026-12-25
+**Inventory polish** (Dec 25)
+- The character inventory has three columns: the portrait with the magical and attuned counts, the equipped items, and the potion pouch, gold and bag.
+- Equipped items show only their picture, slot and name, in the colour of their rarity. The tooltip has the bonuses, and what the item requires in red.
+- Utility is now Utility/Offhand, with a button to swap a weapon there with the one in the right hand.
+- The bag can be searched, filtered by rarity and sorted, and long lists scroll inside their panel.
+
+## [0.7.0]: 2026-12-25
+**Inventory** (Dec 25)
+- An Inventory page with everything the party and its characters own, with search, filters and sorting.
+- Item cards in the colour of their rarity, to equip, attune, use, give, edit or remove an item.
+- Equipment slots, a potion pouch and a belt for every character, on the Inventory page and the character sheet. Attuned items glow, and equipped items show their damage, range and bonuses in a tooltip.
+- A gold ledger for the party and every character: received, spent, sold and transferred, with coin conversion.
+- A compendium per campaign: the DM and story writers can edit an item for their campaign, or add homebrew with a picture and tags.
+- Players manage their own character's items; admins, story writers and the DM manage everything.
+
+**Game session page** (Dec 25)
+- Loots are connected to the inventory: add, edit and remove them, and add or subtract party gold.
+- Looted, used, given and sold items in the session log change the inventory and the gold. Editing or deleting a line corrects both.
+- A new Items quick log (used, gave, sold), and "Spent" for gold.
+- New layout: characters present and locations at the top, with the log and loots side by side.
+
+**Look and feel** (Dec 25)
+- Arcane buttons have a faded colour and a diamond icon.
+- A new popup style, also used for Roll Initiative.
+
 ## [0.6.0]: 2026-12-25
 **Character proficiencies and starting items** (Dec 23 – Dec 24)
 - Armor, shield, weapon and tool proficiencies from a character's race, classes and subclasses, with separate rules for 2014, 2024 and multiclassing.

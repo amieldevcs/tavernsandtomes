@@ -11,7 +11,10 @@ use App\Http\Controllers\Api\V1\CampaignGuildController;
 use App\Http\Controllers\Api\V1\CampaignMemberController;
 use App\Http\Controllers\Api\V1\StartCampaignController;
 use App\Http\Controllers\Api\V1\CampaignInvitationController;
+use App\Http\Controllers\Api\V1\CompendiumController;
+use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\InvitationController;
+use App\Http\Controllers\Api\V1\LedgerController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\SessionLocationController;
 use App\Http\Controllers\Api\V1\SessionNpcController;
@@ -68,10 +71,38 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
         // POST, not PATCH: PHP only reads uploaded files from a POST request.
         Route::post('characters/{character}/pictures', [CharacterController::class, 'updatePictures']);
 
-        // Items. scopeBindings(): {item} is looked up INSIDE this character only, otherwise 404.
+        // What the class gives at the start. Items after that: the inventory routes below.
         Route::post('characters/{character}/starting-equipment', [CharacterItemController::class, 'storeStarting']);
-        Route::patch('characters/{character}/items/{item}', [CharacterItemController::class, 'update'])
-            ->scopeBindings();
+
+        // Inventory: the party's items and those of every character.
+        Route::get('campaigns/{campaign}/inventory', [InventoryController::class, 'index']);
+        Route::post('campaigns/{campaign}/inventory', [InventoryController::class, 'store']);
+        Route::prefix('inventory/{owned_item}')->controller(InventoryController::class)->group(function (): void {
+            Route::patch('/', 'update');
+            Route::delete('/', 'destroy');
+            Route::put('slot', 'slot');
+            Route::put('attunement', 'attune');
+            Route::post('use', 'use');
+            Route::post('move', 'move');
+            Route::post('sell', 'sell');
+        });
+
+        // The compendium as one campaign sees it: shared items, its own versions and homebrew.
+        Route::get('campaigns/{campaign}/compendium', [CompendiumController::class, 'index']);
+        Route::post('campaigns/{campaign}/compendium', [CompendiumController::class, 'store']);
+        Route::prefix('campaigns/{campaign}/compendium/{item}')->controller(CompendiumController::class)
+            ->whereNumber('item')->group(function (): void {
+                Route::get('/', 'show');
+                Route::patch('/', 'update');
+                Route::post('image', 'image');
+                Route::delete('/', 'destroy');
+            });
+
+        // The money of the party and the characters.
+        Route::get('campaigns/{campaign}/ledger', [LedgerController::class, 'index']);
+        Route::post('campaigns/{campaign}/ledger', [LedgerController::class, 'store']);
+        Route::post('campaigns/{campaign}/ledger/transfer', [LedgerController::class, 'transfer']);
+        Route::delete('campaigns/{campaign}/ledger/{entry}', [LedgerController::class, 'destroy']);
 
         // Diary entries: private to the character's player.
         // scoped(): {note} is looked up INSIDE this character only, otherwise 404.

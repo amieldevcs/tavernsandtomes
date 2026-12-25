@@ -8,11 +8,11 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.6.0** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.7.1** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 
-Character proficiencies and starting items were finished in v0.6.0. Next up is the inventory: adding, removing and counting the items a character owns, and spending gold.
+The inventory, campaign compendium and gold ledger were finished in v0.7.0. Next up is counting magic item bonuses on the character sheet.
 
 ## Technology Stack
 
@@ -32,7 +32,8 @@ Character proficiencies and starting items were finished in v0.6.0. Next up is t
 ### Game sessions
 - Sessions inside a campaign, numbered automatically, with a real-world location, a finish action and a session summary (an AI summary will come later).
 - A session log: one line per event (combat, social, exploration, loot, quest, rest...) with details such as rolls, spells, damage, loot and gold. Lines can be edited, deleted and reordered.
-- Party gold and loot are **calculated** from the log (starting gold + every gold change), never stored separately.
+- Loot, used, given and sold items and gold in a log line change the inventory and the ledger. Editing or deleting the line corrects them too.
+- Party gold is a running total of the party's ledger, including changes made outside a session.
 - NPCs met and in-game locations can be attached to a session.
 - Permissions: any member can read; admins, story writers and the DM can write; only admins and story writers can delete a session.
 
@@ -43,9 +44,15 @@ Character proficiencies and starting items were finished in v0.6.0. Next up is t
 - A character sheet the player can edit, including pictures, multiclassing and maximum hit points (limited by hit dice and Constitution). Other party members can read it.
 - Armor, shield, weapon and tool proficiencies, **calculated** from the character's race, classes and subclasses, with separate rules for 2014, 2024 and extra classes.
 - Starting items for each class, given once. Players can change what's inside a pack, because its contents are up to the DM.
-- Characters own items and gold, and can equip their items: one armor and one shield at a time. Missing a proficiency never blocks equipping.
+- Missing a proficiency never blocks equipping an item.
 - Diary notes, private to the character's player.
 - The campaign's member list includes each member's character (name, class, picture), which the session page uses for its logs.
+
+### Inventory
+- The party and every character have their own items and gold. Players manage their own character's items; only admins, story writers and the DM move items in and out of the party inventory.
+- Equipment slots, a potion pouch and a belt, with limits in `config/inventory.php`. Attunement can go over its limit of 3; the app shows a warning.
+- A ledger of all money: received, spent, sold and moved between purses. Money is stored in copper.
+- A compendium per campaign: the DM and story writers can change an item for their campaign only, or add homebrew with a picture.
 
 ### Global rules data ("dnd_" tables)
 Rules data that every campaign shares, kept apart from campaign data:
@@ -202,7 +209,7 @@ Each bonus has:
 | `when` | Optional: all of these must be true: `no_armor`, `no_shield`, `good_alignment`, `evil_alignment`, `cleric_or_paladin` |
 | `weapons` | Optional: only counts for these weapons, by slug |
 
-A mistake in a bonus stops the import and names the line. Situational effects ("against ranged attacks") stay in the description. Nothing uses the bonuses yet.
+A mistake in a bonus stops the import and names the line. Situational effects ("against ranged attacks") stay in the description. The item cards show the bonuses; the character sheet doesn't count them yet.
 
 ## Rules data: seeders and CSV files
 
@@ -254,7 +261,10 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 | Invitations | `GET/POST /campaigns/{campaign}/invitations`, `DELETE /campaigns/{campaign}/invitations/{invitation}`, `GET /invitations/{token}`, `POST /invitations/{token}/accept`, `POST /invitations/{token}/decline` |
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all` |
 | Characters | `POST /campaigns/{campaign}/characters`, `GET/PATCH /characters/{character}`, `POST /characters/{character}/pictures` |
-| Character items | `POST /characters/{character}/starting-equipment`, `PATCH /characters/{character}/items/{item}` |
+| Character items | `POST /characters/{character}/starting-equipment` |
+| Inventory | `GET/POST /campaigns/{campaign}/inventory`, `PATCH/DELETE /inventory/{item}`, `PUT /inventory/{item}/slot`, `PUT /inventory/{item}/attunement`, `POST /inventory/{item}/use`, `POST /inventory/{item}/move`, `POST /inventory/{item}/sell` |
+| Compendium | `GET/POST /campaigns/{campaign}/compendium`, `GET/PATCH/DELETE /campaigns/{campaign}/compendium/{item}`, `POST /campaigns/{campaign}/compendium/{item}/image` |
+| Ledger | `GET/POST /campaigns/{campaign}/ledger`, `POST /campaigns/{campaign}/ledger/transfer`, `DELETE /campaigns/{campaign}/ledger/{entry}` |
 | Diary | `GET/POST /characters/{character}/notes`, `PATCH/DELETE /characters/{character}/notes/{note}` |
 | Game sessions | `GET/POST /campaigns/{campaign}/game-sessions`, `GET/PATCH/DELETE /game-sessions/{game_session}`, `POST /game-sessions/{game_session}/finish` |
 | Session log | `GET/POST /game-sessions/{game_session}/events`, `PATCH/DELETE /game-sessions/{game_session}/events/{event}`, `PUT /game-sessions/{game_session}/events/order` |
@@ -271,17 +281,18 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - AI-powered session summaries
 
 ## ✅ To-Do List
-- [ ] 📜 **Character Sheet** – Track stats, abilities, and backstory. *(Creation, the sheet, tools and starting items are done; adding and removing items is next.)*
+- [ ] 📜 **Character Sheet** – Track stats, abilities, and backstory. *(Creation, the sheet, tools, starting items and the inventory are done.)*
 - [ ] 🧳 **Backgrounds** – Pick a background and get its skills, tools, languages and starting items.
 - [ ] 🗡️ **Weapon choices** – Let players pick the weapons a Hobgoblin, Kensei or Bladesinger chooses, and the 2024 Cleric's Protector order.
 - [ ] ❤️ **Bonus Hit Points** – Count traits and feats that add hit points (Hill Dwarf, Tough) in the maximum.
 - [ ] ✨ **Spell References** – Quick lookup for spells, including descriptions and effects. *(Spell data imported; lookup endpoints and UI to do.)*
 - [ ] 📖 **Campaign & Party Progress** – Log quests, sessions, and key moments. *(Sessions and session log done; quests to do.)*
-- [ ] 🎒 **Party Inventory** – Manage shared loot, gold, and magical items. *(Loot and gold are tracked per session.)*
+- [x] 🎒 **Party Inventory** – Manage shared loot, gold, and magical items.
+- [ ] ⚖️ **Inventory limits** – Let the DM set the potion, attunement and equipment limits of a campaign.
 - [x] 👥 **Party Character Sheet Reference** – Easily view party members’ stats and abilities.
 - [ ] 🧬 **Subrace traits and feature options** – Seed subrace traits (Hill Dwarf...) and choice options (Fighting Style...).
 - [ ] 🔗 **Subclass spell lists** – Link domain/oath spells to subclasses.
-- [ ] ⚔️ **Item bonuses** – Show on the character sheet what items add to AC, saving throws and ability scores. *(Bonus data done.)*
+- [ ] ⚔️ **Item bonuses** – Show on the character sheet what items add to AC, saving throws and ability scores. *(Bonus data done; item cards show them.)*
 - [ ] 🔥 **Item resistances and advantage** – Store the resistances, advantage and darkvision items give, like the bonuses.
 - [ ] 📚 **More 2024 subclasses** – The 2024 ruleset only has the one SRD subclass per class so far.
 - [ ] ❤️ **Hit point tracking** – Record damage and healing on a character. *(The column and the maximum exist; nothing edits them yet.)*

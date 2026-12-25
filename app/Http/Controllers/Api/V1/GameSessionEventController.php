@@ -8,6 +8,8 @@ use App\Http\Requests\ReorderGameSessionEventsRequest;
 use App\Http\Resources\GameSessionEventResource;
 use App\Models\GameSession;
 use App\Models\GameSessionEvent;
+use App\Services\Inventory\Inventory;
+use App\Services\Inventory\LogEffects;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -48,11 +50,17 @@ class GameSessionEventController extends Controller
             // read the same max(position) and end up with duplicate positions.
             GameSession::query()->whereKey($gameSession->getKey())->lockForUpdate()->firstOrFail();
 
-            $event = $gameSession->events()->make($request->eventData());
+            $effects = $this->effects($gameSession);
+            $data = $request->eventData();
+            $data['details'] = $effects->prepare($data['details'] ?? null);
+            $event = $gameSession->events()->make($data);
             $event->position = (int) $gameSession->events()->max('position') + 1;
             // If the client didn't say when it happened, it happened now.
             $event->logged_at ??= now();
             $event->save();
+            // Loot goes into the inventory, gold into the ledger. If that's impossible (nobody has
+            // the potion that was drunk), the transaction takes the line back too.
+            $effects->apply($event);
 
             return $event;
         });
@@ -72,7 +80,15 @@ class GameSessionEventController extends Controller
     public function update(GameSessionEventRequest $request, GameSession $gameSession, GameSessionEvent $event): GameSessionEventResource
     {
         // validated() is a METHOD. The old code used ->validated (a property), which is null.
-        $event->fill($request->eventData())->save();
+        DB::transaction(function () use ($request, $gameSession, $event): void {
+            $effects = $this->effects($gameSession);
+            $data = $request->eventData();
+            if (isset($data['details'])) {
+                $data['details'] = $effects->prepare($data['details']);
+            }
+            // Saves it, and corrects the inventory and the ledger where the line changed.
+            $effects->update($event->fill($data));
+        });
 
         return new GameSessionEventResource($event->refresh());
     }
@@ -88,7 +104,10 @@ class GameSessionEventController extends Controller
         // Locked once the session is done (admins excepted), see CampaignPolicy::editSession.
         Gate::authorize('editSession', [$gameSession->campaign, $gameSession]);
 
-        $event->delete();
+        DB::transaction(function () use ($gameSession, $event): void {
+            $this->effects($gameSession)->revert($event);
+            $event->delete();
+        });
 
         return response()->noContent();
     }
@@ -125,5 +144,13 @@ class GameSessionEventController extends Controller
         });
 
         return GameSessionEventResource::collection($gameSession->events()->get());
+    }
+
+    // Call it inside the transaction: it also makes other inventory changes wait.
+    private function effects(GameSession $gameSession): LogEffects
+    {
+        (new Inventory)->lock($gameSession->campaign);
+
+        return new LogEffects($gameSession->campaign);
     }
 }

@@ -22,9 +22,9 @@ class GameSessionResource extends JsonResource
             'session_date' => $this->session_date?->toDateString(),
             'real_world_location' => $this->real_world_location,
 
-            // Gold is computed from the log (see GameSession::partyGold()), never stored.
-            'session_gold' => $this->sessionGold(), // this session's own change (+/-)
-            'party_gold' => $this->partyGold(),     // running total at the end of this session
+            // In gold pieces (12.5 = 12 gp 5 sp). Added up from the ledger, never stored.
+            'session_gold' => $this->sessionCopper() / 100, // this session's own change (+/-)
+            'party_gold' => $this->partyCopper() / 100,     // running total at the end of this session
             // Only when the log is loaded; otherwise we'd query it just for this.
             'loot' => $this->whenLoaded('events', fn () => $this->lootTotals()),
             'events_count' => $this->whenLoaded('events', fn () => $this->events->count()),
