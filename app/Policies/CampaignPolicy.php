@@ -98,10 +98,11 @@ class CampaignPolicy
     /**
      * Name the guild and set its emblem. Separate from update() because that one is locked once
      * the campaign starts, while a party often only finds its guild name during play.
+     * Admins and story writers; being the DM alone is not enough.
      */
     public function manageGuild(User $user, Campaign $campaign): bool
     {
-        return $campaign->isAdmin($user) || $campaign->isDM($user);
+        return $campaign->isAdmin($user) || $campaign->isStoryWriter($user);
     }
 
     /**

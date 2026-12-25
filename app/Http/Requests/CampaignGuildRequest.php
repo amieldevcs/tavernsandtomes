@@ -13,7 +13,7 @@ class CampaignGuildRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Campaign admins and the DM, before and after the campaign starts.
+        // Campaign admins and story writers, before and after the campaign starts.
         return Gate::allows('manageGuild', $this->route('campaign'));
     }
 
