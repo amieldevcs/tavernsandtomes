@@ -8,6 +8,10 @@ Taverns & Tomes uses [Semantic Versioning](https://semver.org/). The API (`taver
 
 Versions before 0.4.0 were never tagged at the time. They were worked out afterwards from the git history.
 
+## [Unreleased]: 0.9.0 (in progress)
+**Inventory polish** (from Dec 25)
+- Layout and usability updates to the inventory. The first part is in 0.7.1.
+
 ## [0.8.0]: 2026-12-25
 **Campaign invitations** (Dec 25)
 - An invitation page behind the link in the email: sign in and accept or decline, or create an account and join in one step.
@@ -23,6 +27,13 @@ Versions before 0.4.0 were never tagged at the time. They were worked out afterw
 - Login returns to the page you came from.
 - The register, forgot password and reset password pages show errors under their fields.
 - Dates in the invitations list are readable.
+
+## [0.7.1]: 2026-12-25
+**Inventory polish** (Dec 25)
+- The character inventory has three columns: the portrait with the magical and attuned counts, the equipped items, and the potion pouch, gold and bag.
+- Equipped items show only their picture, slot and name, in the colour of their rarity. The tooltip has the bonuses, and what the item requires in red.
+- Utility is now Utility/Offhand, with a button to swap a weapon there with the one in the right hand.
+- The bag can be searched, filtered by rarity and sorted, and long lists scroll inside their panel.
 
 ## [0.7.0]: 2026-12-25
 **Inventory** (Dec 25)
