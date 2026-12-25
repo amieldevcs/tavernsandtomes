@@ -8,9 +8,20 @@ Taverns & Tomes uses [Semantic Versioning](https://semver.org/). The API (`taver
 
 Versions before 0.4.0 were never tagged at the time. They were worked out afterwards from the git history.
 
-## [Unreleased]: 0.6.0 (in progress)
-**Item catalog** (from Dec 22)
+## [0.6.0]: 2026-12-25
+**Character proficiencies and starting items** (Dec 23 – Dec 24)
+- Armor, shield, weapon and tool proficiencies from a character's race, classes and subclasses, with separate rules for 2014, 2024 and multiclassing.
+- A Proficiencies page on the character sheet, where players also choose their tools.
+- Starting items for every class, chosen while creating a character or later on the sheet.
+- Equipment packs can be edited while choosing: add, remove and count the items inside.
+- Characters own items and gold. The Equipment page shows what's equipped and the inventory.
+- Equipping items: one armor and one shield at a time, which set the Armor Class. Items without proficiency give a warning but can still be equipped.
+- Traits, speed and languages of the 2014 orc.
+- Fixes: centered ability scores in character creation, and panels no longer cut off dropdowns and button glows.
+
+**Item catalog** (Dec 22 – Dec 23)
 - Weapons, armor, accessories, magic items and other gear for both rulesets, with the bonuses they give.
+- Descriptions for the normal weapons and armor.
 
 ## [0.5.0]: 2026-12-23
 **Characters** (from Dec 21)

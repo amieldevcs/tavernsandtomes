@@ -8,11 +8,11 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.5.0** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.6.0** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 
-Character proficiencies: the armor, shields and weapons a character is trained with now come from their race, classes and subclasses, with separate rules for 2014, 2024 and extra classes. Each class also has its starting items, which a player chooses while creating a character or later on the sheet (packs can be changed, because their contents are up to the DM), and characters now own items and gold and can equip them.
+Character proficiencies and starting items were finished in v0.6.0. Next up is the inventory: adding, removing and counting the items a character owns, and spending gold.
 
 ## Technology Stack
 
@@ -41,6 +41,9 @@ Character proficiencies: the armor, shields and weapons a character is trained w
 - Race, class and subclass are picked from the rules data (see below), checked against the campaign's ruleset, and the subclass must belong to the chosen class.
 - Ability scores, proficiency bonus, saving throw and skill proficiencies, and skill expertise.
 - A character sheet the player can edit, including pictures, multiclassing and maximum hit points (limited by hit dice and Constitution). Other party members can read it.
+- Armor, shield, weapon and tool proficiencies, **calculated** from the character's race, classes and subclasses, with separate rules for 2014, 2024 and extra classes.
+- Starting items for each class, given once. Players can change what's inside a pack, because its contents are up to the DM.
+- Characters own items and gold, and can equip their items: one armor and one shield at a time. Missing a proficiency never blocks equipping.
 - Diary notes, private to the character's player.
 - The campaign's member list includes each member's character (name, class, picture), which the session page uses for its logs.
 
