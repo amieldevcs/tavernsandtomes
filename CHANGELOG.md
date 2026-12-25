@@ -8,6 +8,22 @@ Taverns & Tomes uses [Semantic Versioning](https://semver.org/). The API (`taver
 
 Versions before 0.4.0 were never tagged at the time. They were worked out afterwards from the git history.
 
+## [0.8.0]: 2026-12-25
+**Campaign invitations** (Dec 25)
+- An invitation page behind the link in the email: sign in and accept or decline, or create an account and join in one step.
+- Signing up from an invitation verifies the email, so there is no second email to open.
+- Clear messages for the wrong account, an unverified email, and expired, cancelled or unknown invitations.
+- Accepting opens the campaign you joined.
+
+**Notifications** (Dec 25)
+- The notification bell works: unread count, list and mark as read, refreshed every minute.
+- The person who sent an invitation is notified when it is accepted.
+
+**Fixes** (Dec 25)
+- Login returns to the page you came from.
+- The register, forgot password and reset password pages show errors under their fields.
+- Dates in the invitations list are readable.
+
 ## [0.7.0]: 2026-12-25
 **Inventory** (Dec 25)
 - An Inventory page with everything the party and its characters own, with search, filters and sorting.

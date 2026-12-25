@@ -8,11 +8,11 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.7.0** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.8.0** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 
-The inventory, campaign compendium and gold ledger were finished in v0.7.0. The current work finishes the invitations: players who sign up from an invitation don't have to verify their email again, and the inviter is notified when someone accepts. Next up is counting magic item bonuses on the character sheet.
+Campaign invitations were finished in v0.8.0: players who sign up from an invitation don't have to verify their email again, and the inviter is notified when someone accepts. Next up is counting magic item bonuses on the character sheet.
 
 ## Technology Stack
 
