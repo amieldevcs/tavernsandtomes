@@ -24,7 +24,7 @@ class CharacterPolicy
         return $this->owns($user, $character);
     }
 
-    // Wear, attune, use up, spend: the player, and whoever runs the campaign's inventory (admin,
+    // Wear, attune, use up: the player, and whoever runs the campaign's inventory (admin,
     // story writer, DM), who also have to be able to fix mistakes.
     public function manageItems(User $user, Character $character): bool
     {

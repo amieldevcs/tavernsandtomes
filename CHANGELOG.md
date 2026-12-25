@@ -12,6 +12,12 @@ Versions before 0.4.0 were never tagged at the time. They were worked out afterw
 **Inventory polish** (from Dec 25)
 - Layout and usability updates to the inventory. The first part is in 0.7.1.
 
+## [0.8.7]: 2026-12-26
+### Changed
+- **Add Item**, **Homebrew Item** and everything that writes in the ledger by hand (spend, receive, transfer, exchange, remove an entry) are for admins and story writers only.
+- Players no longer change the gold in their own purse; it changes through the session log or by an admin or story writer. They still equip, attune and use their items.
+- The DM still gives, edits and removes items, and hands out loot and gold through the session log.
+
 ## [0.8.6]: 2026-12-26
 ### Added
 - **Exchange** in the gold dialog, for a visit to a money changer: 100 silver for 10 gold. It has to come out even, and it's written in the ledger.

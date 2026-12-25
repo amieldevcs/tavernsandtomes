@@ -32,7 +32,8 @@ use Illuminate\Validation\ValidationException;
  * The items of the party and its characters.
  *
  * Reading: every member. Wearing, attuning and using up: also the character's own player.
- * Everything that brings items in, moves them or takes them out: admin, story writer and DM.
+ * Moving, editing and removing: admin, story writer and DM. Adding and selling by hand: only admin
+ * and story writer.
  *
  * Changes answer 204: one change can touch several rows (a new helmet puts the old one back in
  * the bag), so the web app reloads the list or sheet it is showing.
@@ -72,7 +73,7 @@ class InventoryController extends Controller
     // POST /campaigns/{campaign}/inventory - add by hand, outside the session log.
     public function store(Request $request, Campaign $campaign): JsonResponse
     {
-        Gate::authorize('manageInventory', $campaign);
+        Gate::authorize('addItems', $campaign);
         $data = $request->validate([
             // From the compendium, or a name: an unknown one becomes a homebrew item.
             'item_id' => ['nullable', 'integer', 'required_without:name'],
@@ -180,7 +181,7 @@ class InventoryController extends Controller
     // POST /inventory/{owned_item}/sell   body: {"quantity": 1, "amount_cp": 5000 (for all of them)}
     public function sell(Request $request, OwnedItem $ownedItem): Response
     {
-        $this->authorizeManager($ownedItem);
+        Gate::authorize('manageLedger', $this->campaignOf($ownedItem)); // it brings in money
         $data = $request->validate([
             'quantity' => ['required', 'integer', 'min:1'],
             'amount_cp' => ['required', 'integer', 'min:0', 'max:100000000000'],

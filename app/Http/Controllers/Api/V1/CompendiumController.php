@@ -69,7 +69,7 @@ class CompendiumController extends Controller
     // POST .../compendium - a homebrew item.
     public function store(Request $request, Campaign $campaign): JsonResponse
     {
-        Gate::authorize('manageInventory', $campaign);
+        Gate::authorize('addItems', $campaign);
         $data = $request->validate($this->rules('required'));
 
         return $this->respond(DB::transaction(fn () => (new CampaignCatalog($campaign))->create($data)))

@@ -22,8 +22,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The money of the party and its characters, and where it went. Every member reads. Admin, story
- * writer and DM change everything; a player only what's in their own character's purse.
+ * The money of the party and its characters, and where it went. Every member reads, only
+ * admins and story writers change it.
  *
  * Entries that come from a session log line are changed by editing that line, never here.
  */
@@ -103,7 +103,6 @@ class LedgerController extends Controller
             throw ValidationException::withMessages(['to_character_id' => 'Choose two different purses.']);
         }
 
-        // Giving money away needs rights to the giver's purse only: a player may pay the party.
         $from = $this->purseIn($campaign, $data['from_character_id'] ?? null);
         $to = $this->characterIn($campaign, $data['to_character_id'] ?? null) ?? $campaign;
         $session = self::sessionFor($campaign, $data['session_id'] ?? null);
@@ -149,7 +148,7 @@ class LedgerController extends Controller
     public function destroy(Campaign $campaign, string $entry): Response
     {
         $found = $campaign->ledger()->findOrFail($entry);
-        Gate::authorize('manageInventory', $campaign);
+        Gate::authorize('manageLedger', $campaign);
         if ($found->event_id) {
             throw ValidationException::withMessages(['entry' => 'This comes from the session log. Change or delete that log line instead.']);
         }
@@ -189,10 +188,9 @@ class LedgerController extends Controller
 
     private function purseIn(Campaign $campaign, ?int $characterId): Campaign|Character
     {
-        $character = $this->characterIn($campaign, $characterId);
-        $character ? Gate::authorize('manageItems', $character) : Gate::authorize('manageInventory', $campaign);
+        Gate::authorize('manageLedger', $campaign);
 
-        return $character ?? $campaign;
+        return $this->characterIn($campaign, $characterId) ?? $campaign;
     }
 
     private function characterIn(Campaign $campaign, ?int $id): ?Character
