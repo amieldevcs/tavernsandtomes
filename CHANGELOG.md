@@ -8,10 +8,6 @@ Taverns & Tomes uses [Semantic Versioning](https://semver.org/). The API (`taver
 
 Versions before 0.4.0 were never tagged at the time. They were worked out afterwards from the git history.
 
-## [Unreleased]: 0.9.0 (in progress)
-**Inventory polish** (from Dec 25)
-- Layout and usability updates to the inventory. The first part is in 0.7.1.
-
 ## [0.8.10]: 2026-12-26
 ### Added
 - Tags for what an item is worn as (`boots`, `cloak`, `gloves`, `belt`, `ring`...) are suggested when tagging an item.
