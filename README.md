@@ -8,11 +8,11 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.8.10** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.8.11** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 
-Versions 0.8.2 to 0.8.10 are a round of fixes after playing with it: who sees which button, colours in the session log and the loots, homebrew items that go in the right equipment slot with their own bonuses, and purses that keep the coins they were given. Next up are the dashboard, the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
+Taverns & Tomes is going live. Version 0.8.11 prepares both apps for Vercel, with tests on every pull request and a new live version for every GitHub release. What's left is the first live release and permanent storage for uploaded pictures. After that come the dashboard, the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
 
 ## Technology Stack
 
@@ -20,6 +20,7 @@ Versions 0.8.2 to 0.8.10 are a round of fixes after playing with it: who sees wh
 - PostgreSQL
 - Laravel Sanctum (SPA cookie auth) and Fortify
 - Docker with Laravel Sail (WSL2 for development)
+- Vercel (FrankenPHP container), Neon PostgreSQL and GitHub Actions for the live site
 
 ## Features
 
@@ -124,7 +125,7 @@ Every rules row has a `ruleset` (`2014` or `2024`), because the two Player's Han
    ./vendor/bin/sail artisan dnd:sync-rules
    ```
 
-> The schema is still changing, so migrations are edited in place and the database is rebuilt with `migrate:fresh --seed`. This **deletes all data**. Run `dnd:sync-rules` again after every fresh migrate.
+> Migrations that are in a release are never edited, because the live database has already run them: add a new migration instead (CI checks this). Locally you can still rebuild everything with `migrate:fresh --seed`, which **deletes all data**. Run `dnd:sync-rules` again after every fresh migrate.
 
 ### Environment notes
 
@@ -139,6 +140,15 @@ Every rules row has a `ruleset` (`2014` or `2024`), because the two Player's Han
 ```
 
 Tests use their own `testing` database and never call the internet (API responses are faked).
+
+## Releasing
+
+Merging to `main` only runs the tests. A version goes live when its GitHub release is published:
+
+1. Publish the release in the **API** repo first (tag `vX.Y.Z` on `main`) and wait for it to turn green under **Actions**.
+2. Publish the same version in the **web** repo.
+
+The release workflow runs new migrations and the rules seeders on the live database, then deploys to Vercel. To also run `dnd:sync-rules` there, use **Actions → Release → Run workflow**, pick the version tag and tick the box. **Never run `migrate:fresh` on the live database.**
 
 ## The `dnd` CLI
 
@@ -282,6 +292,7 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - AI-powered session summaries
 
 ## ✅ To-Do List
+- [ ] 🖼️ **Picture storage** – Keep uploaded portraits, guild emblems and item images in permanent storage, so they show on the live site.
 - [ ] 🏠 **Dashboard** – The player's name, the last session and recent activity.
 - [ ] 🏰 **Campaign dashboard**
 - [ ] 🎭 **User roles** – Who may do what, from one table of roles.

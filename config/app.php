@@ -129,6 +129,10 @@ return [
     // Local development only: act as this user id on every API request. null = off.
     'dev_auto_login_user_id' => env('DEV_AUTO_LOGIN_USER_ID'),
 
+    // The API's address as a browser sees it. Live, that is the web app's /backend, because Vercel
+    // passes /backend on to this API. Locally it is simply APP_URL. Used for email verification links.
+    'public_api_url' => rtrim(env('PUBLIC_API_URL', env('APP_URL', 'http://localhost')), '/'),
+
     // Where the Vue app lives. Used for email links and redirects.
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5174'),
 ];

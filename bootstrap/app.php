@@ -8,6 +8,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ValidateSignature;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,6 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
+
+        // Vercel sits in front of Laravel, so trust the headers it forwards.
+        $middleware->trustProxies(at: '*');
+        // Email links use the web app's domain, so check only the path of the signature.
+        $middleware->alias(['signed' => ValidateSignature::class.':relative']);
 
         // Makes Sanctum treat requests from the vue app as "stateful"
         // for future purposes we can do auth by token
