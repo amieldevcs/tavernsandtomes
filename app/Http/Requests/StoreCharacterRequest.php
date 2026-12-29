@@ -105,9 +105,10 @@ class StoreCharacterRequest extends FormRequest
             ...StartingEquipment::rules(),
 
             // Step 5: images. "image" + mimes checks the real file content, not just the
-            // name. No SVG: it can carry scripts. max is in kilobytes (5 MB).
-            'character_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'profile_picture' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            // name. No SVG: it can carry scripts. max is in kilobytes (2 MB each): Vercel refuses
+            // requests over 4.5 MB, and both pictures can come in one request.
+            'character_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'profile_picture' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 

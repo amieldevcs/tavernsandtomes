@@ -25,8 +25,8 @@ class CampaignGuildRequest extends FormRequest
         return [
             // "present": the form always sends it. Empty (null) takes the name away again.
             'guild_name' => ['present', 'nullable', 'string', 'max:100'],
-            // Same limits as the character images. No SVG: it can carry scripts. 5120 KB = 5 MB.
-            'guild_emblem' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            // No SVG: it can carry scripts. 4096 KB = 4 MB, because Vercel refuses requests over 4.5 MB.
+            'guild_emblem' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             // A missing file means "keep the emblem", so removing it needs its own flag.
             'remove_emblem' => ['sometimes', 'boolean'],
         ];

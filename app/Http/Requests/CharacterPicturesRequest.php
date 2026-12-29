@@ -22,7 +22,7 @@ class CharacterPicturesRequest extends FormRequest
     {
         // Same limits as at creation (StoreCharacterRequest). required_without: an empty request
         // would otherwise "succeed" without changing anything.
-        $image = ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
+        $image = ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];
 
         return [
             'character_image' => ['required_without:profile_picture', ...$image],

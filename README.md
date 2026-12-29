@@ -8,11 +8,11 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.8.11** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.8.13** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 
-Taverns & Tomes is going live. Version 0.8.11 prepares both apps for Vercel, with tests on every pull request and a new live version for every GitHub release. What's left is the first live release and permanent storage for uploaded pictures. After that come the dashboard, the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
+Taverns & Tomes is live on Vercel, with tests on every pull request and a new live version for every GitHub release. Version 0.8.13 keeps uploaded pictures on Cloudflare R2, so they show on the live site. Next come the dashboard, the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
 
 ## Technology Stack
 
@@ -132,6 +132,8 @@ Every rules row has a `ruleset` (`2014` or `2024`), because the two Player's Han
 - `FRONTEND_URL` and `SANCTUM_STATEFUL_DOMAINS` must point at the web app (default `localhost:5174`).
 - **Local auth bypass:** with `APP_ENV=local`, setting `DEV_AUTO_LOGIN_USER_ID` logs every API request in as that user, so you can test in Postman without logging in. The dev user seeder prints the id to use. It never applies outside `local`.
 - The `dnd5eapi.co` address used by `dnd:sync-rules` can be changed with `DND_API_ROOT_URL`.
+
+- **Uploaded pictures** are saved in `storage/app/public`. When `R2_BUCKET` is set (the live site), they go to Cloudflare R2 instead; that needs the other `R2_*` variables too. Limits: 2 MB per character picture, 4 MB for guild emblems and item pictures, because Vercel refuses requests over 4.5 MB.
 
 ### Running the tests
 
@@ -292,7 +294,7 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - AI-powered session summaries
 
 ## ✅ To-Do List
-- [ ] 🖼️ **Picture storage** – Keep uploaded portraits, guild emblems and item images in permanent storage, so they show on the live site.
+- [x] 🖼️ **Picture storage** – Keep uploaded portraits, guild emblems and item images in permanent storage, so they show on the live site.
 - [ ] 🏠 **Dashboard** – The player's name, the last session and recent activity.
 - [ ] 🏰 **Campaign dashboard**
 - [ ] 🎭 **User roles** – Who may do what, from one table of roles.

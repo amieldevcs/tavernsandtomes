@@ -9,8 +9,19 @@ Taverns & Tomes uses [Semantic Versioning](https://semver.org/). The API (`taver
 Versions before 0.4.0 were never tagged at the time. They were worked out afterwards from the git history.
 
 ## [Unreleased]
-**Going live** (target 0.9.0)
-- Still to do: the first live release, and permanent storage for uploaded pictures (portraits, guild emblems and item images don't show on the live site yet).
+
+## [0.8.13]: 2026-12-30
+**Going live**
+### Added
+- Uploaded pictures (portraits, guild emblems and homebrew items) are kept on Cloudflare R2 on the live site. Locally they stay in `storage/app/public`.
+
+### Changed
+- Smaller picture limits, because Vercel refuses requests over 4.5 MB: 2 MB for each character picture, 4 MB for guild emblems and item pictures.
+
+## [0.8.12]: 2026-12-30
+Web app only: the API stays on 0.8.11.
+### Fixed
+- Registering, logging in and out, and the password and verification emails failed on the live site, because the web app sent them to a wrong address.
 
 ## [0.8.11]: 2026-12-29
 **Going live** (in progress)

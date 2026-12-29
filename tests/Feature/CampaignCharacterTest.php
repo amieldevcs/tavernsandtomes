@@ -345,7 +345,7 @@ class CampaignCharacterTest extends TestCase
 
         $this->post("/api/v1/campaigns/{$id}/characters", $this->payload([
             'character_image' => UploadedFile::fake()->create('notes.pdf', 100, 'application/pdf'),
-            'profile_picture' => UploadedFile::fake()->image('huge.jpg')->size(6000), // KB
+            'profile_picture' => UploadedFile::fake()->image('huge.jpg')->size(2100), // KB
         ]), ['Accept' => 'application/json'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['character_image', 'profile_picture']);

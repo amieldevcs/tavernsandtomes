@@ -2,7 +2,7 @@
 # Only used in production. Local development still uses Sail (compose.yaml).
 FROM dunglas/frankenphp:1-php8.5-bookworm
 RUN install-php-extensions pdo_pgsql intl zip opcache
-# PHP only accepts 2 MB files by default, the app allows 5 MB per picture.
+# PHP only accepts 2 MB files by default, the app allows up to 4 MB per picture.
 RUN printf 'upload_max_filesize=5M\npost_max_size=11M\n' > /usr/local/etc/php/conf.d/uploads.ini
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app

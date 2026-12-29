@@ -91,8 +91,8 @@ class CompendiumController extends Controller
     public function image(Request $request, Campaign $campaign, int $item): JsonResponse
     {
         Gate::authorize('manageInventory', $campaign);
-        // Same limits as the character images. No SVG: it can carry scripts. 5120 KB = 5 MB.
-        $request->validate(['image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120']]);
+        // Same limits as the guild emblem. No SVG: it can carry scripts. 4096 KB = 4 MB.
+        $request->validate(['image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096']]);
         $found = $this->find($campaign, $item);
 
         $path = $request->file('image')->store("campaigns/{$campaign->campaign_id}/items", 'public');
