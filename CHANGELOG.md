@@ -8,6 +8,24 @@ Taverns & Tomes uses [Semantic Versioning](https://semver.org/). The API (`taver
 
 Versions before 0.4.0 were never tagged at the time. They were worked out afterwards from the git history.
 
+## [Unreleased]
+**Going live** (target 0.9.0)
+- Still to do: the first live release, and permanent storage for uploaded pictures (portraits, guild emblems and item images don't show on the live site yet).
+
+## [0.8.11]: 2026-12-29
+**Going live** (in progress)
+### Added
+- The API runs on Vercel in a container (`Dockerfile.vercel`, `Caddyfile`), with a Neon PostgreSQL database.
+- The web app passes `/backend` on to the API, so the browser sees one site and logging in works.
+- Tests run on every pull request. Publishing a GitHub release puts that version live: tests, then the database, then Vercel.
+
+### Changed
+- Email verification links open on the web app's address, and keep working when Vercel passes them on to the API.
+- Migrations that are in a release can't be edited anymore: add a new one. The tests check this.
+
+### Removed
+- The GitHub Pages workflow of the web app, which was never used.
+
 ## [0.8.10]: 2026-12-26
 ### Added
 - Tags for what an item is worn as (`boots`, `cloak`, `gloves`, `belt`, `ring`...) are suggested when tagging an item.

@@ -63,8 +63,9 @@ explain your reasoning and don't skip implementation steps (details under "How I
 - Laravel conventions: route-model-binding + FormRequest authorize()/rules(), API Resources for output, policies in
   app/Policies/CampaignPolicy.php (isAdmin / isDM / isStoryWriter / isMember on Campaign), ULID primary keys
   with custom key names (campaign_id, session_id, game_session_event_id).
-- We are still building, so migrations are ALWAYS refreshed (migrate:fresh --seed). Edit the original migration
-  files in place instead of adding "alter table" migrations. (New tables get a new migration file.)
+- Migrations in a release are frozen: the live database already ran them, so edits never reach it and CI fails.
+  Add a new "alter table" migration instead. Migrations not released yet may still be edited in place.
+  Locally the database is still refreshed with migrate:fresh --seed. NEVER run migrate:fresh on the live one.
 
 ## How I want you to work
 - Put explanatory comments in all Laravel code so I can keep up (why, not just what).

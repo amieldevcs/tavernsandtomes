@@ -1,0 +1,60 @@
+# Publishing a GitHub release puts that version live: tests, then the database, then Vercel.
+name: Release
+
+on:
+  release:
+    types: [released] # drafts and pre-releases are ignored
+  workflow_dispatch: # the "Run workflow" button. Pick a version tag, not a branch.
+    inputs:
+      sync_rules:
+        description: Also download spells, conditions and items (about 5 minutes)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false # never stop halfway through a migration
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      APP_ENV: production # keeps the dev account and test campaign out
+      DB_CONNECTION: pgsql
+      DB_URL: ${{ secrets.DB_URL }}
+      CACHE_STORE: array
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      # Without DB_URL Laravel would quietly try a local database, so stop with a clear message.
+      - name: Check the secrets
+        run: |
+          for name in DB_URL VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [ -z "${!name}" ]; then echo "::error::Secret $name is missing in the production environment."; exit 1; fi
+          done
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          extensions: pdo_pgsql, intl, zip
+          coverage: none
+      - run: composer install --no-dev --no-interaction --prefer-dist --no-progress
+      - name: Update the database tables
+        run: php artisan migrate --force
+      - name: Load the rules data
+        run: php artisan db:seed --force
+      - name: Download spells, conditions and items
+        if: inputs.sync_rules
+        run: php artisan dnd:sync-rules
+      - name: Deploy to Vercel
+        run: npx --yes vercel@latest deploy --prod --yes
