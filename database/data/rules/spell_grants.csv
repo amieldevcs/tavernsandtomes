@@ -1,0 +1,308 @@
+ruleset,class_slug,subclass_slug,class_level,kind,variant,spells
+2014,artificer,alchemist,3,prepared,,healing-word ray-of-sickness
+2014,artificer,alchemist,5,prepared,,flaming-sphere acid-arrow
+2014,artificer,alchemist,9,prepared,,gaseous-form mass-healing-word
+2014,artificer,alchemist,13,prepared,,blight death-ward
+2014,artificer,alchemist,17,prepared,,cloudkill raise-dead
+2014,artificer,armorer,3,prepared,,magic-missile thunderwave
+2014,artificer,armorer,5,prepared,,mirror-image shatter
+2014,artificer,armorer,9,prepared,,hypnotic-pattern lightning-bolt
+2014,artificer,armorer,13,prepared,,fire-shield greater-invisibility
+2014,artificer,armorer,17,prepared,,passwall wall-of-force
+2014,artificer,artillerist,3,prepared,,shield thunderwave
+2014,artificer,artillerist,5,prepared,,scorching-ray shatter
+2014,artificer,artillerist,9,prepared,,fireball wind-wall
+2014,artificer,artillerist,13,prepared,,ice-storm wall-of-fire
+2014,artificer,artillerist,17,prepared,,cone-of-cold wall-of-force
+2014,artificer,battle-smith,3,prepared,,heroism shield
+2014,artificer,battle-smith,5,prepared,,branding-smite warding-bond
+2014,artificer,battle-smith,9,prepared,,aura-of-vitality conjure-barrage
+2014,artificer,battle-smith,13,prepared,,aura-of-purity fire-shield
+2014,artificer,battle-smith,17,prepared,,banishing-smite mass-cure-wounds
+2014,cleric,ambition,1,prepared,,bane disguise-self
+2014,cleric,ambition,3,prepared,,mirror-image ray-of-enfeeblement
+2014,cleric,ambition,5,prepared,,bestow-curse vampiric-touch
+2014,cleric,ambition,7,prepared,,death-ward dimension-door
+2014,cleric,ambition,9,prepared,,dominate-person modify-memory
+2014,cleric,arcana,1,prepared,,detect-magic magic-missile
+2014,cleric,arcana,3,prepared,,magic-weapon arcanists-magic-aura
+2014,cleric,arcana,5,prepared,,dispel-magic magic-circle
+2014,cleric,arcana,7,prepared,,arcane-eye secret-chest
+2014,cleric,arcana,9,prepared,,planar-binding teleportation-circle
+2014,cleric,death,1,prepared,,false-life ray-of-sickness
+2014,cleric,death,3,prepared,,blindness-deafness ray-of-enfeeblement
+2014,cleric,death,5,prepared,,animate-dead vampiric-touch
+2014,cleric,death,7,prepared,,blight death-ward
+2014,cleric,death,9,prepared,,antilife-shell cloudkill
+2014,cleric,forge,1,prepared,,identify searing-smite
+2014,cleric,forge,3,prepared,,heat-metal magic-weapon
+2014,cleric,forge,5,prepared,,elemental-weapon protection-from-energy
+2014,cleric,forge,7,prepared,,fabricate wall-of-fire
+2014,cleric,forge,9,prepared,,animate-objects creation
+2014,cleric,grave,1,prepared,,bane false-life
+2014,cleric,grave,3,prepared,,gentle-repose ray-of-enfeeblement
+2014,cleric,grave,5,prepared,,revivify vampiric-touch
+2014,cleric,grave,7,prepared,,blight death-ward
+2014,cleric,grave,9,prepared,,antilife-shell raise-dead
+2014,cleric,knowledge,1,prepared,,command identify
+2014,cleric,knowledge,3,prepared,,augury suggestion
+2014,cleric,knowledge,5,prepared,,nondetection speak-with-dead
+2014,cleric,knowledge,7,prepared,,arcane-eye confusion
+2014,cleric,knowledge,9,prepared,,legend-lore scrying
+2014,cleric,life,1,prepared,,bless cure-wounds
+2014,cleric,life,3,prepared,,lesser-restoration spiritual-weapon
+2014,cleric,life,5,prepared,,beacon-of-hope revivify
+2014,cleric,life,7,prepared,,death-ward guardian-of-faith
+2014,cleric,life,9,prepared,,mass-cure-wounds raise-dead
+2014,cleric,light,1,prepared,,burning-hands faerie-fire
+2014,cleric,light,3,prepared,,flaming-sphere scorching-ray
+2014,cleric,light,5,prepared,,daylight fireball
+2014,cleric,light,7,prepared,,guardian-of-faith wall-of-fire
+2014,cleric,light,9,prepared,,flame-strike scrying
+2014,cleric,nature,1,prepared,,animal-friendship speak-with-animals
+2014,cleric,nature,3,prepared,,barkskin spike-growth
+2014,cleric,nature,5,prepared,,plant-growth wind-wall
+2014,cleric,nature,7,prepared,,dominate-beast grasping-vine
+2014,cleric,nature,9,prepared,,insect-plague tree-stride
+2014,cleric,order,1,prepared,,command heroism
+2014,cleric,order,3,prepared,,hold-person zone-of-truth
+2014,cleric,order,5,prepared,,mass-healing-word slow
+2014,cleric,order,7,prepared,,compulsion locate-creature
+2014,cleric,order,9,prepared,,commune dominate-person
+2014,cleric,protection,1,prepared,,compelled-duel protection-from-evil-and-good
+2014,cleric,protection,3,prepared,,aid protection-from-poison
+2014,cleric,protection,5,prepared,,protection-from-energy slow
+2014,cleric,protection,7,prepared,,guardian-of-faith resilient-sphere
+2014,cleric,protection,9,prepared,,antilife-shell wall-of-force
+2014,cleric,solidarity,1,prepared,,bless guiding-bolt
+2014,cleric,solidarity,3,prepared,,aid warding-bond
+2014,cleric,solidarity,5,prepared,,beacon-of-hope crusaders-mantle
+2014,cleric,solidarity,7,prepared,,aura-of-life guardian-of-faith
+2014,cleric,solidarity,9,prepared,,circle-of-power mass-cure-wounds
+2014,cleric,strength,1,prepared,,divine-favor shield-of-faith
+2014,cleric,strength,3,prepared,,enhance-ability protection-from-poison
+2014,cleric,strength,5,prepared,,haste protection-from-energy
+2014,cleric,strength,7,prepared,,dominate-beast stoneskin
+2014,cleric,strength,9,prepared,,destructive-wave insect-plague
+2014,cleric,tempest,1,prepared,,fog-cloud thunderwave
+2014,cleric,tempest,3,prepared,,gust-of-wind shatter
+2014,cleric,tempest,5,prepared,,call-lightning sleet-storm
+2014,cleric,tempest,7,prepared,,control-water ice-storm
+2014,cleric,tempest,9,prepared,,destructive-wave insect-plague
+2014,cleric,trickery,1,prepared,,charm-person disguise-self
+2014,cleric,trickery,3,prepared,,mirror-image pass-without-trace
+2014,cleric,trickery,5,prepared,,blink dispel-magic
+2014,cleric,trickery,7,prepared,,dimension-door polymorph
+2014,cleric,trickery,9,prepared,,dominate-person modify-memory
+2014,cleric,war,1,prepared,,divine-favor shield-of-faith
+2014,cleric,war,3,prepared,,magic-weapon spiritual-weapon
+2014,cleric,war,5,prepared,,crusaders-mantle spirit-guardians
+2014,cleric,war,7,prepared,,freedom-of-movement stoneskin
+2014,cleric,war,9,prepared,,flame-strike hold-monster
+2014,cleric,zeal,1,prepared,,searing-smite thunderous-smite
+2014,cleric,zeal,3,prepared,,magic-weapon shatter
+2014,cleric,zeal,5,prepared,,haste fireball
+2014,cleric,zeal,7,prepared,,fire-shield freedom-of-movement
+2014,cleric,zeal,9,prepared,,destructive-wave flame-strike
+2014,druid,land,3,prepared,arctic,hold-person spike-growth
+2014,druid,land,5,prepared,arctic,sleet-storm slow
+2014,druid,land,7,prepared,arctic,freedom-of-movement ice-storm
+2014,druid,land,9,prepared,arctic,commune-with-nature cone-of-cold
+2014,druid,land,3,prepared,coast,mirror-image misty-step
+2014,druid,land,5,prepared,coast,water-breathing water-walk
+2014,druid,land,7,prepared,coast,control-water freedom-of-movement
+2014,druid,land,9,prepared,coast,conjure-elemental scrying
+2014,druid,land,3,prepared,desert,blur silence
+2014,druid,land,5,prepared,desert,create-food-and-water protection-from-energy
+2014,druid,land,7,prepared,desert,blight hallucinatory-terrain
+2014,druid,land,9,prepared,desert,insect-plague wall-of-stone
+2014,druid,land,3,prepared,forest,barkskin spider-climb
+2014,druid,land,5,prepared,forest,call-lightning plant-growth
+2014,druid,land,7,prepared,forest,divination freedom-of-movement
+2014,druid,land,9,prepared,forest,commune-with-nature tree-stride
+2014,druid,land,3,prepared,grassland,invisibility pass-without-trace
+2014,druid,land,5,prepared,grassland,daylight haste
+2014,druid,land,7,prepared,grassland,divination freedom-of-movement
+2014,druid,land,9,prepared,grassland,dream insect-plague
+2014,druid,land,3,prepared,mountain,spider-climb spike-growth
+2014,druid,land,5,prepared,mountain,lightning-bolt meld-into-stone
+2014,druid,land,7,prepared,mountain,stone-shape stoneskin
+2014,druid,land,9,prepared,mountain,passwall wall-of-stone
+2014,druid,land,3,prepared,swamp,darkness acid-arrow
+2014,druid,land,5,prepared,swamp,water-walk stinking-cloud
+2014,druid,land,7,prepared,swamp,freedom-of-movement locate-creature
+2014,druid,land,9,prepared,swamp,insect-plague scrying
+2014,druid,land,3,prepared,underdark,spider-climb web
+2014,druid,land,5,prepared,underdark,gaseous-form stinking-cloud
+2014,druid,land,7,prepared,underdark,greater-invisibility stone-shape
+2014,druid,land,9,prepared,underdark,cloudkill insect-plague
+2014,druid,spores,2,prepared,,chill-touch
+2014,druid,spores,3,prepared,,blindness-deafness gentle-repose
+2014,druid,spores,5,prepared,,animate-dead gaseous-form
+2014,druid,spores,7,prepared,,blight confusion
+2014,druid,spores,9,prepared,,cloudkill contagion
+2014,paladin,ancients,3,prepared,,ensnaring-strike speak-with-animals
+2014,paladin,ancients,5,prepared,,moonbeam misty-step
+2014,paladin,ancients,9,prepared,,plant-growth protection-from-energy
+2014,paladin,ancients,13,prepared,,ice-storm stoneskin
+2014,paladin,ancients,17,prepared,,commune-with-nature tree-stride
+2014,paladin,conquest,3,prepared,,armor-of-agathys command
+2014,paladin,conquest,5,prepared,,hold-person spiritual-weapon
+2014,paladin,conquest,9,prepared,,bestow-curse fear
+2014,paladin,conquest,13,prepared,,dominate-beast stoneskin
+2014,paladin,conquest,17,prepared,,cloudkill dominate-person
+2014,paladin,crown,3,prepared,,command compelled-duel
+2014,paladin,crown,5,prepared,,warding-bond zone-of-truth
+2014,paladin,crown,9,prepared,,aura-of-vitality spirit-guardians
+2014,paladin,crown,13,prepared,,banishment guardian-of-faith
+2014,paladin,crown,17,prepared,,circle-of-power geas
+2014,paladin,devotion,3,prepared,,protection-from-evil-and-good sanctuary
+2014,paladin,devotion,5,prepared,,lesser-restoration zone-of-truth
+2014,paladin,devotion,9,prepared,,beacon-of-hope dispel-magic
+2014,paladin,devotion,13,prepared,,freedom-of-movement guardian-of-faith
+2014,paladin,devotion,17,prepared,,commune flame-strike
+2014,paladin,oathbreaker,3,prepared,,hellish-rebuke inflict-wounds
+2014,paladin,oathbreaker,5,prepared,,crown-of-madness darkness
+2014,paladin,oathbreaker,9,prepared,,animate-dead bestow-curse
+2014,paladin,oathbreaker,13,prepared,,blight confusion
+2014,paladin,oathbreaker,17,prepared,,contagion dominate-person
+2014,paladin,redemption,3,prepared,,sanctuary sleep
+2014,paladin,redemption,5,prepared,,calm-emotions hold-person
+2014,paladin,redemption,9,prepared,,counterspell hypnotic-pattern
+2014,paladin,redemption,13,prepared,,resilient-sphere stoneskin
+2014,paladin,redemption,17,prepared,,hold-monster wall-of-force
+2014,paladin,treachery,3,prepared,,charm-person expeditious-retreat
+2014,paladin,treachery,5,prepared,,invisibility mirror-image
+2014,paladin,treachery,9,prepared,,gaseous-form haste
+2014,paladin,treachery,13,prepared,,confusion greater-invisibility
+2014,paladin,treachery,17,prepared,,dominate-person passwall
+2014,paladin,vengeance,3,prepared,,bane hunters-mark
+2014,paladin,vengeance,5,prepared,,hold-person misty-step
+2014,paladin,vengeance,9,prepared,,haste protection-from-energy
+2014,paladin,vengeance,13,prepared,,banishment dimension-door
+2014,paladin,vengeance,17,prepared,,hold-monster scrying
+2014,ranger,gloom-stalker,3,prepared,,disguise-self
+2014,ranger,gloom-stalker,5,prepared,,rope-trick
+2014,ranger,gloom-stalker,9,prepared,,fear
+2014,ranger,gloom-stalker,13,prepared,,greater-invisibility
+2014,ranger,gloom-stalker,17,prepared,,seeming
+2014,ranger,horizon-walker,3,prepared,,protection-from-evil-and-good
+2014,ranger,horizon-walker,5,prepared,,misty-step
+2014,ranger,horizon-walker,9,prepared,,haste
+2014,ranger,horizon-walker,13,prepared,,banishment
+2014,ranger,horizon-walker,17,prepared,,teleportation-circle
+2014,ranger,monster-slayer,3,prepared,,protection-from-evil-and-good
+2014,ranger,monster-slayer,5,prepared,,zone-of-truth
+2014,ranger,monster-slayer,9,prepared,,magic-circle
+2014,ranger,monster-slayer,13,prepared,,banishment
+2014,ranger,monster-slayer,17,prepared,,hold-monster
+2014,ranger,primeval-guardian,3,prepared,,entangle
+2014,ranger,primeval-guardian,5,prepared,,enhance-ability
+2014,ranger,primeval-guardian,9,prepared,,conjure-animals
+2014,ranger,primeval-guardian,13,prepared,,giant-insect
+2014,ranger,primeval-guardian,17,prepared,,insect-plague
+2014,warlock,archfey,1,expanded,,faerie-fire sleep
+2014,warlock,archfey,3,expanded,,calm-emotions phantasmal-force
+2014,warlock,archfey,5,expanded,,blink plant-growth
+2014,warlock,archfey,7,expanded,,dominate-beast greater-invisibility
+2014,warlock,archfey,9,expanded,,dominate-person seeming
+2014,warlock,celestial,1,expanded,,cure-wounds guiding-bolt
+2014,warlock,celestial,3,expanded,,flaming-sphere lesser-restoration
+2014,warlock,celestial,5,expanded,,daylight revivify
+2014,warlock,celestial,7,expanded,,guardian-of-faith wall-of-fire
+2014,warlock,celestial,9,expanded,,flame-strike greater-restoration
+2014,warlock,fiend,1,expanded,,burning-hands command
+2014,warlock,fiend,3,expanded,,blindness-deafness scorching-ray
+2014,warlock,fiend,5,expanded,,fireball stinking-cloud
+2014,warlock,fiend,7,expanded,,fire-shield wall-of-fire
+2014,warlock,fiend,9,expanded,,flame-strike hallow
+2014,warlock,great-old-one,1,expanded,,dissonant-whispers hideous-laughter
+2014,warlock,great-old-one,3,expanded,,detect-thoughts phantasmal-force
+2014,warlock,great-old-one,5,expanded,,clairvoyance sending
+2014,warlock,great-old-one,7,expanded,,dominate-beast black-tentacles
+2014,warlock,great-old-one,9,expanded,,dominate-person telekinesis
+2014,warlock,hexblade,1,expanded,,shield wrathful-smite
+2014,warlock,hexblade,3,expanded,,blur branding-smite
+2014,warlock,hexblade,5,expanded,,blink elemental-weapon
+2014,warlock,hexblade,7,expanded,,phantasmal-killer staggering-smite
+2014,warlock,hexblade,9,expanded,,banishing-smite cone-of-cold
+2014,warlock,raven-queen,1,expanded,,false-life sanctuary
+2014,warlock,raven-queen,3,expanded,,silence spiritual-weapon
+2014,warlock,raven-queen,5,expanded,,feign-death speak-with-dead
+2014,warlock,raven-queen,7,expanded,,ice-storm locate-creature
+2014,warlock,raven-queen,9,expanded,,commune cone-of-cold
+2014,warlock,seeker,1,expanded,,feather-fall jump
+2014,warlock,seeker,3,expanded,,levitate locate-object
+2014,warlock,seeker,5,expanded,,clairvoyance sending
+2014,warlock,seeker,7,expanded,,arcane-eye locate-creature
+2014,warlock,seeker,9,expanded,,legend-lore passwall
+2014,warlock,undying,1,expanded,,false-life ray-of-sickness
+2014,warlock,undying,3,expanded,,blindness-deafness silence
+2014,warlock,undying,5,expanded,,feign-death speak-with-dead
+2014,warlock,undying,7,expanded,,aura-of-life death-ward
+2014,warlock,undying,9,expanded,,contagion legend-lore
+2014,cleric,light,1,prepared,,light
+2014,cleric,grave,1,prepared,,spare-the-dying
+2014,warlock,celestial,1,prepared,,light sacred-flame
+2014,rogue,arcane-trickster,3,prepared,,mage-hand
+2014,sorcerer,shadow-magic,3,prepared,,darkness
+2014,sorcerer,divine-soul,1,prepared,good,cure-wounds
+2014,sorcerer,divine-soul,1,prepared,evil,inflict-wounds
+2014,sorcerer,divine-soul,1,prepared,law,bless
+2014,sorcerer,divine-soul,1,prepared,chaos,bane
+2014,sorcerer,divine-soul,1,prepared,neutrality,protection-from-evil-and-good
+2014,sorcerer,giant-soul,1,prepared,cloud,fog-cloud minor-illusion
+2014,sorcerer,giant-soul,3,prepared,cloud,invisibility
+2014,sorcerer,giant-soul,1,prepared,fire,burning-hands fire-bolt
+2014,sorcerer,giant-soul,3,prepared,fire,flaming-sphere
+2014,sorcerer,giant-soul,1,prepared,frost,armor-of-agathys ray-of-frost
+2014,sorcerer,giant-soul,3,prepared,frost,hold-person
+2014,sorcerer,giant-soul,1,prepared,hill,heroism shillelagh
+2014,sorcerer,giant-soul,3,prepared,hill,enlarge-reduce
+2014,sorcerer,giant-soul,1,prepared,stone,entangle resistance
+2014,sorcerer,giant-soul,3,prepared,stone,spike-growth
+2014,sorcerer,giant-soul,1,prepared,storm,shocking-grasp thunderwave
+2014,sorcerer,giant-soul,3,prepared,storm,gust-of-wind
+2014,sorcerer,stone-sorcery,1,expanded,,compelled-duel searing-smite thunderous-smite wrathful-smite
+2014,sorcerer,stone-sorcery,3,expanded,,branding-smite magic-weapon
+2014,sorcerer,stone-sorcery,5,expanded,,blinding-smite elemental-weapon
+2014,sorcerer,stone-sorcery,7,expanded,,staggering-smite
+2024,bard,,20,prepared,,power-word-heal power-word-kill
+2024,druid,,1,prepared,,speak-with-animals
+2024,paladin,,2,prepared,,divine-smite
+2024,paladin,,5,prepared,,find-steed
+2024,ranger,,1,prepared,,hunters-mark
+2024,warlock,,9,prepared,,contact-other-plane
+2024,cleric,life-domain,3,prepared,,aid bless cure-wounds lesser-restoration
+2024,cleric,life-domain,5,prepared,,mass-healing-word revivify
+2024,cleric,life-domain,7,prepared,,aura-of-life death-ward
+2024,cleric,life-domain,9,prepared,,greater-restoration mass-cure-wounds
+2024,druid,circle-of-the-land,3,prepared,arid,blur burning-hands fire-bolt
+2024,druid,circle-of-the-land,5,prepared,arid,fireball
+2024,druid,circle-of-the-land,7,prepared,arid,blight
+2024,druid,circle-of-the-land,9,prepared,arid,wall-of-stone
+2024,druid,circle-of-the-land,3,prepared,polar,fog-cloud hold-person ray-of-frost
+2024,druid,circle-of-the-land,5,prepared,polar,sleet-storm
+2024,druid,circle-of-the-land,7,prepared,polar,ice-storm
+2024,druid,circle-of-the-land,9,prepared,polar,cone-of-cold
+2024,druid,circle-of-the-land,3,prepared,temperate,misty-step shocking-grasp sleep
+2024,druid,circle-of-the-land,5,prepared,temperate,lightning-bolt
+2024,druid,circle-of-the-land,7,prepared,temperate,freedom-of-movement
+2024,druid,circle-of-the-land,9,prepared,temperate,tree-stride
+2024,druid,circle-of-the-land,3,prepared,tropical,acid-splash ray-of-sickness web
+2024,druid,circle-of-the-land,5,prepared,tropical,stinking-cloud
+2024,druid,circle-of-the-land,7,prepared,tropical,polymorph
+2024,druid,circle-of-the-land,9,prepared,tropical,insect-plague
+2024,paladin,oath-of-devotion,3,prepared,,protection-from-evil-and-good shield-of-faith
+2024,paladin,oath-of-devotion,5,prepared,,aid zone-of-truth
+2024,paladin,oath-of-devotion,9,prepared,,beacon-of-hope dispel-magic
+2024,paladin,oath-of-devotion,13,prepared,,freedom-of-movement guardian-of-faith
+2024,paladin,oath-of-devotion,17,prepared,,commune flame-strike
+2024,sorcerer,draconic-sorcery,3,prepared,,alter-self chromatic-orb command dragons-breath
+2024,sorcerer,draconic-sorcery,5,prepared,,fear fly
+2024,sorcerer,draconic-sorcery,7,prepared,,arcane-eye charm-monster
+2024,sorcerer,draconic-sorcery,9,prepared,,legend-lore summon-dragon
+2024,warlock,fiend-patron,3,prepared,,burning-hands command scorching-ray suggestion
+2024,warlock,fiend-patron,5,prepared,,fireball stinking-cloud
+2024,warlock,fiend-patron,7,prepared,,fire-shield wall-of-fire
+2024,warlock,fiend-patron,9,prepared,,geas insect-plague

@@ -10,6 +10,24 @@ Versions before 0.4.0 were never tagged at the time. They were worked out afterw
 
 ## [Unreleased]
 
+## [0.9.0]: 2026-12-30
+**Spells**
+### Added
+- A **Spells** page in the sidebar. Its lists follow the class: known spells, a wizard's spellbook, prepared spells, the spells a subclass gives (Domain, Circle, Oath, Patron...) and what there is still to learn.
+- Each class keeps to its own rules: which spells it can pick, how many it can know or prepare, and up to which level. That includes half casters, warlocks, Eldritch Knights, Arcane Tricksters and multiclassing.
+- The spell save DC and spell attack with how they are made up, the number of spells, and the spell slots stay in view while you scroll.
+- Spell slots are flames: click one to use it, click again to get it back, or restore all of them. They are saved with the character.
+- A card for each spell with its school, casting time, range, components, classes, subclasses, damage for the slot and level, and description. Search and filters for the lists.
+- Party members can look at each other's spells. Only the player changes their own.
+- Spells that dnd5eapi.co doesn't have: 158 for 2014 (Player's Handbook, Xanathar's, Tasha's) and 52 for the 2024 Player's Handbook, the Artificer's spell list, and the spells that subclasses give.
+
+### Changed
+- The inventory and the spells share the same rows, cards and layout. The party inventory groups its items by kind.
+- Spells have their names from the books: *Bigby's Hand* instead of *Arcane Hand*.
+
+### Fixed
+- The damage of spells was not kept when they were imported, and some of it was missing or wrong.
+
 ## [0.8.13]: 2026-12-30
 **Going live**
 ### Added

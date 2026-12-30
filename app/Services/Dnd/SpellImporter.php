@@ -18,6 +18,11 @@ use Illuminate\Support\Facades\DB;
  */
 class SpellImporter extends RulesImporter
 {
+    public function __construct(DndApiClient $api, private SpellExtras $extras)
+    {
+        parent::__construct($api);
+    }
+
     public function import(string $ruleset, ?callable $progress = null): int
     {
         $api = $this->api->forRuleset($ruleset);
@@ -55,6 +60,9 @@ class SpellImporter extends RulesImporter
                         'higher_level' => $this->text($detail, 'higher_level'),
                         'damage_type_id' => $damageTypeIds[$this->damageTypeSlug($detail)] ?? null,
                         'attack_type' => $detail['attack_type'] ?? null,
+                        'damage' => $this->damage($detail),
+                        'save_ability' => $detail['dc']['dc_type']['index'] ?? null,
+                        'save_success' => ($detail['dc']['dc_success'] ?? null) === 'half' ? 'half' : null,
                         'source' => self::SOURCES[$ruleset],
                     ],
                 );
@@ -75,7 +83,24 @@ class SpellImporter extends RulesImporter
             }
         }
 
+        // Our own data goes on top at every import, so importing again never undoes it.
+        array_push($this->warnings, ...$this->extras->apply($ruleset));
+
         return $imported;
+    }
+
+    // Every kind of damage with its dice per level, and healing as one more kind. The API calls the
+    // same thing by three names, depending on the spell.
+    private function damage(array $detail): ?array
+    {
+        $damage = $detail['damage'] ?? [];
+        $kinds = array_map(fn (array $d) => [
+            'type' => $d['damage_type']['index'] ?? 'damage',
+            'dice' => $d['damage_at_slot_level'] ?? $d['damage_at_character_level'] ?? [],
+        ], array_is_list($damage) ? $damage : [$damage]);
+        $kinds[] = ['type' => 'healing', 'dice' => $detail['heal_at_slot_level'] ?? []];
+
+        return array_values(array_filter($kinds, fn (array $k) => $k['dice'] !== [])) ?: null;
     }
 
     // 2014: "damage" is a list of {damage_type, ...}; 2024: a single {damage_type, ...} object.

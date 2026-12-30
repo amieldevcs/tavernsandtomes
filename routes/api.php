@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\CampaignController;
 use App\Http\Controllers\Api\V1\CharacterController;
 use App\Http\Controllers\Api\V1\CharacterItemController;
 use App\Http\Controllers\Api\V1\CharacterNoteController;
+use App\Http\Controllers\Api\V1\CharacterSpellController;
 use App\Http\Controllers\Api\V1\GameSessionController;
 use App\Http\Controllers\Api\V1\GameSessionEventController;
 use App\Http\Controllers\Api\V1\CurrentCampaignController;
@@ -75,6 +76,16 @@ Route::prefix('v1')->group(function () use($authMiddleware): void {
 
         // What the class gives at the start. Items after that: the inventory routes below.
         Route::post('characters/{character}/starting-equipment', [CharacterItemController::class, 'storeStarting']);
+
+        // Spells: slots, save DC, and which spells the character knows or has prepared.
+        Route::prefix('characters/{character}')->controller(CharacterSpellController::class)->group(function (): void {
+            Route::get('spells', 'index');
+            Route::put('spells/{spell}', 'update');
+            Route::delete('spells/{spell}', 'destroy');
+            Route::put('spell-variant', 'variant');
+            Route::put('spell-slots', 'spendSlots');
+            Route::delete('spell-slots', 'restoreSlots');
+        });
 
         // Inventory: the party's items and those of every character.
         Route::get('campaigns/{campaign}/inventory', [InventoryController::class, 'index']);

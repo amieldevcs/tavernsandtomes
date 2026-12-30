@@ -8,11 +8,11 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.8.13** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.9.0** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 
-Taverns & Tomes is live on Vercel, with tests on every pull request and a new live version for every GitHub release. Version 0.8.13 keeps uploaded pictures on Cloudflare R2, so they show on the live site. Next come the dashboard, the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
+Taverns & Tomes is live on Vercel, with tests on every pull request and a new live version for every GitHub release. Version 0.9.0 adds spells: what each character knows and has prepared, with their spell slots, save DC and attack. Next come the dashboard, the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
 
 ## Technology Stack
 
@@ -56,6 +56,12 @@ Taverns & Tomes is live on Vercel, with tests on every pull request and a new li
 - A ledger of all money: received, spent, sold, exchanged and moved between purses. Every purse keeps the coins it was given: 100 silver only becomes 10 gold in an exchange. Paying breaks a bigger coin when that's needed. Totals are stored in copper.
 - A compendium per campaign: admins, the DM and story writers can change an item for their campaign only. Admins and story writers can add homebrew with a picture.
 
+### Spells
+- Every character that casts has a spell save DC, spell attack, spell slots and limits, **calculated** from class, subclass and level (`app/Services/Dnd/Spellcasting.php`). Multiclass casters share their slots; a Warlock's Pact Magic stays apart.
+- Players pick from their class's list: known spells, prepared spells or a wizard's spellbook. The API refuses a spell that isn't on the list, is too high in level or goes over the limit.
+- Spells from a subclass are always prepared and don't count. 2014 Warlock patrons only make the list longer.
+- Used spell slots are saved with the character. The party can read each other's spells; only the player changes them.
+
 ### Global rules data ("dnd_" tables)
 Rules data that every campaign shares, kept apart from campaign data:
 
@@ -64,7 +70,7 @@ Rules data that every campaign shares, kept apart from campaign data:
 | Classes, subclasses and their features | SRD seeder + our CSV files |
 | Races (with subraces) and their features | SRD seeder + our CSV files |
 | Backgrounds | SRD seeder + our CSV files |
-| Spells (with each class's spell list) | `dnd:sync-rules` command |
+| Spells (with each class's spell list and the spells a subclass gives) | `dnd:sync-rules` command + our CSV files |
 | Conditions | `dnd:sync-rules` command |
 | Damage types | `dnd:sync-rules` command |
 | Weapon properties and 2024 weapon masteries | `dnd:sync-rules` command |
@@ -185,7 +191,9 @@ Imports **spells**, **conditions**, **damage types**, **weapon properties** and 
 - The two rulesets come back from the API in different shapes (2014: lists of paragraphs; 2024: one text). The importers convert both into the same columns.
 - Details are fetched 10 at a time; a request that fails is retried on its own.
 
-Current counts: 319 spells (2014) and 339 spells (2024), 522 items (2014) and 452 items (2024), 15 conditions and 13 damage types per ruleset.
+The spells that dnd5eapi.co doesn't have, corrections and the subclass spells come from our own CSV files, which this command reads too (not the seeders). After changing one, run `dnd:sync-rules --only=spells`.
+
+Current counts: 477 spells (2014) and 391 spells (2024), 522 items (2014) and 452 items (2024), 15 conditions and 13 damage types per ruleset.
 
 #### Items
 
@@ -249,6 +257,11 @@ One file per table, header row first. Each file is optional.
 | `equipment_packs.csv` | ruleset, slug, pack_name, items (item slugs with spaces between, `torch*10` = ten) |
 | `starting_equipment.csv` | ruleset, class_slug, choice (number), option (`a`, `b`...), if_proficient (1 = only with proficiency), gold, items (item slugs, packs, or `pick:martial` to let the player pick from a group; see `StartingItemGroup`) |
 | `equipment_proficiencies.csv` | ruleset, slug, class_slug (plus subclass_slug for a subclass) or race_slug, applies_to (always / starting / multiclass), armor (`light-armor`, `medium-armor`, `heavy-armor`, `shield`), weapons (`simple`, `martial`, `martial-light`, `martial-finesse-light` or item slugs, with spaces between) |
+| `spells.csv` * | ruleset (empty = both), slug, spell_name, level, school, casting_time, range, components, material, duration, concentration, ritual, damage, save_ability, save_success, attack_type, classes, description, higher_level, source |
+| `class_spells.csv` * | ruleset, class_slug, spells (slugs with spaces between) |
+| `spell_grants.csv` * | ruleset, class_slug, subclass_slug, class_level, kind (prepared / expanded), variant (when the player chooses a list, like the land of a druid), spells |
+
+\* Read by `dnd:sync-rules`, not by the seeders.
 
 - A row whose key already exists **updates** that row; otherwise it's **added**. The key is ruleset + slug (features: parent + name, plus level for class/subclass features).
 - **Empty cell** = leave the current value as it is. **`NULL`** = clear the value.
@@ -275,6 +288,7 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 | Notifications | `GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all` |
 | Characters | `POST /campaigns/{campaign}/characters`, `GET/PATCH /characters/{character}`, `POST /characters/{character}/pictures` |
 | Character items | `POST /characters/{character}/starting-equipment` |
+| Spells | `GET /characters/{character}/spells`, `PUT/DELETE /characters/{character}/spells/{spell}`, `PUT /characters/{character}/spell-variant`, `PUT/DELETE /characters/{character}/spell-slots` |
 | Inventory | `GET/POST /campaigns/{campaign}/inventory`, `PATCH/DELETE /inventory/{item}`, `PUT /inventory/{item}/slot`, `PUT /inventory/{item}/attunement`, `POST /inventory/{item}/use`, `POST /inventory/{item}/move`, `POST /inventory/{item}/sell` |
 | Compendium | `GET/POST /campaigns/{campaign}/compendium`, `GET/PATCH/DELETE /campaigns/{campaign}/compendium/{item}`, `POST /campaigns/{campaign}/compendium/{item}/image` |
 | Ledger | `GET/POST /campaigns/{campaign}/ledger`, `POST /campaigns/{campaign}/ledger/transfer`, `POST /campaigns/{campaign}/ledger/exchange`, `DELETE /campaigns/{campaign}/ledger/{entry}` |
@@ -304,13 +318,14 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - [ ] 🧳 **Backgrounds** – Pick a background and get its skills, tools, languages and starting items.
 - [ ] 🗡️ **Weapon choices** – Let players pick the weapons a Hobgoblin, Kensei or Bladesinger chooses, and the 2024 Cleric's Protector order.
 - [ ] ❤️ **Bonus Hit Points** – Count traits and feats that add hit points (Hill Dwarf, Tough) in the maximum.
-- [ ] ✨ **Spell References** – Quick lookup for spells, including descriptions and effects. *(Spell data imported; lookup endpoints and UI to do.)*
+- [x] ✨ **Spells** – Known, prepared and subclass spells with slots, save DC, damage and descriptions.
+- [ ] 📕 **More spells** – Spells from setting books, and those that feats, races and invocations give.
 - [ ] 📖 **Campaign & Party Progress** – Log quests, sessions, and key moments. *(Sessions and session log done; quests to do.)*
 - [x] 🎒 **Party Inventory** – Manage shared loot, gold, and magical items.
 - [ ] ⚖️ **Inventory limits** – Let the DM set the potion, attunement and equipment limits of a campaign.
 - [x] 👥 **Party Character Sheet Reference** – Easily view party members’ stats and abilities.
 - [ ] 🧬 **Subrace traits and feature options** – Seed subrace traits (Hill Dwarf...) and choice options (Fighting Style...).
-- [ ] 🔗 **Subclass spell lists** – Link domain/oath spells to subclasses.
+- [x] 🔗 **Subclass spell lists** – Link domain/oath spells to subclasses.
 - [ ] ⚔️ **Item bonuses** – Show on the character sheet what items add to AC, saving throws and ability scores. *(Bonus data done; item cards show them.)*
 - [ ] 🔥 **Item resistances and advantage** – Store the resistances, advantage and darkvision items give, like the bonuses.
 - [ ] 📚 **More 2024 subclasses** – The 2024 ruleset only has the one SRD subclass per class so far.
