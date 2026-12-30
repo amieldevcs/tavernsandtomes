@@ -7,6 +7,10 @@ namespace Tests\Feature;
 use App\Models\Rules\DndClass;
 use App\Models\Rules\DndSpell;
 use App\Services\Dnd\ItemCorrections;
+use App\Services\Dnd\RulesCsv;
+use App\Services\Dnd\SpellExtras;
+use App\Models\Rules\DndSpellGrant;
+use App\Models\Rules\DndSubclass;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -45,6 +49,11 @@ class SyncRulesCommandTest extends TestCase
         $corrections->path = '';
         $this->app->instance(ItemCorrections::class, $corrections);
 
+        // The same for our own spells: most of them name spells this fake API doesn't have.
+        $extras = new SpellExtras;
+        $extras->path = '';
+        $this->app->instance(SpellExtras::class, $extras);
+
         // Anything we forgot to fake fails, instead of quietly calling the real API.
         Http::preventStrayRequests();
 
@@ -67,7 +76,8 @@ class SyncRulesCommandTest extends TestCase
                 'higher_level' => ['+1d6 per slot level above 3rd.'],
                 'range' => '150 feet', 'components' => ['V', 'S', 'M'], 'material' => 'Bat guano and sulfur.',
                 'ritual' => false, 'duration' => 'Instantaneous', 'concentration' => false, 'casting_time' => '1 action',
-                'damage' => [['damage_type' => ['index' => 'fire']]],
+                'damage' => [['damage_type' => ['index' => 'fire'], 'damage_at_slot_level' => ['3' => '8d6', '4' => '9d6']]],
+                'dc' => ['dc_type' => ['index' => 'dex'], 'dc_success' => 'half'],
                 'school' => ['index' => 'evocation', 'name' => 'Evocation'],
                 'classes' => [['index' => 'sorcerer'], ['index' => 'wizard'], ['index' => 'not-seeded']],
             ]),
@@ -104,6 +114,8 @@ class SyncRulesCommandTest extends TestCase
         $this->assertSame('Evocation', $spell->school);
         $this->assertSame('fire', $spell->damageType->slug);
         $this->assertSame('2014', $spell->damageType->ruleset);
+        $this->assertSame([['type' => 'fire', 'dice' => ['3' => '8d6', '4' => '9d6']]], $spell->damage);
+        $this->assertSame(['dex', 'half'], [$spell->save_ability, $spell->save_success]);
         // "not-seeded" isn't a class we have: skipped, the other two are linked.
         $this->assertEqualsCanonicalizing(['sorcerer', 'wizard'], $spell->classes->pluck('slug')->all());
 
@@ -147,5 +159,48 @@ class SyncRulesCommandTest extends TestCase
         $this->artisan('dnd:sync-rules', ['--only' => ['monsters']])->assertExitCode(2);
 
         Http::assertNothingSent();
+    }
+
+    public function test_our_own_spells_are_added_and_survive_another_import(): void
+    {
+        DndSubclass::factory()->for(DndClass::firstWhere(['ruleset' => '2014', 'slug' => 'wizard']), 'dndClass')->create(['slug' => 'evocation']);
+        $path = sys_get_temp_dir().'/spell-extras-'.uniqid();
+        mkdir($path);
+        file_put_contents("{$path}/spells.csv", <<<'CSV'
+            ruleset,slug,spell_name,level,school,casting_time,range,components,duration,damage,classes,description
+            ,fireball,Big Fireball,,,,,,,,,
+            2014,hex,Hex,1,Enchantment,1 bonus action,90 feet,"V, S, M","Concentration, up to 1 hour","[{""type"":""necrotic"",""dice"":{""1"":""1d6""}}]",wizard,A curse.
+            2014,no-such-spell,Typo,,,,,,,,,
+            CSV);
+        file_put_contents("{$path}/class_spells.csv", "ruleset,class_slug,spells\n2014,sorcerer,hex\n");
+        file_put_contents("{$path}/spell_grants.csv", "ruleset,class_slug,subclass_slug,class_level,kind,variant,spells\n2014,wizard,evocation,3,prepared,,hex fireball\n");
+        app(SpellExtras::class)->path = $path;
+
+        foreach ([1, 2] as $time) {
+            $this->artisan('dnd:sync-rules', ['--only' => ['damage-types', 'spells']])->assertSuccessful()
+                ->expectsOutputToContain('no 2014 spell "no-such-spell"');
+        }
+
+        $hex = DndSpell::firstWhere('slug', 'hex');
+        $this->assertSame([['type' => 'necrotic', 'dice' => ['1' => '1d6']]], $hex->damage);
+        $this->assertEqualsCanonicalizing(['wizard', 'sorcerer'], $hex->classes->pluck('slug')->all());
+        // Only the name was filled in, so the rest is still the API's. In both rulesets.
+        $this->assertSame(['Big Fireball', '150 feet'], [$this->spell('2014')->spell_name, $this->spell('2014')->range]);
+        $this->assertSame('Big Fireball', $this->spell('2024')->spell_name);
+        $this->assertSame(2, DndSpellGrant::count());
+    }
+
+    // The files that ship. Only what can be checked without the API: does every row load?
+    public function test_the_shipped_spell_files_are_valid(): void
+    {
+        $extras = new SpellExtras;
+        foreach (['2014', '2024'] as $ruleset) {
+            $warnings = $extras->apply($ruleset);
+            // Nothing but spells from the API and classes that this test doesn't have.
+            $this->assertSame([], preg_grep('/no \d+ (spell|class) "|unknown (class|spell)/', $warnings, PREG_GREP_INVERT));
+        }
+        $this->assertSame(158, DndSpell::where('ruleset', '2014')->count());
+        $this->assertSame(52, DndSpell::where('ruleset', '2024')->count());
+        $this->assertNotEmpty(RulesCsv::rows(database_path('data/rules/spell_grants.csv')));
     }
 }

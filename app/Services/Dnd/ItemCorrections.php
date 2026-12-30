@@ -11,7 +11,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use RuntimeException;
-use SplFileObject;
 
 /**
  * Our own item data (database/data/rules/items.csv), put on top of what the API gives: names for
@@ -101,36 +100,8 @@ class ItemCorrections
     // All rows are checked before any is used, so a typo stops the import with a clear message.
     private function rows(): array
     {
-        if (! is_file($this->path)) {
-            return [];
-        }
-
-        $csv = new SplFileObject($this->path);
-        $csv->setFlags(SplFileObject::READ_CSV | SplFileObject::SKIP_EMPTY | SplFileObject::READ_AHEAD);
-
-        $header = null;
         $rows = [];
-        foreach ($csv as $index => $cells) {
-            if ($header === null) {
-                // Excel puts an invisible mark (BOM) before the first header.
-                $cells[0] = preg_replace('/^\x{FEFF}/u', '', $cells[0]);
-                $header = array_map(fn ($name) => strtolower(trim($name)), $cells);
-
-                continue;
-            }
-
-            $line = $index + 1;
-            if (count($cells) !== count($header)) {
-                throw new RuntimeException("items.csv line {$line}: expected ".count($header).' columns, found '.count($cells).' (check for an unquoted comma).');
-            }
-
-            $row = [];
-            foreach (array_combine($header, $cells) as $column => $value) {
-                $value = trim($value);
-                if ($value !== '') {
-                    $row[$column] = strtoupper($value) === 'NULL' ? null : $value;
-                }
-            }
+        foreach (RulesCsv::rows($this->path) as $line => $row) {
             $rows[$line] = $this->validate($row, $line);
         }
 

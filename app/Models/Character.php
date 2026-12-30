@@ -71,6 +71,8 @@ class Character extends Model
             // JSON column <-> PHP array, both ways.
             'languages' => 'array',
             'coins' => 'array',
+            'spell_variants' => 'array',
+            'spent_spell_slots' => 'array',
             'saving_throw_proficiencies' => 'array',
             'skill_proficiencies' => 'array',
             'skill_expertise' => 'array',
@@ -122,6 +124,13 @@ class Character extends Model
     public function toolChoices(): HasMany
     {
         return $this->hasMany(CharacterToolChoice::class, 'character_id');
+    }
+
+    // Spells picked by the player. Read them through Spellcasting, which leaves out those of a class
+    // the character no longer has and adds the ones the class gives.
+    public function spells(): HasMany
+    {
+        return $this->hasMany(CharacterSpell::class, 'character_id');
     }
 
     // Everything they own.
