@@ -543,6 +543,29 @@ class InventoryTest extends TestCase
         $this->assertSame(['hero/bag/Rope' => 3], $this->state());
     }
 
+    // ---- Characters present ---------------------------------------------------------------------
+
+    public function test_a_session_remembers_who_was_present(): void
+    {
+        $url = $this->url('game-sessions');
+        $start = fn (array $more) => $this->postJson($url, ['title' => 'Two', 'session_date' => '2026-12-08'] + $more);
+        $id = $start(['participants' => [$this->hero->id]])->assertCreated()
+            ->assertJsonPath('data.session_participants', [$this->hero->id])->json('data.session_id');
+        $this->assertDatabaseHas('session_participants', ['session_id' => $id, 'character_id' => $this->hero->id, 'user_id' => $this->player->id]);
+
+        $one = "/api/v1/game-sessions/{$id}";
+        $this->patchJson($one, ['title' => 'Renamed'])->assertOk()->assertJsonPath('data.session_participants', [$this->hero->id]);
+        $this->patchJson($one, ['participants' => [$this->friend->id]])->assertOk()->assertJsonPath('data.session_participants', [$this->friend->id]);
+        $this->getJson($one)->assertJsonPath('data.session_participants', [$this->friend->id]);
+        $this->getJson($url)->assertJsonPath('data.0.session_participants', [$this->friend->id]);
+        $start([])->assertCreated()->assertJsonPath('data.session_participants', []);
+
+        // Somebody from another table.
+        $stranger = $this->hero->replicate()->forceFill(['campaign_id' => $this->newCampaign()->campaign_id]);
+        $stranger->save();
+        $start(['participants' => [$stranger->id]])->assertJsonValidationErrors('participants.0');
+    }
+
     public function test_deleting_a_session_undoes_all_of_it(): void
     {
         $this->log('looted', ['loot' => [['name' => 'Rope']], 'gold_delta' => 5]);

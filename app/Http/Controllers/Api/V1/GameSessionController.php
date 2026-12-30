@@ -37,7 +37,7 @@ final class GameSessionController extends Controller
         // reorder() drops the relation's default sort so we sort exactly once, here.
         $sessions = $campaign->gameSessions()
             ->reorder('session_number', 'desc')
-            ->with(['events', 'partyLedger', 'npcs', 'locations'])
+            ->with(['events', 'partyLedger', 'npcs', 'locations', 'participants'])
             ->get();
 
         // Every session points to the same campaign we already have in memory.
@@ -74,12 +74,13 @@ final class GameSessionController extends Controller
                     ->orderByDesc('session_number')
                     ->first();
 
-                $session = new GameSession($request->validated());
+                $session = new GameSession($request->sessionData());
                 $session->campaign_id = $campaign->getKey();
                 $session->session_number = $request->validated('session_number')
                     ?? (($previous?->session_number ?? 0) + 1);
 
                 $session->save();
+                $session->setParticipants($request->validated('participants', []));
 
                 return $session;
             });
@@ -90,7 +91,7 @@ final class GameSessionController extends Controller
         }
 
         $session->setRelation('campaign', $campaign);
-        $session->load(['events', 'npcs', 'locations']);
+        $session->load(['events', 'npcs', 'locations', 'participants']);
 
         // 201 = "Created", the correct status for a successful POST.
         return (new GameSessionResource($session))
@@ -106,7 +107,7 @@ final class GameSessionController extends Controller
         Gate::authorize('view', $gameSession->campaign);
 
         // events: loaded once here and reused by lootTotals() in the resource.
-        $gameSession->load(['events', 'npcs', 'locations']);
+        $gameSession->load(['events', 'npcs', 'locations', 'participants']);
 
         return new GameSessionResource($gameSession);
     }
@@ -117,9 +118,16 @@ final class GameSessionController extends Controller
      */
     public function update(UpdateGameSessionRequest $request, GameSession $gameSession): GameSessionResource
     {
-        $gameSession->fill($request->validated())->save();
+        // Both or neither: a refused participant must not leave a half-saved session.
+        DB::transaction(function () use ($request, $gameSession): void {
+            $gameSession->fill($request->sessionData())->save();
+            // Only when sent: renaming a session must not empty the list.
+            if ($request->has('participants')) {
+                $gameSession->setParticipants($request->validated('participants'));
+            }
+        });
 
-        return new GameSessionResource($gameSession->refresh()->load(['events', 'npcs', 'locations']));
+        return new GameSessionResource($gameSession->refresh()->load(['events', 'npcs', 'locations', 'participants']));
     }
 
     /**
@@ -139,7 +147,7 @@ final class GameSessionController extends Controller
             $gameSession->save();
         }
 
-        return new GameSessionResource($gameSession->load(['events', 'npcs', 'locations']));
+        return new GameSessionResource($gameSession->load(['events', 'npcs', 'locations', 'participants']));
     }
 
     /**

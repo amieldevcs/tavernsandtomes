@@ -82,6 +82,31 @@ class GameSession extends Model
     }
 
     /**
+     * The characters who were at the table. Chosen in the New Session form.
+     */
+    public function participants(): BelongsToMany
+    {
+        return $this->belongsToMany(Character::class, 'session_participants', 'session_id', 'character_id')
+            ->withPivot('user_id')
+            ->withTimestamps()
+            ->orderBy('character_name');
+    }
+
+    /**
+     * Replaces who was present. The table also wants the player (user_id) of each character, so we
+     * look that up here instead of trusting the client with it.
+     *
+     * @param  list<int>  $characterIds  already checked to be in this campaign
+     */
+    public function setParticipants(array $characterIds): void
+    {
+        $this->participants()->sync(
+            Character::whereKey($characterIds)->pluck('user_id', 'id')
+                ->map(fn (int $userId): array => ['user_id' => $userId])->all()
+        );
+    }
+
+    /**
      * In-game (Forgotten Realms) places visited this session. Same idea as npcs().
      */
     public function locations(): BelongsToMany
