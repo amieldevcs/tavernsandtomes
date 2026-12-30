@@ -19,7 +19,8 @@ use Illuminate\Validation\ValidationException;
  *
  *  - details.loot   items that come in (looted, bought, crafted) -> to_character, or the party
  *  - details.items  items that go out <- from_character, or the party. "gave" hands them to
- *                   to_character (or the party); "used" and "sold" make them disappear
+ *                   to_character (or the party); "used" and "sold" make them disappear, and so
+ *                   does "gave" with to_npc: an NPC has no inventory of its own
  *  - gold_delta     money of gold_character, or of the party
  *
  * Everything can be undone, so editing or deleting a line corrects the inventory as well.
@@ -28,7 +29,7 @@ use Illuminate\Validation\ValidationException;
 class LogEffects
 {
     // The parts of details that move items. Changing anything else leaves the inventory alone.
-    private const ITEM_KEYS = ['loot', 'items', 'from_character', 'to_character'];
+    private const ITEM_KEYS = ['loot', 'items', 'from_character', 'to_character', 'to_npc'];
 
     private const GIVE = 'gave';
 
@@ -60,6 +61,9 @@ class LogEffects
                 $details["{$side}_name"] = $this->owner($details["{$side}_character"] ?? null) instanceof Character
                     ? $this->owner($details["{$side}_character"])->character_name : 'Party';
             }
+        }
+        if (isset($details['items'], $details['to_npc'])) {
+            $details['to_name'] = $details['to_npc'];
         }
         if (isset($details['gold_character'])) {
             $details['gold_name'] = $this->owner($details['gold_character'])->character_name;
@@ -125,7 +129,8 @@ class LogEffects
         }
 
         $from = $this->owner($details['from_character'] ?? null);
-        $gives = $event->log_action === self::GIVE;
+        // To an NPC it leaves the inventory like something used up: there is nobody to add it to.
+        $gives = $event->log_action === self::GIVE && ! isset($details['to_npc']);
         if ($gives && isset($details['items']) && $from->is($to)) {
             $this->fail('Choose somebody else to give the items to.');
         }

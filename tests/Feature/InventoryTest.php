@@ -517,6 +517,32 @@ class InventoryTest extends TestCase
         $this->log('gave', ['items' => [$sword]])->assertUnprocessable(); // to the party, from the party
     }
 
+    public function test_an_item_given_to_an_npc_leaves_the_inventory(): void
+    {
+        $this->give('rope', $this->hero, 3);
+        $rope = fn (int $quantity) => ['from_character' => $this->hero->id, 'items' => [['name' => 'Rope', 'quantity' => $quantity]]];
+        $line = $this->log('gave', [...$rope(2), 'to_npc' => 'Volo'])->assertCreated()
+            ->assertJsonPath('data.details.to_name', 'Volo')->assertJsonPath('data.details.to_npc', 'Volo')->json('data.id');
+        $this->assertSame(['hero/bag/Rope' => 1], $this->state());
+
+        // It was for a friend after all, and then for the NPC again.
+        $this->editLog($line, ['details' => [...$rope(2), 'to_character' => $this->friend->id]])->assertOk();
+        $this->assertSame(3, array_sum($this->state()));
+        $this->editLog($line, ['details' => [...$rope(2), 'to_npc' => 'Volo']])->assertOk();
+        $this->assertSame(['hero/bag/Rope' => 1], $this->state());
+
+        // Deleted: the hero has it back.
+        $this->deleteLog($line)->assertNoContent();
+        $this->assertSame(['hero/bag/Rope' => 3], $this->state());
+
+        // From the party works too, but never to both at once, and never more than there is.
+        $this->log('gave', [...$rope(1), 'to_npc' => 'Volo', 'to_character' => $this->friend->id])->assertUnprocessable();
+        $this->log('gave', [...$rope(9), 'to_npc' => 'Volo'])->assertUnprocessable();
+        $this->give('rope', null, 1);
+        $this->log('gave', ['items' => [['name' => 'Rope']], 'to_npc' => 'Volo'])->assertCreated();
+        $this->assertSame(['hero/bag/Rope' => 3], $this->state());
+    }
+
     public function test_deleting_a_session_undoes_all_of_it(): void
     {
         $this->log('looted', ['loot' => [['name' => 'Rope']], 'gold_delta' => 5]);

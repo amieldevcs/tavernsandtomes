@@ -330,6 +330,56 @@ class GameSessionLogTest extends TestCase
         ])->assertForbidden();
     }
 
+    // ---- Rolls, spells, group saves ------------------------------------------------------
+
+    public function test_it_keeps_the_details_of_rolls_and_spells_and_drops_the_rest(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $details = [
+            'roll' => ['die' => 'd20', 'modifier' => 5, 'total' => 25, 'dc' => 15, 'success' => true],
+            'spell' => ['name' => 'Bless', 'level' => 1, 'ritual' => false, 'concentration' => true, 'rounds' => 10, 'effect' => 'buff'],
+            'save' => ['ability' => 'dex', 'dc' => 15, 'success' => false],
+            'weapon' => 'Longsword +1', 'critical' => true, 'healing' => 8,
+            'damage' => 14, 'damage_roll' => ['dice' => '2d8', 'result' => 10, 'modifier' => 4, 'type' => 'slashing'],
+        ];
+        $id = $this->addLine(['details' => [...$details, 'junk' => 1, 'spell' => [...$details['spell'], 'junk' => 1]]]);
+
+        // assertEquals: jsonb doesn't keep the order of the keys.
+        $this->assertEquals($details, GameSessionEvent::findOrFail($id)->details);
+
+        $bad = fn (array $details) => $this->postJson($this->eventsUrl(), ['log_type' => 'combat', 'log_action' => 'cast_spell', 'details' => $details])->assertUnprocessable();
+        $bad(['spell' => ['name' => 'Bless', 'effect' => 'explode']]);
+        $bad(['save' => ['ability' => 'luck']]);
+        $bad(['healing' => -1]);
+    }
+
+    public function test_a_group_rolls_on_one_line(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $rolls = [
+            ['name' => 'Thistle', 'result' => 14, 'modifier' => 3, 'total' => 17, 'success' => true],
+            ['name' => 'Goblin 1', 'total' => 6, 'success' => false],
+        ];
+        $group = ['purpose' => 'Dexterity save', 'dc' => 15, 'on_success' => 'Half damage', 'on_fail' => '28 fire damage'];
+        $id = $this->addLine(['log_action' => 'group_roll', 'details' => [
+            'group' => $group, 'group_rolls' => [[...$rolls[0], 'junk' => 1], $rolls[1]],
+        ]]);
+        $this->assertEquals(['group' => $group, 'group_rolls' => $rolls], GameSessionEvent::findOrFail($id)->details);
+
+        // Nobody rolled, or nobody knows what for.
+        foreach ([['group' => $group], ['group' => ['dc' => 15], 'group_rolls' => $rolls]] as $details) {
+            $this->postJson($this->eventsUrl(), ['log_type' => 'general', 'log_action' => 'group_roll', 'details' => $details])->assertUnprocessable();
+        }
+    }
+
+    public function test_enemies_roll_initiative_too(): void
+    {
+        Sanctum::actingAs($this->dm);
+        $rows = [['name' => 'Thistle', 'roll' => 12, 'modifier' => 3], ['name' => 'Goblin 1', 'roll' => 9, 'modifier' => 2, 'is_enemy' => true]];
+        $id = $this->addLine(['log_type' => 'combat', 'log_action' => 'combat_start', 'round' => 1, 'details' => ['initiative' => $rows]]);
+        $this->assertEquals($rows, GameSessionEvent::findOrFail($id)->details['initiative']);
+    }
+
     public function test_an_outsider_can_neither_read_nor_write(): void
     {
         Sanctum::actingAs($this->outsider);
