@@ -120,7 +120,7 @@ class ClassCasting
         return (int) floor(($this->character->{$column} - 10) / 2);
     }
 
-    // Items that give a bonus aren't counted, the same as everywhere else on the sheet for now.
+    // Magic items that give a bonus aren't counted here yet. The character sheet does count them (web app, lib/itemBonuses.ts).
     public function attackBonus(): int
     {
         return $this->character->proficiencyBonus() + $this->modifier();

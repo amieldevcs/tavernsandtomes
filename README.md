@@ -8,11 +8,11 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.9.0** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.9.1** (see [CHANGELOG.md](CHANGELOG.md)).
 
 ### What's being worked on
 
-Taverns & Tomes is live on Vercel, with tests on every pull request and a new live version for every GitHub release. Version 0.9.0 adds spells: what each character knows and has prepared, with their spell slots, save DC and attack. Next come the dashboard, the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
+Taverns & Tomes is live on Vercel, with tests on every pull request and a new live version for every GitHub release. Version 0.9.0 added spells. Now we're working on a round of **app updates**: a real dashboard, and magic items that count on the character sheet. Still to do there: counting them for maximum hit points and on the Spells page. Next come the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
 
 ## Technology Stack
 

@@ -9,6 +9,31 @@ Taverns & Tomes uses [Semantic Versioning](https://semver.org/). The API (`taver
 Versions before 0.4.0 were never tagged at the time. They were worked out afterwards from the git history.
 
 ## [Unreleased]
+**App updates** (in progress, planned for 0.10.0)
+- Still to do: count magic items for maximum hit points, and for the spell save DC, spell attack and number of prepared spells.
+
+## [0.9.1]: 2026-12-30
+**App updates** (in progress)
+
+Web app only: nothing changes in how the API works.
+### Added
+- The dashboard greets you by your character's name and shows your current campaign with its last session. A new **Party Members** panel has everyone's picture and name, and how many you are.
+- Magic items count on the character sheet: ability scores, saving throws, skills, Armor Class, speed, proficiency and passive Perception. The item must be equipped, attuned if it needs that, and its conditions met. Two items with the same name don't add up.
+- A number changed by a magic item is green with an arrow up, or red with an arrow down.
+- Tooltips show how a number is made up, such as *Adamantine Plate (18) + Pariah's Shield (2)*, and which bonuses don't count right now.
+- **Initiative** on the character sheet.
+- Buttons show a turning ring while they're busy.
+- A menu button that opens the sidebar on phones.
+- `NOT_WORKING_YET.md` in the web app: every link and button that waits for a feature.
+
+### Changed
+- The party's gold stays in view while you scroll the inventory.
+- Links and buttons that did nothing now go somewhere, or are switched off when the feature doesn't exist yet.
+- Everything you can click has the hand pointer.
+- Multiclassing is switched off on the character sheet for now.
+
+### Removed
+- Recent notes and the chronicles on the dashboard, which only had sample text.
 
 ## [0.9.0]: 2026-12-30
 **Spells**
