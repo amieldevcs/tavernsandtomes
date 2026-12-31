@@ -1,0 +1,121 @@
+/* source(none): Tailwind only looks at the panel's own files, not at the whole Laravel app. */
+@import 'tailwindcss' source(none);
+@source './**/*.{vue,ts}';
+
+/* The colours and fonts of the web app (web-tavernsandtomes/src/assets/main.css). Only the ones used
+   here. When one changes there, change it here too. */
+@theme {
+    --color-cream: #f5ecd9;
+    --color-parchment: #f1e9d2;
+    --color-stone: #a09488;
+    --color-almond: #6a553a;
+    --color-leather: #3e2719;
+    --color-dark-brown: #1e1712;
+    --color-app-base: #191410;
+    --color-ink: #1b1a18;
+    --color-yellow: #fed23f;
+    --color-gold: #ca9011;
+    --color-shine: #ffeaa6;
+    --color-red: #f14534;
+    --color-blue: #51d8fe;
+    --color-green: #55f4c7;
+    --color-purple: #e2a8ff;
+    --color-orange: #ff9c61;
+
+    --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+    --font-tavern: 'MedievalSharp', cursive;
+}
+
+@layer base {
+    body {
+        background: radial-gradient(at 70% -10%, #3b2618 0, transparent 55%) fixed, var(--color-app-base);
+        color: var(--color-parchment);
+        font-family: var(--font-sans);
+    }
+
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-almond) transparent;
+    }
+
+    button:not(:disabled),
+    select {
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-shine);
+        outline-offset: 2px;
+    }
+}
+
+@layer components {
+    .panel {
+        border: 1px solid color-mix(in srgb, var(--color-gold) 28%, transparent);
+        border-radius: 0.75rem;
+        background: radial-gradient(at 50% 0, #2b1c12, transparent 65%), var(--color-dark-brown);
+    }
+
+    .field {
+        border: 1px solid var(--color-almond);
+        border-radius: 0.5rem;
+        background-color: var(--color-app-base);
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+        color: var(--color-cream);
+    }
+
+    .field::placeholder {
+        color: var(--color-stone);
+    }
+
+    .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        border: 1px solid var(--color-gold);
+        border-radius: 0.5rem;
+        background: var(--color-leather);
+        padding: 0.5rem 0.9rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--color-shine);
+        transition: background-color 0.2s;
+    }
+
+    .button:hover:not(:disabled) {
+        background: #5a3a22;
+    }
+
+    .button:disabled {
+        opacity: 0.5;
+    }
+
+    .button.is-main {
+        background: var(--color-gold);
+        color: var(--color-ink);
+    }
+
+    .button.is-main:hover:not(:disabled) {
+        background: var(--color-yellow);
+    }
+
+    .button.is-danger {
+        border-color: #a8372e;
+        color: #ffb3aa;
+    }
+
+    .button.is-danger:hover:not(:disabled) {
+        background: #5b1a17;
+    }
+
+    .link {
+        color: var(--color-shine);
+        text-underline-offset: 3px;
+    }
+
+    .link:hover {
+        text-decoration: underline;
+    }
+}

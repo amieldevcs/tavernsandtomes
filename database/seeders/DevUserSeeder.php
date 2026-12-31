@@ -37,6 +37,9 @@ class DevUserSeeder extends Seeder
             ],
         );
 
+        // So /dev_admin works right after migrate:fresh --seed. Local only, see the guard above.
+        $user->forceFill(['is_dev_user' => true])->save();
+
         // The id isn't guaranteed to be 1 (e.g. if other users already exist),
         // so print it for the .env setting.
         $this->command->info("Dev user ready (id {$user->id}). Set DEV_AUTO_LOGIN_USER_ID={$user->id} in .env");

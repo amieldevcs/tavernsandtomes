@@ -21,3 +21,5 @@ Route::get('/reset-password/{token}', fn (Request $request, string $token) => re
 
 
 // require __DIR__.'/auth.php';
+
+require __DIR__.'/admin.php';

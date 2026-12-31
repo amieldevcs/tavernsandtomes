@@ -14,7 +14,7 @@ class HandleInertiaRequests extends Middleware
      *
      * @var string
      */
-    protected $rootView = 'app';
+    protected $rootView = 'admin';
 
     /**
      * Determine the current asset version.
@@ -33,8 +33,12 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            // "Longsword is saved.": shown once, after a change.
+            'status' => fn () => $request->hasSession() ? $request->session()->get('status') : null,
+            // Only what the panel's header shows, not the whole user. Everything here is readable in
+            // the page's source.
             'auth' => [
-                'user' => $request->user(),
+                'user' => fn () => $request->user()?->only('id', 'name', 'email'),
             ],
         ];
     }

@@ -1,7 +1,7 @@
 # Changelog
 
-Taverns & Tomes uses [Semantic Versioning](https://semver.org/). The API (`tavernsandtomes`) and the web app
-(`web-tavernsandtomes`) share one version number. While we're below 1.0.0:
+Taverns & Tomes uses [Semantic Versioning](https://semver.org/). Since 0.10.0 the API (`tavernsandtomes`) and the web app
+(`web-tavernsandtomes`) each have their own version number, and this file is about the API. While we're below 1.0.0:
 
 - **PATCH** (0.4.0 → 0.4.1): bug fixes, docs, small tweaks.
 - **MINOR** (0.4.0 → 0.5.0): a new feature, a big chunk of feature progress, or a breaking change.
@@ -9,11 +9,29 @@ Taverns & Tomes uses [Semantic Versioning](https://semver.org/). The API (`taver
 Versions before 0.4.0 were never tagged at the time. They were worked out afterwards from the git history.
 
 ## [Unreleased]
-**App updates** (in progress, planned for 0.10.0)
+**App updates** (in progress, planned for 0.11.0)
 - Still to do: count magic items for maximum hit points, and for the spell save DC, spell attack and number of prepared spells.
 
-**Game session improvements** (in progress, planned for 0.10.0)
+**Game session improvements** (in progress, planned for 0.11.0)
 - Still to do: spend a spell slot when a spell is logged, save the locations on the session page, change who is present after the start, and a campaign setting for one initiative roll per group of monsters.
+
+## [0.10.0]: 2026-12-30
+**Admin panel**
+
+API only: the web app stays on its own version.
+### Added
+- An admin panel at `/dev_admin` on the API's address, in Vue, with the colours of the web app and animated pages. It uses the same accounts as the web app, but only **dev users** get in. `artisan dev-user {email}` makes somebody one, and `--remove` takes it away.
+- A dashboard, and lists of users, campaigns, characters, game sessions and homebrew with search, filters and sorting. All of it is view-only. Diary entries, session notes and invitation links stay private.
+- **Compendium**: edit, undo and delete the global items, spells and conditions, for every campaign at once. Something that is still in use can't be deleted.
+- **Commands**: download the rules data again or reload races and classes, with the progress of each step.
+- The new Taverns & Tomes logo on the login page and in the sidebar, and a favicon.
+
+### Changed
+- `dnd:sync-rules` keeps what was changed in the admin panel.
+- The live container builds the panel's pages, and the tests on GitHub build them too.
+
+### Removed
+- The old React pages, which nothing used.
 
 ## [0.9.2]: 2026-12-30
 **Game session improvements** (in progress)
