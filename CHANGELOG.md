@@ -9,6 +9,61 @@ Taverns & Tomes uses [Semantic Versioning](https://semver.org/). The API (`taver
 Versions before 0.4.0 were never tagged at the time. They were worked out afterwards from the git history.
 
 ## [Unreleased]
+**App updates** (in progress, planned for 0.10.0)
+- Still to do: count magic items for maximum hit points, and for the spell save DC, spell attack and number of prepared spells.
+
+**Game session improvements** (in progress, planned for 0.10.0)
+- Still to do: spend a spell slot when a spell is logged, save the locations on the session page, change who is present after the start, and a campaign setting for one initiative roll per group of monsters.
+
+## [0.9.2]: 2026-12-30
+**Game session improvements** (in progress)
+### Added
+- **Group Roll**: a saving throw or check for the whole party on one line, with a DC, who passed and what happens to them. Tab goes from die to die.
+- **Gold** has its own quick log, for money received or spent. Amounts can be typed with their coin, such as `15 sp`.
+- Skill checks, attacks, spells and initiative fill in the modifier from the character sheet. Type the die or the total, the other one is worked out, and a DC decides pass or fail.
+- Attacks pick a weapon the character owns, and know critical hits and misses. Dice double on a critical hit.
+- Cast Spell picks from the character's own spells and knows damage, healing, buffs, saving throws and **rituals**.
+- Active spells stay in view during a fight, with the rounds left and a reminder of the concentration save.
+- An **End Round** button, and enemies in **Roll Initiative**: `Goblin × 3` becomes three rows, each with its own roll. The order can be changed during the fight.
+- Items can be given to an NPC, and then leave the inventory.
+- Loots shows the money that came in and went out, strikes through what was given, sold or used, and can edit an item's details.
+- **Characters Present** is chosen when a session starts, and is saved.
+- The quick logs can be made higher or lower by dragging the top edge, and hidden with the ribbon above it.
+
+### Changed
+- Characters are a row of small portraits instead of a dropdown. The choice stays when you switch between quick logs, and follows the initiative order in a fight.
+- Notes are told by the Narrator or by a character.
+- Coins have an icon in their own colour, and party gold has a piggy bank. Coins there are none of are hidden.
+- The quick logs start with Notes, Skill Check, Group Roll and Cast Spell. A fight opens on Attack.
+- The hover hints on the session page are gone.
+
+### Fixed
+- Every fight stayed in round 1.
+- Spells without damage showed "Missed", and healing was logged as damage.
+- Number boxes changed when you scrolled the page.
+
+## [0.9.1]: 2026-12-30
+**App updates** (in progress)
+
+Web app only: nothing changes in how the API works.
+### Added
+- The dashboard greets you by your character's name and shows your current campaign with its last session. A new **Party Members** panel has everyone's picture and name, and how many you are.
+- Magic items count on the character sheet: ability scores, saving throws, skills, Armor Class, speed, proficiency and passive Perception. The item must be equipped, attuned if it needs that, and its conditions met. Two items with the same name don't add up.
+- A number changed by a magic item is green with an arrow up, or red with an arrow down.
+- Tooltips show how a number is made up, such as *Adamantine Plate (18) + Pariah's Shield (2)*, and which bonuses don't count right now.
+- **Initiative** on the character sheet.
+- Buttons show a turning ring while they're busy.
+- A menu button that opens the sidebar on phones.
+- `NOT_WORKING_YET.md` in the web app: every link and button that waits for a feature.
+
+### Changed
+- The party's gold stays in view while you scroll the inventory.
+- Links and buttons that did nothing now go somewhere, or are switched off when the feature doesn't exist yet.
+- Everything you can click has the hand pointer.
+- Multiclassing is switched off on the character sheet for now.
+
+### Removed
+- Recent notes and the chronicles on the dashboard, which only had sample text.
 
 ## [0.9.0]: 2026-12-30
 **Spells**

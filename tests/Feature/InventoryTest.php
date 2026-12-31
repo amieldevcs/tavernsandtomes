@@ -517,6 +517,55 @@ class InventoryTest extends TestCase
         $this->log('gave', ['items' => [$sword]])->assertUnprocessable(); // to the party, from the party
     }
 
+    public function test_an_item_given_to_an_npc_leaves_the_inventory(): void
+    {
+        $this->give('rope', $this->hero, 3);
+        $rope = fn (int $quantity) => ['from_character' => $this->hero->id, 'items' => [['name' => 'Rope', 'quantity' => $quantity]]];
+        $line = $this->log('gave', [...$rope(2), 'to_npc' => 'Volo'])->assertCreated()
+            ->assertJsonPath('data.details.to_name', 'Volo')->assertJsonPath('data.details.to_npc', 'Volo')->json('data.id');
+        $this->assertSame(['hero/bag/Rope' => 1], $this->state());
+
+        // It was for a friend after all, and then for the NPC again.
+        $this->editLog($line, ['details' => [...$rope(2), 'to_character' => $this->friend->id]])->assertOk();
+        $this->assertSame(3, array_sum($this->state()));
+        $this->editLog($line, ['details' => [...$rope(2), 'to_npc' => 'Volo']])->assertOk();
+        $this->assertSame(['hero/bag/Rope' => 1], $this->state());
+
+        // Deleted: the hero has it back.
+        $this->deleteLog($line)->assertNoContent();
+        $this->assertSame(['hero/bag/Rope' => 3], $this->state());
+
+        // From the party works too, but never to both at once, and never more than there is.
+        $this->log('gave', [...$rope(1), 'to_npc' => 'Volo', 'to_character' => $this->friend->id])->assertUnprocessable();
+        $this->log('gave', [...$rope(9), 'to_npc' => 'Volo'])->assertUnprocessable();
+        $this->give('rope', null, 1);
+        $this->log('gave', ['items' => [['name' => 'Rope']], 'to_npc' => 'Volo'])->assertCreated();
+        $this->assertSame(['hero/bag/Rope' => 3], $this->state());
+    }
+
+    // ---- Characters present ---------------------------------------------------------------------
+
+    public function test_a_session_remembers_who_was_present(): void
+    {
+        $url = $this->url('game-sessions');
+        $start = fn (array $more) => $this->postJson($url, ['title' => 'Two', 'session_date' => '2026-12-08'] + $more);
+        $id = $start(['participants' => [$this->hero->id]])->assertCreated()
+            ->assertJsonPath('data.session_participants', [$this->hero->id])->json('data.session_id');
+        $this->assertDatabaseHas('session_participants', ['session_id' => $id, 'character_id' => $this->hero->id, 'user_id' => $this->player->id]);
+
+        $one = "/api/v1/game-sessions/{$id}";
+        $this->patchJson($one, ['title' => 'Renamed'])->assertOk()->assertJsonPath('data.session_participants', [$this->hero->id]);
+        $this->patchJson($one, ['participants' => [$this->friend->id]])->assertOk()->assertJsonPath('data.session_participants', [$this->friend->id]);
+        $this->getJson($one)->assertJsonPath('data.session_participants', [$this->friend->id]);
+        $this->getJson($url)->assertJsonPath('data.0.session_participants', [$this->friend->id]);
+        $start([])->assertCreated()->assertJsonPath('data.session_participants', []);
+
+        // Somebody from another table.
+        $stranger = $this->hero->replicate()->forceFill(['campaign_id' => $this->newCampaign()->campaign_id]);
+        $stranger->save();
+        $start(['participants' => [$stranger->id]])->assertJsonValidationErrors('participants.0');
+    }
+
     public function test_deleting_a_session_undoes_all_of_it(): void
     {
         $this->log('looted', ['loot' => [['name' => 'Rope']], 'gold_delta' => 5]);

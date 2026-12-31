@@ -7,6 +7,7 @@ namespace App\Http\Requests;
 use App\Models\Campaign;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 /**
@@ -58,6 +59,21 @@ abstract class GameSessionRequest extends FormRequest
             'notes' => ['nullable', 'string'],
             'session_summary' => ['nullable', 'string'],
             'ai_summary' => ['nullable', 'string'],
+            // Characters present. Only characters of THIS campaign, so nobody can attach (or find
+            // out about) a character of another table.
+            'participants' => ['sometimes', 'array', 'max:50'],
+            'participants.*' => ['integer', 'distinct', Rule::exists('characters', 'id')->where('campaign_id', $this->campaign()->getKey())],
         ];
+    }
+
+    /**
+     * The columns of the session itself. Participants live in their own table, see
+     * GameSession::setParticipants().
+     *
+     * @return array<string, mixed>
+     */
+    public function sessionData(): array
+    {
+        return Arr::except($this->validated(), 'participants');
     }
 }

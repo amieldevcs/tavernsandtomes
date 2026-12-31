@@ -37,8 +37,8 @@ class GameSessionResource extends JsonResource
 
             'in_game_location' => SessionNamedThingResource::collection($this->whenLoaded('locations')),
             'npcs' => SessionNamedThingResource::collection($this->whenLoaded('npcs')),
-            // Still a placeholder until character sheets exist.
-            'session_participants' => [],
+            // Ids of the characters who were present. Empty = nobody wrote it down (older sessions).
+            'session_participants' => $this->whenLoaded('participants', fn () => $this->participants->pluck('id')),
 
             'session_summary' => $this->session_summary,
             'ai_summary' => $this->ai_summary,

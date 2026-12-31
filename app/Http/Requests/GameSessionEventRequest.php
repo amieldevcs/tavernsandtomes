@@ -28,8 +28,21 @@ class GameSessionEventRequest extends FormRequest
      */
     private const DETAIL_SHAPE = [
         // success = the skill check's pass (true) / fail (false); null when nobody said.
-        'roll' => ['die', 'result', 'modifier', 'purpose', 'success'],
-        'spell' => ['name', 'level'],
+        // total = result + modifier. Stored too, because a player often only calls out the total;
+        // then result stays empty, and nobody can tell whether it was a natural 20.
+        'roll' => ['die', 'result', 'modifier', 'total', 'dc', 'purpose', 'success'],
+        // rounds = how long it lasts, counted in combat rounds (1 minute = 10). effect says what it
+        // did, so a spell without damage isn't mistaken for one that missed.
+        'spell' => ['name', 'level', 'ritual', 'concentration', 'rounds', 'effect'],
+        'save' => ['ability', 'dc', 'success'], // what the target rolled against a spell
+        'weapon' => null,
+        'critical' => null,
+        // How the damage was rolled. The total stays in "damage" (or "healing").
+        'damage_roll' => ['dice', 'result', 'modifier', 'type'],
+        'healing' => null,
+        // One roll each for a whole group: "everybody make a Dexterity save".
+        'group' => ['purpose', 'dc', 'on_success', 'on_fail'],
+        'group_rolls' => ['name', 'result', 'modifier', 'total', 'success'], // list of rows
         'target' => null,
         'destination' => null, // Travel: where the party went
         'recipient' => null,   // Loot "crafted": who received the crafted item
@@ -42,16 +55,17 @@ class GameSessionEventRequest extends FormRequest
         'items' => self::ITEM_KEYS,
         'from_character' => null, // character id; none = the party inventory
         'to_character' => null,
+        'to_npc' => null, // the name of an NPC: the items leave the inventory for good
         'gold_delta' => null,
         'gold_coin' => null, // the coin that amount was typed in; none = gold
         'gold_character' => null, // whose purse; none = the party's
-        'initiative' => ['name', 'roll', 'modifier'], // list of rows
+        'initiative' => ['name', 'roll', 'modifier', 'is_enemy'], // list of rows
     ];
 
     private const ITEM_KEYS = ['name', 'quantity', 'item_id', 'magic_type_id', 'bonus', 'value_cp', 'is_magical', 'requires_attunement'];
 
     // Keys above whose value is a LIST of objects (we filter each item).
-    private const LIST_KEYS = ['loot', 'items', 'initiative'];
+    private const LIST_KEYS = ['loot', 'items', 'initiative', 'group_rolls'];
 
     public function session(): GameSession
     {
@@ -90,14 +104,47 @@ class GameSessionEventRequest extends FormRequest
             'details.roll.die' => ['nullable', Rule::in(['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'])],
             'details.roll.result' => ['nullable', 'integer', 'min:0', 'max:1000'],
             'details.roll.modifier' => ['nullable', 'integer', 'min:-100', 'max:100'],
+            'details.roll.total' => ['nullable', 'integer', 'min:-100', 'max:1100'],
+            'details.roll.dc' => ['nullable', 'integer', 'min:0', 'max:100'],
             'details.roll.purpose' => ['nullable', 'string', 'max:100'],
             'details.roll.success' => ['nullable', 'boolean'],
 
             'details.spell' => ['nullable', 'array'],
             'details.spell.name' => ['required_with:details.spell', 'string', 'max:100'],
             'details.spell.level' => ['nullable', 'integer', 'min:0', 'max:9'], // 0 = cantrip
+            'details.spell.ritual' => ['nullable', 'boolean'],
+            'details.spell.concentration' => ['nullable', 'boolean'],
+            'details.spell.rounds' => ['nullable', 'integer', 'min:1', 'max:65535'],
+            'details.spell.effect' => ['nullable', Rule::in(['damage', 'healing', 'buff', 'other'])],
 
-            'details.target' => ['nullable', 'string', 'max:100'],
+            'details.save' => ['nullable', 'array'],
+            'details.save.ability' => ['nullable', Rule::in(['str', 'dex', 'con', 'int', 'wis', 'cha'])],
+            'details.save.dc' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'details.save.success' => ['nullable', 'boolean'],
+
+            'details.weapon' => ['nullable', 'string', 'max:150'],
+            'details.critical' => ['nullable', 'boolean'],
+            'details.damage_roll' => ['nullable', 'array'],
+            'details.damage_roll.dice' => ['nullable', 'string', 'max:50'],
+            'details.damage_roll.result' => ['nullable', 'integer', 'min:0', 'max:10000'],
+            'details.damage_roll.modifier' => ['nullable', 'integer', 'min:-100', 'max:1000'],
+            'details.damage_roll.type' => ['nullable', 'string', 'max:50'],
+            'details.healing' => ['nullable', 'integer', 'min:0', 'max:10000'],
+
+            'details.group' => ['nullable', 'array'],
+            'details.group.purpose' => ['required_with:details.group', 'string', 'max:100'],
+            'details.group.dc' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'details.group.on_success' => ['nullable', 'string', 'max:500'],
+            'details.group.on_fail' => ['nullable', 'string', 'max:500'],
+            'details.group_rolls' => ['nullable', 'required_with:details.group', 'array', 'max:50'],
+            'details.group_rolls.*.name' => ['required', 'string', 'max:100'],
+            'details.group_rolls.*.result' => ['nullable', 'integer', 'min:0', 'max:1000'],
+            'details.group_rolls.*.modifier' => ['nullable', 'integer', 'min:-100', 'max:100'],
+            'details.group_rolls.*.total' => ['nullable', 'integer', 'min:-100', 'max:1100'],
+            'details.group_rolls.*.success' => ['nullable', 'boolean'],
+
+            // Longer than one name: a spell can have several targets ("Goblin 1, Goblin 2").
+            'details.target' => ['nullable', 'string', 'max:500'],
             // Same length as the location tables' name column (150).
             'details.destination' => ['nullable', 'string', 'max:150'],
             'details.recipient' => ['nullable', 'string', 'max:100'],
@@ -111,6 +158,8 @@ class GameSessionEventRequest extends FormRequest
             ...$this->itemRules('items'),
             'details.from_character' => ['nullable', 'integer'],
             'details.to_character' => ['nullable', 'integer'],
+            // A character or an NPC, never both. As long as a name on the npcs table can be.
+            'details.to_npc' => ['nullable', 'string', 'max:150', 'prohibits:details.to_character'],
 
             // + gained / - spent, in gold pieces. Two decimals: 0.1 = a silver, 0.01 = a copper.
             'details.gold_delta' => ['nullable', 'numeric', 'decimal:0,2', 'min:-10000000', 'max:10000000'],
@@ -121,6 +170,7 @@ class GameSessionEventRequest extends FormRequest
             'details.initiative.*.name' => ['required', 'string', 'max:100'],
             'details.initiative.*.roll' => ['required', 'integer', 'min:-20', 'max:100'],
             'details.initiative.*.modifier' => ['nullable', 'integer', 'min:-20', 'max:20'],
+            'details.initiative.*.is_enemy' => ['nullable', 'boolean'],
         ];
     }
 
