@@ -8,11 +8,11 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.9.2** (see [CHANGELOG.md](CHANGELOG.md)).
+🚧 Under active development. **Current version: v0.10.0** (see [CHANGELOG.md](CHANGELOG.md)). The web app has its own version number.
 
 ### What's being worked on
 
-Taverns & Tomes is live on Vercel, with tests on every pull request and a new live version for every GitHub release. Version 0.9.0 added spells. Version 0.9.1 added a real dashboard and magic items that count on the character sheet. Now we're working on **game session improvements**: rolls filled in from the character sheet, group rolls, rituals and buff spells, rounds, enemies in the initiative, and gold between the loot. Still to do there: spending spell slots from the log and saving the locations. Magic items still have to count for maximum hit points and on the Spells page. Next come the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
+Taverns & Tomes is live on Vercel, with tests on every pull request and a new live version for every GitHub release. Version 0.9.0 added spells. Version 0.9.1 added a real dashboard and magic items that count on the character sheet. Version 0.10.0 added an admin panel. Now we're working on **game session improvements**: rolls filled in from the character sheet, group rolls, rituals and buff spells, rounds, enemies in the initiative, and gold between the loot. Still to do there: spending spell slots from the log and saving the locations. Magic items still have to count for maximum hit points and on the Spells page. Next come the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
 
 ## Technology Stack
 
@@ -61,6 +61,13 @@ Taverns & Tomes is live on Vercel, with tests on every pull request and a new li
 - Players pick from their class's list: known spells, prepared spells or a wizard's spellbook. The API refuses a spell that isn't on the list, is too high in level or goes over the limit.
 - Spells from a subclass are always prepared and don't count. 2014 Warlock patrons only make the list longer.
 - Used spell slots are saved with the character. The party can read each other's spells; only the player changes them.
+
+### Admin panel
+- For developers, at `/dev_admin` on the API's address (locally http://localhost/dev_admin). Built with Vue and Inertia in `resources/admin`; the routes are in `routes/admin.php`.
+- Log in with a normal account that is a **dev user**: `./vendor/bin/sail artisan dev-user you@example.com` (`--remove` to undo). The dev user from the seeder already is one.
+- A dashboard, and lists of users, campaigns, characters, game sessions and homebrew. These are view-only.
+- The global items, spells and conditions can be edited and deleted there. Changes are kept in `rules_overrides`, and `dnd:sync-rules` puts them back after every import. They belong to one database: a correction that should be everywhere goes in the CSV files.
+- The Commands page runs `dnd:sync-rules` or the rules seeders, one step at a time.
 
 ### Global rules data ("dnd_" tables)
 Rules data that every campaign shares, kept apart from campaign data:
@@ -131,6 +138,13 @@ Every rules row has a `ruleset` (`2014` or `2024`), because the two Player's Han
    ./vendor/bin/sail artisan dnd:sync-rules
    ```
 
+8. Build the admin panel (needs Node; use `npm run dev` while you work on it):
+
+   ```bash
+   npm install
+   npm run build
+   ```
+
 > Migrations that are in a release are never edited, because the live database has already run them: add a new migration instead (CI checks this). Locally you can still rebuild everything with `migrate:fresh --seed`, which **deletes all data**. Run `dnd:sync-rules` again after every fresh migrate.
 
 ### Environment notes
@@ -153,8 +167,8 @@ Tests use their own `testing` database and never call the internet (API response
 
 Merging to `main` only runs the tests. A version goes live when its GitHub release is published:
 
-1. Publish the release in the **API** repo first (tag `vX.Y.Z` on `main`) and wait for it to turn green under **Actions**.
-2. Publish the same version in the **web** repo.
+1. Publish the release in the **API** repo (tag `vX.Y.Z` on `main`) and wait for it to turn green under **Actions**.
+2. If the **web** repo changed too, publish its release after that, with its own version number.
 
 The release workflow runs new migrations and the rules seeders on the live database, then deploys to Vercel. To also run `dnd:sync-rules` there, use **Actions → Release → Run workflow**, pick the version tag and tick the box. **Never run `migrate:fresh` on the live database.**
 
@@ -186,7 +200,7 @@ Imports **spells**, **conditions**, **damage types**, **weapon properties** and 
 | `--ruleset` | `2014`, `2024` | both |
 | `--only` | `damage-types`, `conditions`, `spells`, `weapon-properties`, `items` | all |
 
-- Safe to run again: rows are matched on ruleset + slug (the API's `index`, e.g. `fireball`) and updated, never duplicated.
+- Safe to run again: rows are matched on ruleset + slug (the API's `index`, e.g. `fireball`) and updated, never duplicated. Edits made in the admin panel are kept.
 - Run it **after** `migrate:fresh --seed`: spells link to the classes the seeders create. Damage types are imported before spells, so each spell can link to its damage type.
 - The two rulesets come back from the API in different shapes (2014: lists of paragraphs; 2024: one text). The importers convert both into the same columns.
 - Details are fetched 10 at a time; a request that fails is retried on its own.
@@ -309,6 +323,9 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 
 ## ✅ To-Do List
 - [x] 🖼️ **Picture storage** – Keep uploaded portraits, guild emblems and item images in permanent storage, so they show on the live site.
+- [x] 🛠️ **Admin panel** – See users, campaigns and homebrew, and change the global compendium.
+- [ ] 🧾 **Who made a homebrew item** – Save it with the item, and show it in the admin panel.
+- [ ] ➕ **Add to the global compendium** – Let dev users add items and spells in the admin panel, not only change them.
 - [ ] 🏠 **Dashboard** – The player's name, the last session and recent activity.
 - [ ] 🏰 **Campaign dashboard**
 - [ ] 🎭 **User roles** – Who may do what, from one table of roles.

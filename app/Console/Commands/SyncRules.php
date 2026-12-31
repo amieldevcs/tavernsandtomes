@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Services\Dnd\ConditionImporter;
 use App\Services\Dnd\DamageTypeImporter;
+use App\Services\Dnd\GlobalCompendium;
 use App\Services\Dnd\ItemImporter;
 use App\Services\Dnd\RulesImporter;
 use App\Services\Dnd\SpellImporter;
@@ -19,7 +20,8 @@ use Illuminate\Console\Command;
  *   php artisan dnd:sync-rules --ruleset=2024                   only 2024
  *   php artisan dnd:sync-rules --only=spells --only=conditions  only some data sets
  *
- * Safe to run again at any time: rows are matched on (ruleset, slug) and updated.
+ * Safe to run again at any time: rows are matched on (ruleset, slug) and updated. Edits made in the
+ * admin panel are kept.
  * Run it after migrate:fresh --seed (spells link to the seeded classes).
  */
 class SyncRules extends Command
@@ -67,11 +69,20 @@ class SyncRules extends Command
 
                 // A progress bar without a known total: the count comes from the API's list.
                 $bar = $this->output->createProgressBar();
-                $count = $importer->import($ruleset, fn () => $bar->advance());
+                $kept = [];
+                try {
+                    $count = $importer->import($ruleset, fn () => $bar->advance());
+                } finally {
+                    // What dev users changed in the admin panel goes back on top. "finally": also when
+                    // the API stops answering halfway, because some rows are overwritten by then.
+                    if (isset(GlobalCompendium::TYPES[$name])) {
+                        $kept = app(GlobalCompendium::class)->apply($name, $ruleset);
+                    }
+                }
                 $bar->finish();
                 $this->newLine();
                 $this->line("  {$count} imported.");
-                foreach ($importer->warnings as $warning) {
+                foreach ([...$importer->warnings, ...$kept] as $warning) {
                     $this->warn("  {$warning}");
                 }
             }

@@ -77,8 +77,9 @@ explain your reasoning and don't skip implementation steps (details under "How I
   and say so.
 
 ## "Feature partial done" / "Feature done" commands
-These are the one exception to "don't write summary/docs files". Both repos share ONE version number
-(v0.4.0 as of 2026-12-21). Read the current one from CHANGELOG.md / package.json instead of assuming.
+These are the one exception to "don't write summary/docs files". Since 2026-12-30 each
+repo has its OWN version number: only bump the repo that changed. Read the current one from its CHANGELOG.md /
+package.json instead of assuming.
 
 When I type "Feature partial done" (or the older "Feature partial complete"), the feature is still in progress:
 1. README: update the README of each repo touched (./tavernsandtomes and/or ./web-tavernsandtomes) with what
@@ -94,9 +95,8 @@ When I type "Feature done", the feature is finished:
    full list of what the feature added (folding in the partial entries' highlights).
 
 For both commands:
-- Keep the version in sync everywhere: CHANGELOG.md and the "Current version" line in README.md in BOTH
-  repos (even an untouched repo gets the same CHANGELOG entry and version), and
-  web-tavernsandtomes/package.json + package-lock.json (npm version X.Y.Z --no-git-tag-version).
+- Keep the version in sync inside the repo that changed: CHANGELOG.md, the "Current version" line in README.md, and
+  for the web repo web-tavernsandtomes/package.json + package-lock.json (npm version X.Y.Z --no-git-tag-version).
 - Follow the CHANGELOG format already in the file (newest first, "## [X.Y.Z]: YYYY-MM-DD", bold feature name).
 - Tell me old -> new version and what was added to the README and CHANGELOG.
 

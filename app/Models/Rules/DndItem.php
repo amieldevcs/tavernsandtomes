@@ -10,6 +10,7 @@ use App\Enums\ItemKind;
 use App\Models\Campaign;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Storage;
@@ -43,6 +44,24 @@ class DndItem extends Model
                     ->whereNotIn('item_id', static::withoutGlobalScope(self::SHARED)
                         ->where('campaign_id', $campaign->campaign_id)
                         ->whereNotNull('replaces_item_id')->select('replaces_item_id'))));
+    }
+
+    // Everything the campaigns made, of all campaigns together. Only for the admin panel.
+    public static function homebrew(): Builder
+    {
+        return static::withoutGlobalScope(self::SHARED)->select('dnd_items.*')->whereNotNull('dnd_items.campaign_id');
+    }
+
+    // Empty for the shared rules items.
+    public function campaign(): BelongsTo
+    {
+        return $this->belongsTo(Campaign::class, 'campaign_id', 'campaign_id');
+    }
+
+    // The rules item this one was edited from.
+    public function original(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'replaces_item_id', 'item_id');
     }
 
     // The uploaded picture, or the one from the rules API.

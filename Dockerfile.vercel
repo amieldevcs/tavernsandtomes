@@ -1,5 +1,17 @@
 # How Vercel runs this app: PHP and the web server (FrankenPHP) in one container.
 # Only used in production. Local development still uses Sail (compose.yaml).
+
+# Step 1: build the JavaScript and CSS of the admin panel. Node is only needed for this, so it doesn't
+# end up in the container that goes live.
+FROM node:24-bookworm-slim AS panel
+WORKDIR /app
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci
+COPY vite.config.js tsconfig.json ./
+COPY resources ./resources
+RUN npx vite build
+
+# Step 2: the app itself.
 FROM dunglas/frankenphp:1-php8.5-bookworm
 RUN install-php-extensions pdo_pgsql intl zip opcache
 # PHP only accepts 2 MB files by default, the app allows up to 4 MB per picture.
@@ -10,6 +22,7 @@ WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction
 COPY . .
+COPY --from=panel /app/public/build ./public/build
 RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
  && composer dump-autoload --no-dev --optimize \
  && chown -R www-data:www-data storage bootstrap/cache /config /data

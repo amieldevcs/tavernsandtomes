@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -34,6 +35,8 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            // May open the admin panel. NOT fillable: only the dev-user command sets it.
+            'is_dev_user' => 'boolean',
         ];
     }
 
@@ -48,6 +51,12 @@ class User extends Authenticatable implements MustVerifyEmail
             ->wherePivotNull('left_at')
             ->withTimeStamps();
 
+    }
+
+    // Their heroes, at most one per campaign.
+    public function characters(): HasMany
+    {
+        return $this->hasMany(Character::class);
     }
 
     public function currentCampaign(): BelongsTo {

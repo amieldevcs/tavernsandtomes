@@ -7,3 +7,5 @@ tests
 storage/logs/*
 public/storage
 bootstrap/cache/*.php
+public/build
+public/hot

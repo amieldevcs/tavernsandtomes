@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Rules\DndItem;
 use App\Services\Inventory\Coins;
 use Illuminate\Support\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -201,6 +202,23 @@ class Campaign extends Model
     public static function coinsOf(Collection $entries): array
     {
         return Coins::settle($entries->reduce(fn (array $sum, LedgerEntry $e) => Coins::add($sum, $e->coins()), []));
+    }
+
+    // Items this campaign made itself, and its own versions of rules items.
+    public function homebrew(): HasMany
+    {
+        // DndItem hides campaign-made items unless somebody asks for them.
+        return $this->hasMany(DndItem::class, 'campaign_id', 'campaign_id')->withoutGlobalScope(DndItem::SHARED);
+    }
+
+    public function npcs(): HasMany
+    {
+        return $this->hasMany(Npc::class, 'campaign_id', 'campaign_id');
+    }
+
+    public function locations(): HasMany
+    {
+        return $this->hasMany(Location::class, 'campaign_id', 'campaign_id');
     }
 
     public function invitations(): HasMany
