@@ -46,7 +46,15 @@ class StartCampaignController extends Controller
             // 2. Give the chosen member the 'dm' role
             $locked->members()->updateExistingPivot($dmId, ['role' => CampaignRole::Dm->value]);
 
-            // 3. Start the session logs: Session 1, unless the campaign already has sessions
+            // 3. The story writers. The list is the whole answer: who isn't in it loses the flag.
+            if( $request->has('story_writers') ) {
+                $locked->members()->newPivotQuery()->update(['is_story_writer' => false]);
+                $locked->members()->newPivotQuery()
+                    ->whereIn('user_id', $request->validated('story_writers'))
+                    ->update(['is_story_writer' => true, 'updated_at' => now()]);
+            }
+
+            // 4. Start the session logs: Session 1, unless the campaign already has sessions
             if( ! $locked->gameSessions()->exists() ) {
                 $session = $locked->gameSessions()->create([
                     'session_number' => 1,

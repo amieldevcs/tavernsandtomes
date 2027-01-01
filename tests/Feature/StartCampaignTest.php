@@ -100,4 +100,47 @@ class StartCampaignTest extends TestCase
         $this->postJson("/api/v1/campaigns/{$id}/start", ['assigned_dungeon_master' => $creator->id])
             ->assertStatus(409);
     }
+
+    public function test_several_story_writers_can_be_chosen_at_the_start(): void
+    {
+        [$creator, $player, $other] = User::factory()->count(3)->create();
+        $id = $this->draftCampaign($creator, $player);
+        Campaign::findOrFail($id)->members()->attach($other->id, ['role' => 'player', 'joined_at' => now()]);
+
+        $this->postJson("/api/v1/campaigns/{$id}/start", [
+            'assigned_dungeon_master' => $player->id,
+            'story_writers' => [$player->id, $other->id],
+        ])->assertOk();
+
+        // The DM keeps the dm role next to the story writer flag.
+        $this->assertDatabaseHas('campaign_members', ['campaign_id' => $id, 'user_id' => $player->id, 'role' => 'dm', 'is_story_writer' => true]);
+        $this->assertDatabaseHas('campaign_members', ['campaign_id' => $id, 'user_id' => $other->id, 'is_story_writer' => true]);
+        $this->assertDatabaseHas('campaign_members', ['campaign_id' => $id, 'user_id' => $creator->id, 'is_story_writer' => false]);
+    }
+
+    public function test_starting_changes_story_writers_only_when_they_are_sent(): void
+    {
+        foreach ([[[], true], [['story_writers' => []], false]] as [$extra, $stillWriter]) {
+            [$creator, $player] = User::factory()->count(2)->create();
+            $id = $this->draftCampaign($creator, $player);
+            Campaign::findOrFail($id)->members()->updateExistingPivot($player->id, ['is_story_writer' => true]);
+
+            $this->postJson("/api/v1/campaigns/{$id}/start", ['assigned_dungeon_master' => $creator->id, ...$extra])->assertOk();
+
+            $this->assertDatabaseHas('campaign_members', ['campaign_id' => $id, 'user_id' => $player->id, 'is_story_writer' => $stillWriter]);
+        }
+    }
+
+    public function test_a_story_writer_must_be_a_member(): void
+    {
+        [$creator, $player, $stranger] = User::factory()->count(3)->create();
+        $id = $this->draftCampaign($creator, $player);
+
+        $this->postJson("/api/v1/campaigns/{$id}/start", [
+            'assigned_dungeon_master' => $player->id,
+            'story_writers' => [$stranger->id],
+        ])->assertUnprocessable()->assertJsonValidationErrors('story_writers.0');
+
+        $this->assertFalse(Campaign::findOrFail($id)->isStarted());
+    }
 }
