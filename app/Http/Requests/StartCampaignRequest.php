@@ -35,6 +35,15 @@ class StartCampaignRequest extends FormRequest
                     ->where( 'campaign_id', $this->route('campaign')->getKey() )
                     ->whereNull('left_at')
             ],
+            // Optional: any number of members, the DM and admins too. Left out = nobody's flag changes.
+            'story_writers' => ['sometimes', 'array'],
+            'story_writers.*' => [
+                'integer',
+                'distinct',
+                Rule::exists('campaign_members', 'user_id')
+                    ->where( 'campaign_id', $this->route('campaign')->getKey() )
+                    ->whereNull('left_at')
+            ],
             // Optional. Defaults to today when left out
             'campaign_start_date' => ['nullable', 'date_format:Y-m-d']
         ];

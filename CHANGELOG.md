@@ -13,7 +13,14 @@ Versions before 0.4.0 were never tagged at the time. They were worked out afterw
 - Still to do: count magic items for maximum hit points, and for the spell save DC, spell attack and number of prepared spells.
 
 **Game session improvements** (in progress, planned for 0.11.0)
-- Still to do: spend a spell slot when a spell is logged, save the locations on the session page, change who is present after the start, and a campaign setting for one initiative roll per group of monsters.
+- Still to do: spend a spell slot when a spell is logged, choose story writers in a campaign that has already started, and a campaign setting for one initiative roll per group of monsters or per monster, which comes with the bestiary.
+
+## [0.10.1]: 2027-01-01
+**Game session improvements** (in progress)
+
+No migration is needed. Release this before web 0.9.6.
+### Added
+- Starting a campaign can also choose its story writers: `story_writers`, a list of member ids. Members who aren't in the list lose the role, and without the list nothing changes.
 
 ## [0.10.0]: 2026-12-30
 **Admin panel**

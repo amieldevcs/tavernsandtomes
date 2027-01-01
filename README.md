@@ -8,11 +8,11 @@ This repository is the **API** (Laravel). The web app (Vue 3) lives in its own r
 
 ## Current Status
 
-🚧 Under active development. **Current version: v0.10.0** (see [CHANGELOG.md](CHANGELOG.md)). The web app has its own version number.
+🚧 Under active development. **Current version: v0.10.1** (see [CHANGELOG.md](CHANGELOG.md)). The web app has its own version number.
 
 ### What's being worked on
 
-Taverns & Tomes is live on Vercel, with tests on every pull request and a new live version for every GitHub release. Version 0.9.0 added spells. Version 0.9.1 added a real dashboard and magic items that count on the character sheet. Version 0.10.0 added an admin panel. Now we're working on **game session improvements**: rolls filled in from the character sheet, group rolls, rituals and buff spells, rounds, enemies in the initiative, and gold between the loot. Still to do there: spending spell slots from the log and saving the locations. Magic items still have to count for maximum hit points and on the Spells page. Next come the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
+Taverns & Tomes is live on Vercel, with tests on every pull request and a new live version for every GitHub release. Version 0.9.0 added spells. Version 0.9.1 added a real dashboard and magic items that count on the character sheet. Version 0.10.0 added an admin panel, and 0.10.1 story writers, chosen when a campaign starts. Now we're working on **game session improvements**: rolls filled in from the character sheet, group rolls, rituals and buff spells, rounds, enemies in the initiative, and gold between the loot. Still to do there: spending spell slots from the log, and choosing story writers in a campaign that has already started. Magic items still have to count for maximum hit points and on the Spells page. Next come the campaign dashboard, user roles, class and item trackables, and a compact character sheet for during a session.
 
 ## Technology Stack
 
@@ -26,7 +26,7 @@ Taverns & Tomes is live on Vercel, with tests on every pull request and a new li
 
 ### Campaigns
 - Create, edit and delete campaigns, each with a ruleset: **2014** or **2024**.
-- Members with roles: the creator is an admin, members can be flagged as story writers, and **Start Campaign** assigns the Dungeon Master and creates Session 1.
+- Members with roles: the creator is an admin, members can be flagged as story writers, and **Start Campaign** assigns the Dungeon Master and the story writers, and creates Session 1.
 - Invite players by email; invitations can be accepted, declined or cancelled, and show up as notifications. The person who sent one is notified when it's accepted.
 - Signing up with a valid invitation token verifies the email, because the link already proves who owns the mailbox.
 - Each user has a "current campaign" stored on the server.
@@ -328,6 +328,7 @@ All routes are under `/api/v1` and need a logged-in user, except reading an invi
 - [ ] ➕ **Add to the global compendium** – Let dev users add items and spells in the admin panel, not only change them.
 - [ ] 🏠 **Dashboard** – The player's name, the last session and recent activity.
 - [ ] 🏰 **Campaign dashboard**
+- [ ] ✒️ **Story writers after the start** – Choose them in a campaign that has already started.
 - [ ] 🎭 **User roles** – Who may do what, from one table of roles.
 - [ ] 🔋 **Class and item trackables** – Count uses such as Lay on Hands.
 - [ ] 📋 **Compact character sheet** – Everything needed during a session, in one small view.
